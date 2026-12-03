@@ -137,7 +137,8 @@
   }
 
   /* ---- Canvas area ---- */
-  .canvas-area{ grid-area:canvas; display:flex; flex-direction:column; gap:10px; }
+  .canvas-area{ grid-area:canvas; display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .layout > *{ min-width:0; }
   .canvas-card{ padding:10px; position:relative; }
   .canvas-toolbar{
     display:flex; flex-wrap:wrap; gap:8px;
@@ -191,6 +192,7 @@
     position:relative;
     width:100%;
     aspect-ratio: 4 / 3;
+    min-height:0;
     border-radius:9px;
     overflow:hidden;
     border:1px solid var(--border);
@@ -199,7 +201,8 @@
     cursor:grab;
   }
   .canvas-shell.dragging{ cursor:grabbing; }
-  canvas{ display:block; width:100%; height:100%; }
+  /* canvas is taken out of flow: it fills the shell but can never influence the shell's size */
+  canvas{ position:absolute; inset:0; display:block; width:100%; height:100%; }
 
   .hint{
     font-size:11px; color:var(--ink-faint); text-align:center;
@@ -582,7 +585,11 @@
         else el.value = isMag ? +v.mag.toFixed(2) : +v.angle.toFixed(2);
       });
     }
-    if (t.dataset.act === 'coeff'){ v.coeff = clamp(+t.value, -3, 3); }
+    if (t.dataset.act === 'coeff'){
+      const c = parseFloat(t.value);
+      if (!isFinite(c)) return;            // ignore empty / partial typing like "-"
+      v.coeff = clamp(c, -3, 3);
+    }
     draw(); updateReadout();
   });
 
@@ -646,18 +653,24 @@
   let cw = 0, ch = 0, dpr = 1;
 
   function resizeCanvas(){
-    const rect = shell.getBoundingClientRect();
-    dpr = window.devicePixelRatio || 1;
-    cw = Math.max(200, rect.width);
-    ch = Math.max(160, rect.height);
+    const w = Math.floor(shell.clientWidth);    // content box (excludes the 1px border)
+    const h = Math.floor(shell.clientHeight);
+    const ratio = window.devicePixelRatio || 1;
+    if (w < 2 || h < 2) return;
+    if (w === cw && h === ch && ratio === dpr) return;   // nothing changed -> no resize loop
+    cw = w; ch = h; dpr = ratio;
     canvas.width = Math.round(cw * dpr);
     canvas.height = Math.round(ch * dpr);
-    canvas.style.width = cw + 'px';
-    canvas.style.height = ch + 'px';
+    // CSS size stays 100% x 100% of the shell (absolute-positioned), never set in px
     ctx.setTransform(dpr,0,0,dpr,0,0);
     draw();
   }
-  new ResizeObserver(resizeCanvas).observe(shell);
+  let roPending = false;
+  new ResizeObserver(() => {
+    if (roPending) return;
+    roPending = true;
+    requestAnimationFrame(() => { roPending = false; resizeCanvas(); });
+  }).observe(shell);
 
   /* ---------------------------------------------------------------
      Math <-> screen transforms
@@ -696,8 +709,9 @@
     ctx.strokeStyle = cssVar('--grid-line');
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let x = o.x % step; x < cw; x += step){ ctx.moveTo(x+0.5,0); ctx.lineTo(x+0.5,ch); }
-    for (let y = o.y % step; y < ch; y += step){ ctx.moveTo(0,y+0.5); ctx.lineTo(cw,y+0.5); }
+    const x0 = ((o.x % step) + step) % step, y0 = ((o.y % step) + step) % step;
+    for (let x = x0; x < cw; x += step){ ctx.moveTo(Math.round(x)+0.5,0); ctx.lineTo(Math.round(x)+0.5,ch); }
+    for (let y = y0; y < ch; y += step){ ctx.moveTo(0,Math.round(y)+0.5); ctx.lineTo(cw,Math.round(y)+0.5); }
     ctx.stroke();
     ctx.restore();
   }
