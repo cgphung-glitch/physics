@@ -1,0 +1,4902 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Physics Experiment Simulation: Hooke's Law</title>
+<meta name="description" content="Interactive simulation: stretch a spring with slotted weights, read the scale, time 10 oscillations, and determine the force constant from the F–ΔL slope and from the period." />
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('hookes-law-theme');
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  })();
+</script>
+<style>
+/* ============================================================
+   Hooke's Law — theme + layout
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  --bg: #eef2f9;
+  --bg-glow: #dfe9fb;
+  --panel: #ffffff;
+  --panel-2: #f6f9fe;
+  --panel-3: #eef3fb;
+  --border: #dde5f1;
+  --border-strong: #c7d4e6;
+  --text: #0e1a2c;
+  --muted: #5a6b83;
+  --faint: #8795a9;
+  --accent: #2563eb;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(37, 99, 235, 0.09);
+  --accent-2: #c2570b;
+  --accent-2-soft: rgba(194, 87, 11, 0.10);
+  --good: #0f8f6d;
+  --good-soft: rgba(15, 143, 109, 0.10);
+  --grid: #e4ebf6;
+  --axis: #b3c2d6;
+  --glass: rgba(255, 255, 255, 0.78);
+  --shadow: 0 1px 2px rgba(16, 30, 54, 0.05), 0 18px 36px -26px rgba(16, 30, 54, 0.38);
+  --shadow-sm: 0 1px 2px rgba(16, 30, 54, 0.06);
+
+  --scene-top: #f8fbff;
+  --scene-bottom: #e7eefa;
+  --scene-floor: #c3d2e6;
+  --viz-frame: #c9d5e5;
+  --viz-frame-edge: #8fa2ba;
+  --viz-frame-hi: #f4f8ff;
+  --viz-base: #b3c2d6;
+  --viz-string: #64758d;
+  --viz-bob: #e08b3f;
+  --viz-bob-dark: #a4560f;
+  --viz-bob-light: #ffd0a0;
+  --viz-bob-edge: #7d410b;
+  --viz-arc: #c4d3e8;
+  --viz-arc-ink: #8fa3bd;
+
+  --radius: 16px;
+  --radius-sm: 11px;
+  --topbar-h: 62px;
+  --page-pad: clamp(12px, 1.5vw, 22px);
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #070c15;
+  --bg-glow: #0d1728;
+  --panel: #0e1727;
+  --panel-2: #111d30;
+  --panel-3: #142238;
+  --border: #1d2c44;
+  --border-strong: #2a3d59;
+  --text: #e8f0fc;
+  --muted: #93a5bf;
+  --faint: #6c7f99;
+  --accent: #67a4ff;
+  --accent-ink: #061020;
+  --accent-soft: rgba(103, 164, 255, 0.13);
+  --accent-2: #ffb066;
+  --accent-2-soft: rgba(255, 176, 102, 0.12);
+  --good: #34d399;
+  --good-soft: rgba(52, 211, 153, 0.12);
+  --grid: #16243a;
+  --axis: #2b3e5b;
+  --glass: rgba(12, 21, 36, 0.72);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.025) inset, 0 24px 44px -30px rgba(0, 0, 0, 0.85);
+  --shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+
+  --scene-top: #0c1626;
+  --scene-bottom: #091120;
+  --scene-floor: #24354f;
+  --viz-frame: #44587a;
+  --viz-frame-edge: #5d769b;
+  --viz-frame-hi: #7e97b8;
+  --viz-base: #33455f;
+  --viz-string: #93a7c2;
+  --viz-bob: #f2a45e;
+  --viz-bob-dark: #a85f21;
+  --viz-bob-light: #ffe0bb;
+  --viz-bob-edge: #6d3c12;
+  --viz-arc: #2c3f5c;
+  --viz-arc-ink: #5c769a;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  background:
+    radial-gradient(1200px 620px at 8% -12%, var(--bg-glow), transparent 62%),
+    radial-gradient(900px 500px at 100% 0%, var(--accent-soft), transparent 60%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3 { margin: 0; letter-spacing: -0.015em; }
+p { margin: 0; }
+button { font: inherit; color: inherit; }
+em { font-style: italic; }
+strong { font-weight: 650; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------------- top bar ---------------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: var(--topbar-h);
+  /* Vertical padding only shows once a wrapped title or kicker outgrows the bar. */
+  padding: 6px var(--page-pad);
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  position: relative;
+  z-index: 20;
+}
+
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.brand-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px; height: 38px;
+  border-radius: 12px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent-ink);
+  background: linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 58%, var(--accent-2)));
+  box-shadow: 0 6px 16px -8px var(--accent);
+}
+
+.brand-text { min-width: 0; }
+.brand h1 {
+  font-size: clamp(15px, 1.5vw, 19px);
+  font-weight: 680;
+  white-space: normal;
+}
+.brand h1 em { font-family: Georgia, "Times New Roman", serif; }
+.brand p {
+  font-size: 11.5px;
+  color: var(--muted);
+  letter-spacing: 0.015em;
+  white-space: normal;
+}
+
+.topbar-right { display: flex; align-items: center; gap: 10px; flex: none; }
+
+.eq-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13.5px;
+  letter-spacing: 0.01em;
+}
+
+.theme-btn {
+  display: grid;
+  place-items: center;
+  width: 38px; height: 38px;
+  padding: 0;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+.theme-btn:hover { background: var(--panel-2); border-color: var(--border-strong); }
+.theme-btn:active { transform: scale(0.96); }
+.theme-btn .ico { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+html[data-theme="light"] .ico-sun { display: none; }
+html[data-theme="dark"] .ico-moon { display: none; }
+
+/* ---------------- layout ---------------- */
+
+.layout {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  padding: 14px var(--page-pad) 44px;
+}
+
+/* Purpose and concept, above the apparatus; spans both columns when wide. */
+.intro { grid-column: 1 / -1; }
+.intro p { max-width: 78ch; }
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.sidebar { display: grid; gap: 12px; align-content: start; min-width: 0; }
+
+/* stage */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  overflow: hidden;
+}
+
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.panel-head h2 { font-size: 14px; font-weight: 650; letter-spacing: 0.01em; }
+.panel-head .sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+.badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+.badge::before {
+  content: "";
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}
+.badge[data-state="running"] { color: var(--accent-2); background: var(--accent-2-soft); border-color: transparent; }
+.badge[data-state="running"]::before { opacity: 1; animation: pulse 1s ease-in-out infinite; }
+.badge[data-state="done"] { color: var(--good); background: var(--good-soft); border-color: transparent; }
+.badge[data-state="auto"] { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.75); } }
+
+.canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 288px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background: var(--panel-2);
+  isolation: isolate;
+}
+#scene { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+
+.hud {
+  position: absolute;
+  top: 10px;
+  display: flex;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.hud-left { left: 10px; flex-direction: column; gap: 2px; }
+.hud-right { right: 10px; flex-direction: column; align-items: flex-end; gap: 1px; }
+
+.hud-metric { display: flex; align-items: baseline; gap: 5px; font-size: 11px; color: var(--muted); }
+.hud-metric span {
+  width: 10px;
+  font-style: italic;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 12px;
+  color: var(--faint);
+}
+.hud-metric strong { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: 0.01em; }
+.hud-metric small { font-size: 9.5px; color: var(--faint); }
+
+.hud-angle { font-size: 14px; font-weight: 650; letter-spacing: 0.01em; }
+.hud-sub { font-size: 10px; color: var(--muted); }
+.hud-sub span { font-variant-numeric: tabular-nums; }
+
+/* stage controls */
+
+.stage-controls { display: grid; gap: 11px; }
+.field { display: grid; gap: 6px; }
+.field-label {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.field-label em {
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.block-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+
+.block-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+.block-btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text); }
+.block-btn:active:not(:disabled) { transform: scale(0.975); }
+.block-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.block-btn.is-active {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.pips { display: flex; flex-direction: column-reverse; gap: 2px; }
+.pips i {
+  display: block;
+  width: 15px;
+  height: 3px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+.block-btn.is-active .pips i { opacity: 0.95; }
+
+.action-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 15px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 620;
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
+}
+.btn:active:not(:disabled) { transform: translateY(1px) scale(0.995); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn .ico-sm { width: 15px; height: 15px; fill: currentColor; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 18px -12px var(--accent); }
+.btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+.btn-outline { background: var(--panel); border-color: var(--border-strong); color: var(--text); }
+.btn-outline:hover:not(:disabled) { background: var(--panel-2); }
+.btn-ghost { background: transparent; color: var(--muted); border-color: transparent; padding: 0 10px; }
+.btn-ghost:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
+.btn-quiet {
+  background: var(--panel-2);
+  border-color: var(--border);
+  color: var(--muted);
+}
+.btn-quiet:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text); }
+.btn-sm { height: 32px; padding: 0 11px; font-size: 11.5px; border-radius: 9px; }
+
+.stage-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+.status {
+  flex: 1 1 200px;
+  min-height: 18px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.status strong { color: var(--text); }
+
+.speed { display: flex; align-items: center; gap: 3px; flex: none; }
+.speed-label { font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--faint); margin-right: 5px; }
+.speed button {
+  height: 26px;
+  min-width: 32px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.speed button:hover { background: var(--panel-2); color: var(--text); }
+.speed button.is-active { background: var(--panel-3); color: var(--text); border-color: var(--border); }
+
+/* ---------------- sidebar cards ---------------- */
+
+.card { padding: 15px 16px 16px; min-width: 0; }
+.card h2 { font-size: 13.5px; font-weight: 660; letter-spacing: 0.005em; }
+
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.pill[data-tone="good"] { color: var(--good); background: var(--good-soft); border-color: transparent; }
+.pill[data-tone="accent"] { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+
+.card-text { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.card-text strong { color: var(--text); }
+
+.formula {
+  margin: 11px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+.formula em, .formula i { font-style: italic; }
+
+.objectives { margin: 11px 0 0; padding-left: 16px; font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+.objectives li::marker { color: var(--accent); }
+.objectives em { font-family: Georgia, "Times New Roman", serif; }
+
+.procedure { margin-top: 11px; border-top: 1px solid var(--border); padding-top: 10px; }
+.procedure summary {
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  user-select: none;
+}
+.procedure summary::-webkit-details-marker { display: none; }
+.procedure summary::after {
+  content: "+";
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--faint);
+  transition: transform 0.2s ease;
+}
+.procedure[open] summary::after { content: "−"; }
+.procedure summary:hover { color: var(--text); }
+.procedure ol { margin: 9px 0 0; padding-left: 17px; font-size: 11.5px; color: var(--muted); display: grid; gap: 5px; }
+.procedure li::marker { color: var(--faint); }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--panel-2);
+  border: 1px solid transparent;
+  min-width: 0;
+}
+.stat span {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+}
+.stat-wide { grid-column: 1 / -1; }
+.stat-accent { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 18%, transparent); }
+.stat-accent strong { font-size: 19px; color: var(--accent); }
+
+.card-foot { margin-top: 11px; }
+.card-foot .btn { width: 100%; }
+
+.result-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: linear-gradient(120deg, var(--accent-2-soft), transparent 78%);
+  border: 1px solid var(--border);
+}
+.result-value span { display: block; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.result-value strong {
+  display: block;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  color: var(--accent-2);
+}
+.result-value strong small { font-size: 12px; font-weight: 550; letter-spacing: 0; color: var(--muted); margin-left: 3px; }
+
+.delta {
+  flex: none;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--good);
+  background: var(--good-soft);
+}
+.delta[data-tone="warn"] { color: var(--accent-2); background: var(--accent-2-soft); }
+
+.result-list { margin: 11px 0 0; display: grid; gap: 6px; }
+.result-list > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 11.5px; }
+.result-list dt { color: var(--muted); }
+.result-list dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.note {
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.table-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.data-table th {
+  padding: 0 5px 5px;
+  text-align: right;
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.data-table th:first-child { text-align: left; padding-left: 7px; }
+.data-table td {
+  padding: 6px 5px;
+  text-align: right;
+  border-top: 1px solid var(--border);
+  white-space: nowrap;
+  color: var(--text);
+}
+.data-table td:first-child {
+  text-align: left;
+  padding-left: 7px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.data-table tr.is-current td { background: var(--accent-soft); }
+.data-table tr.is-current td:first-child { border-radius: 7px 0 0 7px; color: var(--accent); }
+.data-table tr.is-current td:last-child { border-radius: 0 7px 7px 0; }
+.data-table td.empty { color: var(--faint); }
+.data-table td.avg { font-weight: 650; }
+.data-table tbody tr { cursor: pointer; }
+.data-table tbody tr:hover td { background: var(--panel-2); }
+.data-table tbody tr.is-current:hover td { background: var(--accent-soft); }
+
+.table-note { margin-top: 9px; font-size: 10.5px; line-height: 1.45; color: var(--faint); }
+
+/* ---------------- plots ---------------- */
+
+.plots { min-width: 0; }
+.plots-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 10px 2px 10px;
+}
+.plots-head h2 { font-size: 16px; font-weight: 660; }
+.plots-head p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.plots-hint { font-size: 10.5px; color: var(--faint); }
+
+.plot-grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+
+.chart-card { display: flex; flex-direction: column; padding: 13px 14px 11px; }
+.chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.chart-head h3 { font-size: 12.5px; font-weight: 650; }
+.chart-head p { font-size: 10.5px; color: var(--muted); margin-top: 1px; font-variant-numeric: tabular-nums; }
+
+.export-group { display: flex; gap: 4px; flex: none; }
+.export-btn {
+  height: 25px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+.export-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.export-btn:active { transform: translateY(1px); }
+
+.chart-frame { position: relative; height: 244px; margin-top: 6px; }
+.chart-frame-tall { height: 320px; }
+.chart-frame canvas { display: block; width: 100%; height: 100%; }
+
+.chart-note { margin-top: 4px; font-size: 10.5px; color: var(--faint); }
+
+/* ---------------- toast ---------------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 16px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 550;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+.toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------------- focus ---------------- */
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ---------------- Spring apparatus controls ---------------- */
+
+[hidden] { display: none !important; }
+
+.control-set { display: grid; gap: 11px; }
+
+.load-stepper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(132px, 1.35fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.load-step {
+  height: 52px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.load-readout {
+  display: grid;
+  place-content: center;
+  gap: 1px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  text-align: center;
+  min-width: 0;
+}
+.load-readout strong {
+  font-size: 20px;
+  font-weight: 640;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.load-readout strong small {
+  margin-left: 2px;
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.load-readout span {
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mass-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.field-hint {
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--faint);
+}
+.field-hint strong { color: var(--muted); }
+
+/* ---------------- pendulum controls (shared) ---------------- */
+
+.part-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+}
+
+.part-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.part-tab b {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--panel-3);
+  color: var(--faint);
+  font-size: 9.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.part-tab:hover { color: var(--text); }
+.part-tab.is-active {
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+.part-tab.is-active b { background: var(--accent); color: var(--accent-ink); }
+
+.opt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.block-btn small {
+  font-size: 9.5px;
+  font-weight: 550;
+  color: var(--faint);
+  letter-spacing: 0.01em;
+}
+.block-btn.is-active small { color: var(--accent); opacity: 0.85; }
+.block-btn.is-done::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--good);
+  margin-left: 1px;
+}
+
+/* cycle progress inside the scene */
+
+.cycle-meter {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+}
+.cycle-label {
+  flex: none;
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.cycle-track {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--panel-3);
+  overflow: hidden;
+}
+.cycle-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 0.09s linear;
+}
+.cycle-count {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 719px) {
+  .part-tab { font-size: 11px; height: 34px; }
+  .part-tab b { width: 16px; height: 16px; font-size: 9px; }
+}
+
+@media (max-width: 400px) {
+  .part-tab { font-size: 11px; gap: 4px; padding: 0 3px; }
+  .data-table { font-size: 10.5px; }
+  .data-table th, .data-table td { padding-left: 4px; padding-right: 4px; }
+  .cycle-meter { padding: 6px 9px; }
+}
+
+/* ---------------- pre-lab / post-lab ---------------- */
+
+.assignment { display: grid; gap: 11px; }
+
+.assign-card { padding: 15px 16px 16px; }
+
+.qlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 13px; counter-reset: q; }
+
+.q { position: relative; padding-left: 30px; counter-increment: q; }
+
+.q::before {
+  content: counter(q);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.q-text { font-size: 12.5px; line-height: 1.55; color: var(--text); }
+
+.q-field { margin-top: 7px; }
+
+.answer-field {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 12.5px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.answer-field::placeholder { color: var(--faint); }
+.answer-field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.q-answer { margin-top: 7px; }
+.q-answer summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--accent);
+  cursor: pointer;
+  list-style: none;
+}
+.q-answer summary::-webkit-details-marker { display: none; }
+.q-answer summary::before { content: '+'; font-weight: 700; }
+.q-answer[open] summary::before { content: '−'; }
+
+.q-body { margin-top: 6px; font-size: 12px; line-height: 1.55; color: var(--muted); }
+.q-body + .q-body { margin-top: 4px; }
+.q-body strong { color: var(--text); font-weight: 680; }
+
+.q-formula {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13.5px;
+  text-align: center;
+}
+
+.q-live { margin-top: 8px; display: grid; gap: 3px; }
+
+.work-line {
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.work-line strong { color: var(--text); font-weight: 650; }
+
+.q-note { margin-top: 7px; font-size: 11px; line-height: 1.5; color: var(--faint); }
+
+/* ---------------- responsive ---------------- */
+
+@media (max-width: 719px) {
+  .eq-chip { display: none; }
+  .brand-badge { width: 34px; height: 34px; font-size: 20px; border-radius: 10px; }
+  .brand p { font-size: 10.5px; }
+  .stage { padding: 12px; }
+  .canvas-wrap { min-height: 268px; }
+  .chart-frame { height: 224px; }
+  .chart-frame-tall { height: 290px; }
+  .plots-hint { display: none; }
+  .stat strong { font-size: 13px; }
+  .stat-accent strong { font-size: 17px; }
+}
+
+@media (max-width: 400px) {
+  .action-row .btn { flex: 1 1 auto; }
+  .action-row #runBtn { flex-basis: 100%; }
+  .load-stepper { grid-template-columns: 1fr 1.15fr 1fr; gap: 6px; }
+  .load-step { font-size: 11.5px; padding: 0 4px; }
+  .load-readout strong { font-size: 18px; }
+  .stage-foot { flex-direction: column; align-items: stretch; }
+  .status { flex: none; }
+  .speed { justify-content: flex-end; }
+}
+
+@media (min-width: 720px) {
+  .plot-grid { grid-template-columns: 1fr 1fr; }
+  .plot-grid .span-2 { grid-column: 1 / -1; }
+}
+
+@media (min-width: 1024px) {
+  :root { --topbar-h: 66px; }
+
+  .layout {
+    grid-template-columns: minmax(0, 1.42fr) minmax(360px, 1fr);
+    align-items: start;
+  }
+
+  /* The working area is sized to the viewport, so the intro above it is a band at
+     least 84px tall and the stage and sidebar heights below subtract that plus the
+     gap. The text fits in 84px at 1024px wide; min-height lets a longer paragraph
+     push the stage down instead of clipping. */
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+    align-items: center;
+    gap: 0 22px;
+    min-height: 84px;
+    padding: 0 16px;
+  }
+  .intro h2 { margin: 0; }
+  .intro p { margin: 0; max-width: none; }
+
+  /* The panel starts viewport-tall but may grow: on a short screen the controls
+     under the apparatus need more room than the viewport leaves, and a fixed
+     height with overflow:hidden cut their bottoms off. */
+  .stage {
+    grid-column: 1;
+    min-height: min(calc(100dvh - var(--topbar-h) - 126px), 920px);
+  }
+
+  /* With no definite column height to flex against, the apparatus sets its own.
+     The base min-height is its floor; the cap stops it soaking up every spare
+     pixel, so a tall screen keeps a sensibly sized scene. */
+  .canvas-wrap {
+    flex: 1 1 auto;
+    height: min(40vh, 520px);
+    max-height: clamp(340px, 44vh, 560px);
+  }
+
+  .sidebar {
+    grid-column: 2;
+    height: clamp(596px, calc(100dvh - var(--topbar-h) - 126px), 920px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 3px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  .sidebar::-webkit-scrollbar { width: 7px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+
+  .plots { grid-column: 1 / -1; }
+}
+
+@media (min-width: 1500px) {
+  .layout { grid-template-columns: minmax(0, 1.35fr) minmax(400px, 0.95fr); }
+  .chart-frame { height: 264px; }
+  .chart-frame-tall { height: 356px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------------- the sheet that gets handed in ---------------- */
+
+.sheet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+
+.name-field { display: grid; gap: 5px; flex: 1 1 240px; min-width: 0; }
+
+.name-label {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.name-label em { font-style: normal; letter-spacing: 0.04em; color: var(--accent); }
+
+.name-field input {
+  width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 12.5px;
+}
+.name-field input::placeholder { color: var(--faint); }
+.name-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.sheet-actions { display: grid; gap: 6px; justify-items: start; flex: 0 1 300px; }
+
+.sheet-note { font-size: 11px; line-height: 1.5; color: var(--faint); }
+
+.name-error {
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent-2);
+}
+
+.name-field input.is-missing {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 3px var(--accent-2-soft);
+}
+
+/* Explore mode: the apparatus values as typed numbers. */
+.explore {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.explore-panel { margin-top: 10px; }
+
+.explore-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 10px;
+  margin: 8px 0 10px;
+}
+
+.explore-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.explore-field input {
+  width: 100%;
+  padding: 7px 9px;
+  font: inherit;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.explore-field input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.explore-field small { font-size: 10.5px; font-weight: 500; color: var(--faint); }
+
+/* Screen shows the answer fields; paper shows the answers in full. */
+.answer-print,
+.print-head,
+.print-warn { display: none; }
+
+@media print {
+  @page { size: A4; margin: 15mm 14mm; }
+
+  /* Print ink on paper even when the app is in its dark theme. */
+  html[data-theme] {
+    color-scheme: light;
+    --bg: #fff;
+    --panel: #fff;
+    --panel-2: #fff;
+    --panel-3: #fff;
+    --border: #c8c8c8;
+    --border-strong: #9a9a9a;
+    --text: #111;
+    --muted: #333;
+    --faint: #555;
+    --accent: #111;
+    --accent-soft: transparent;
+  }
+
+  body { background: #fff; }
+
+  /* The recorded trials are handed in with the answers: the data-table card
+     prints, while the live readout, result and help cards stay off the paper. */
+  .sidebar { display: block; margin: 0 0 14px; }
+  .sidebar > :not(.data-card) { display: none !important; }
+  .data-card { break-inside: avoid; }
+  .table-wrap { overflow: visible; }
+
+  .topbar,
+  .toast,
+  .intro,
+  .stage,
+  .plots,
+  .theme-btn,
+  .btn,
+  .export-btn,
+  .plots-hint,
+  .sheet-bar,
+  .name-error,
+  .nudge { display: none !important; }
+
+  .layout { display: block; padding: 0; }
+  .assignment { display: block; margin: 0; }
+  .assignment + .assignment { break-before: page; }
+
+  .plots-head h2 { font-size: 13pt; }
+  .plots-head p { font-size: 9.5pt; }
+
+  .panel,
+  .assign-card { border: 0; box-shadow: none; border-radius: 0; padding: 0; background: #fff; }
+
+  .q { break-inside: avoid; page-break-inside: avoid; margin-bottom: 9px; }
+  .q::before { background: #fff; border: 1px solid #999; color: #333; }
+  .q-text { font-size: 10.5pt; }
+  .q-body { font-size: 10pt; }
+  .q-formula { font-size: 10.5pt; border: 1px solid #c8c8c8; background: #fff; }
+
+  .answer-field { display: none !important; }
+
+  .answer-print {
+    display: block;
+    margin-top: 3px;
+    padding: 3px 0 3px 9px;
+    border-left: 2px solid #bbb;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    color: #111;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+  /* An unanswered question still needs room on the printed sheet. */
+  .answer-print.is-empty { min-height: 1.7em; border-left-color: #ddd; }
+
+  /* A worked answer prints only when the student opened it. */
+  .q-answer summary { display: none; }
+  .q-answer:not([open]) { display: none !important; }
+  details.q-answer[open] { break-inside: avoid; }
+
+  .work-line { font-size: 9.5pt; color: #333; }
+
+  .print-head { display: block; margin-bottom: 10px; }
+  .print-title { font-size: 10pt; font-weight: 650; }
+  .print-name { margin-top: 2px; font-size: 10pt; }
+  .print-apparatus { margin-top: 2px; font-size: 9.5pt; white-space: pre-line; }
+
+  /* Ctrl+P cannot be cancelled, so a blank name is flagged on the sheet itself. */
+  body.no-name .print-warn {
+    display: block;
+    margin-top: 4px;
+    font-size: 10pt;
+    font-weight: 650;
+    color: #8a1f11;
+  }
+  .print-name strong:empty::after { content: "________________________"; }
+}
+
+/* On the narrowest phones the title steps down a size so the header stays one
+   compact block; white-space stays normal, so a longer title still wraps rather
+   than being cut. Archimedes' longer title does the same at 13px. */
+@media (max-width: 400px) {
+  .brand h1 { font-size: 13px; line-height: 1.2; }
+}
+
+/* Student build: this file carries its own styles and scripts, and the chip
+   in the top bar says which version it is. */
+.student-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--accent-2);
+  border-radius: 999px;
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+</style>
+<style>
+/* Student build: calculated cards and automatic runs stay in the page so the
+   app's element lookups keep working, but neither is shown to the student. */
+.student-hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-badge" aria-hidden="true">k</div>
+    <div class="brand-text">
+      <h1>Hooke&rsquo;s Law</h1>
+      <p>Physics Experiment Simulation · Static &amp; oscillation methods</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="student-chip" title="Student version: record measurements and export your data">Student version</span>
+    <span class="eq-chip" aria-hidden="true">F = k&nbsp;ΔL</span>
+    <button class="theme-btn" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Toggle light / dark theme">
+      <svg class="ico ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M18.7 5.3l-1.9 1.9M7.2 16.8l-1.9 1.9"/></svg>
+      <svg class="ico ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.4A8.4 8.4 0 0 1 9.6 4a8.6 8.6 0 1 0 10.4 10.4z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- The trials print first, in place of the workbench, so the paper starts with
+       the name that identifies it. -->
+  <div class="print-head">
+    <p class="print-title">Physics Experiment Simulation: Hooke&rsquo;s Law</p>
+    <p class="print-name"><span>Name:</span> <strong data-print-name></strong></p>
+    <p class="print-apparatus"></p>
+    <p class="print-warn">Name required — write your name before handing this sheet in.</p>
+  </div>
+
+  <section class="panel card intro" aria-labelledby="introTitle">
+    <h2 id="introTitle">Introduction</h2>
+    <p class="card-text">
+      A spring stretches in proportion to the load hanging on it, so its extension measures force: that makes the
+      slope of the F–ΔL line the force constant <em>k</em>, and the period of a mass oscillating on the same
+      spring gives a second, independent <em>k</em> to check it against.
+    </p>
+  </section>
+
+  <!-- ============ LEFT: apparatus ============ -->
+  <section class="panel stage" aria-labelledby="stageTitle">
+    <div class="panel-head">
+      <div>
+        <h2 id="stageTitle">Apparatus</h2>
+        <p class="sub">Hooke&rsquo;s law apparatus, slotted weights and stopwatch</p>
+      </div>
+      <span class="badge" id="runBadge" data-state="idle">Idle</span>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="scene" role="img" aria-label="Animation of a spring hanging from a clamp stand, with a pointer reading a vertical centimetre scale and slotted weights on the hanger"></canvas>
+      <div class="hud hud-left" aria-hidden="true">
+        <div class="hud-metric"><span id="hudL1">L</span><strong id="hudV1">12.98</strong><small id="hudU1">cm</small></div>
+        <div class="hud-metric"><span id="hudL2">ΔL</span><strong id="hudV2">0.00</strong><small id="hudU2">cm</small></div>
+        <div class="hud-metric"><span id="hudL3">m</span><strong id="hudV3">50</strong><small id="hudU3">g</small></div>
+      </div>
+      <div class="hud hud-right" aria-hidden="true">
+        <div class="hud-angle" id="hudBig">0 / 10</div>
+        <div class="hud-sub" id="hudSub">readings recorded</div>
+      </div>
+    </div>
+
+    <div class="cycle-meter" aria-hidden="true">
+      <span class="cycle-label" id="meterLabel">Readings</span>
+      <div class="cycle-track"><div class="cycle-fill" id="meterFill"></div></div>
+      <span class="cycle-count" id="meterCount">0 / 10</span>
+    </div>
+
+    <div class="stage-controls">
+      <div class="part-tabs" role="tablist" aria-label="Part of the experiment">
+        <button type="button" class="part-tab is-active" data-part="A" role="tab" aria-selected="true"><b>A</b><span>Elongation</span></button>
+        <button type="button" class="part-tab" data-part="B" role="tab" aria-selected="false"><b>B</b><span>Oscillation</span></button>
+      </div>
+
+      <!-- Part A -->
+      <div class="control-set" id="panelA">
+        <div class="field">
+          <span class="field-label" id="loadLabel">Hanging mass <em id="loadNote">hanger 50 g + no slotted weights</em></span>
+          <div class="load-stepper">
+            <button class="btn btn-outline load-step" id="minusBtn" type="button" aria-label="Remove one 50 g slotted weight">− 50 g</button>
+            <div class="load-readout">
+              <strong id="loadVal">50<small>g</small></strong>
+              <span>total on the spring</span>
+            </div>
+            <button class="btn btn-outline load-step" id="plusBtn" type="button" aria-label="Add one 50 g slotted weight">+ 50 g</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Read the scale</span>
+          <div class="action-row">
+            <button class="btn btn-primary" id="recordBtn" type="button">Record initial reading</button>
+            <button class="btn btn-outline" id="fillBtn" type="button">Record all 10 readings</button>
+            <button class="btn btn-ghost" id="clearBtnA" type="button" title="Erase every reading from both parts">Clear data</button>
+          </div>
+          <p class="field-hint" id="hintA">Record the initial reading with only the 50 g hanger, then add one 50 g weight at a time.</p>
+        </div>
+      </div>
+
+      <!-- Part B -->
+      <div class="control-set" id="panelB" hidden>
+        <div class="field">
+          <span class="field-label" id="oscLabel">Oscillating mass <em id="oscNote">1.0 cm, 2.0 cm and 2.9 cm beyond the hanger mark</em></span>
+          <div class="opt-grid mass-grid" id="massGrid" role="group" aria-labelledby="oscLabel"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Run</span>
+          <div class="action-row">
+            <button class="btn btn-primary" id="oscBtn" type="button">
+              <svg class="ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor" stroke="none"/></svg>
+              <span id="oscBtnLabel">Time 10 oscillations</span>
+            </button>
+            <button class="btn btn-outline" id="oscAuto" type="button">Record 5 trials</button>
+            <button class="btn btn-ghost" id="clearBtnB" type="button" title="Erase every reading from both parts">Clear data</button>
+          </div>
+          <p class="field-hint" id="hintB">Each trial pulls the mass 3.0 cm below its rest position and starts the stopwatch on release.</p>
+        </div>
+      </div>
+
+      <div class="stage-foot">
+        <p class="status" id="statusLine" aria-live="polite">Record the initial reading at 50 g to begin.</p>
+        <div class="speed" id="speedGroup" role="group" aria-label="Playback speed" hidden>
+          <span class="speed-label">Speed</span>
+          <button type="button" data-speed="1" class="is-active" title="Real time — the stopwatch matches the motion">1×</button>
+          <button type="button" data-speed="4" title="Playback only; the stopwatch still reports the true time">4×</button>
+          <button type="button" data-speed="8" title="Playback only; the stopwatch still reports the true time">8×</button>
+          <button type="button" data-speed="16" title="Playback only; the stopwatch still reports the true time">16×</button>
+        </div>
+      </div>
+
+      <div class="explore">
+        <button class="btn btn-ghost btn-sm" id="exploreToggle" type="button"
+                aria-expanded="false" aria-controls="explorePanel">Explore mode</button>
+        <div class="explore-panel" id="explorePanel" hidden>
+          <p class="field-hint">Set the spring yourself. Applying new values clears the
+            readings and trials recorded with the old one.</p>
+          <div class="explore-grid">
+            <label class="explore-field">Spring constant
+              <input id="exploreK" type="number" inputmode="decimal" min="45" max="60" step="1" value="50">
+              <small>N/m</small>
+            </label>
+            <label class="explore-field">Spring's own mass
+              <input id="exploreMass" type="number" inputmode="decimal" min="0" max="40" step="1" value="18">
+              <small>g</small>
+            </label>
+            <label class="explore-field">Damping
+              <input id="exploreDamping" type="number" inputmode="decimal" min="0" max="0.15" step="0.01" value="0.05">
+              <small>1/s</small>
+            </label>
+          </div>
+          <div class="action-row">
+            <button class="btn btn-primary" id="exploreApply" type="button">Apply values</button>
+            <button class="btn btn-ghost" id="exploreReset" type="button">Back to the lab spring</button>
+          </div>
+          <p class="field-hint" id="exploreHint" role="status"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RIGHT: information panels ============ -->
+  <aside class="sidebar" aria-label="Experiment information">
+
+    <article class="panel card">
+      <div class="card-head">
+        <h2>Current reading</h2>
+        <span class="pill" id="trialPill">No readings yet</span>
+      </div>
+      <div class="stats" id="statsGrid"></div>
+      <div class="card-foot">
+        <button class="btn btn-quiet btn-sm" id="exportTrace" type="button">Export oscillation trace (CSV)</button>
+      </div>
+    </article>
+
+    <article class="panel card result-card">
+      <div class="card-head">
+        <h2>Result</h2>
+        <span class="pill" id="resultPill">No data</span>
+      </div>
+      <div class="result-hero">
+        <div class="result-value">
+          <span>Force constant from the F–ΔL slope</span>
+          <strong id="resultK">—</strong>
+        </div>
+        <div class="delta" id="resultDelta" hidden>—</div>
+      </div>
+      <dl class="result-list">
+        <div><dt>Readings recorded</dt><dd id="resultN">0 / 10</dd></div>
+        <div><dt>Slope of F vs ΔL</dt><dd id="resultSlope">—</dd></div>
+        <div><dt>Intercept of the fit</dt><dd id="resultIntercept">—</dd></div>
+        <div><dt>Fit quality R²</dt><dd id="resultR2">—</dd></div>
+        <div><dt>Mean k per reading ± SD</dt><dd id="resultKAvg">—</dd></div>
+        <div><dt>Slope vs mean k (% diff.)</dt><dd id="resultKDiff">—</dd></div>
+        <div><dt>k from the oscillation trials</dt><dd id="resultKOsc">—</dd></div>
+        <div><dt>k from the T² vs m slope</dt><dd id="resultKOscFit">—</dd></div>
+        <div><dt>Part A vs Part B (% diff.)</dt><dd id="resultABDiff">—</dd></div>
+      </dl>
+      <p class="note" id="resultNote">Record the initial reading and at least two added loads to fit the line.</p>
+      <div class="card-foot">
+        <button class="btn btn-quiet btn-sm" id="exportTable" type="button">Export data (CSV)</button>
+      </div>
+    </article>
+
+    <article class="panel card data-card">
+      <div class="card-head">
+        <h2>Data table</h2>
+        <span class="pill" id="dataCount">0 / 10 rows</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr id="tableHead"></tr></thead>
+          <tbody id="dataBody"></tbody>
+        </table>
+      </div>
+      <p class="table-note" id="tableNote">ΔL is measured from the initial 50 g reading; k = F / ΔL.</p>
+    </article>
+
+    <article class="panel card">
+      <h2>About this experiment</h2>
+      <p class="card-text">
+        A coiled spring stretches in proportion to the weight pulling on it, as long as the elastic limit
+        is not exceeded. The change in length <em>ΔL</em> is proportional to the applied force <em>F</em>:
+      </p>
+      <p class="formula">F = k&nbsp;ΔL</p>
+      <p class="card-text">
+        The constant <em>k</em> is the force constant of the spring, in N/m. A graph of <em>F</em> against
+        <em>ΔL</em> is a straight line whose slope is <em>k</em>. The same spring can be measured a second
+        way: a mass on the spring oscillates with period
+      </p>
+      <p class="formula">T = 2π √(m / k)</p>
+      <p class="card-text">
+        so <strong>k = 4π²m / T²</strong>. Comparing the two results tests whether the simple static model
+        and the oscillation model agree.
+      </p>
+      <ul class="objectives">
+        <li>Record the initial scale reading with the hanger alone.</li>
+        <li>Add 50 g at a time and take ten readings in all.</li>
+        <li>Graph weight against ΔL; find the slope and the average <em>k</em> with its standard deviation.</li>
+        <li>Time ten oscillations for a load stretched 1–2 cm; find <em>k</em> from the period.</li>
+        <li>Compare the two constants with a percent difference.</li>
+      </ul>
+      <details class="procedure">
+        <summary>Procedure</summary>
+        <ol>
+          <li>Hang the 50 g hanger so the spring is barely stretched, and record the initial scale reading.</li>
+          <li>Add a 50 g slotted weight, wait for the pointer to settle, and record the new reading.</li>
+          <li>Repeat until ten readings have been taken, then remove the weights.</li>
+          <li>Switch to Part B, hang 100 g or 150 g so the spring stretches 1–2 cm beyond the hanger mark, and record it.</li>
+          <li>Pull the mass down about 3 cm, release, and time ten complete oscillations.</li>
+          <li>Divide the total time by ten to get the period, then find <em>k</em> = 4π²m / T².</li>
+          <li>Plot <em>F</em> against <em>ΔL</em>, fit the line, and compare the slope with the mean <em>k</em> and with the oscillation result.</li>
+        </ol>
+      </details>
+      <p class="field-hint" style="margin-top:10px">
+        The scale reads to 0.01 cm. All loads used here stay inside the elastic limit, so the spring returns
+        to its original length when the weights are removed.
+      </p>
+    </article>
+
+  </aside>
+
+  <!-- ============ BELOW: plots ============ -->
+  <section class="plots" aria-labelledby="plotsTitle">
+    <div class="plots-head">
+      <div>
+        <h2 id="plotsTitle">Plots &amp; graphs</h2>
+        <p>The F–ΔL line gives <em>k</em>; the oscillation data gives a second, independent value.</p>
+      </div>
+      <p class="plots-hint">Every plot exports as PNG or SVG with your name printed on it.</p>
+    </div>
+
+    <div class="plot-grid">
+      <article class="panel chart-card span-2">
+        <div class="chart-head">
+          <div>
+            <h3>Weight added vs elongation</h3>
+            <p id="metaA">No readings recorded yet</p>
+          </div>
+          <div class="export-group">
+            <button type="button" class="export-btn" data-chart="a" data-format="png">PNG</button>
+            <button type="button" class="export-btn" data-chart="a" data-format="svg">SVG</button>
+          </div>
+        </div>
+        <div class="chart-frame chart-frame-tall"><canvas id="chartA" role="img" aria-label="Weight added versus spring elongation, with the straight-line fit whose slope is the force constant"></canvas></div>
+        <p class="chart-note">Slope = <em>k</em>. The fit should pass close to the origin because ΔL is measured from the initial reading.</p>
+      </article>
+
+      <article class="panel chart-card">
+        <div class="chart-head">
+          <div>
+            <h3>T² vs hanging mass</h3>
+            <p id="metaOsc">No oscillations timed yet</p>
+          </div>
+          <div class="export-group">
+            <button type="button" class="export-btn" data-chart="osc" data-format="png">PNG</button>
+            <button type="button" class="export-btn" data-chart="osc" data-format="svg">SVG</button>
+          </div>
+        </div>
+        <div class="chart-frame"><canvas id="chartOsc" role="img" aria-label="Period squared versus hanging mass with a straight-line fit whose slope gives the spring constant"></canvas></div>
+        <p class="chart-note">T² = (4π²/<em>k</em>)·m, so <em>k</em> = 4π² / slope.</p>
+      </article>
+
+      <article class="panel chart-card">
+        <div class="chart-head">
+          <div>
+            <h3>Displacement vs time</h3>
+            <p id="metaTrace">No trial recorded yet</p>
+          </div>
+          <div class="export-group">
+            <button type="button" class="export-btn" data-chart="trace" data-format="png">PNG</button>
+            <button type="button" class="export-btn" data-chart="trace" data-format="svg">SVG</button>
+          </div>
+        </div>
+        <div class="chart-frame"><canvas id="chartTrace" role="img" aria-label="Displacement of the oscillating mass below equilibrium versus time for the most recent trial"></canvas></div>
+        <p class="chart-note">Ten complete oscillations; the stopwatch runs from the release at <em>t</em> = 0.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ BELOW: pre-lab and post-lab ============ -->
+  <section class="assignment" aria-labelledby="prelabTitle">
+    <div class="sheet-bar">
+      <label class="name-field" for="studentName">
+        <span class="name-label">Name <em>required</em></span>
+        <input id="studentName" name="studentName" type="text" required autocomplete="name" spellcheck="false" placeholder="Your name" aria-describedby="nameError" />
+      </label>
+      <div class="sheet-actions">
+        <button class="btn btn-outline btn-sm" id="printSheetBtn" type="button">Print sheet</button>
+        <p class="sheet-note">Your readings are saved with your answers, so the sheet prints with your name, answers and post-lab figures.</p>
+      </div>
+    </div>
+    <p class="name-error" id="nameError" role="alert" hidden>Enter your name first — this sheet is handed in.</p>
+
+    <div class="print-head">
+      <p class="print-title">Physics Experiment Simulation: Hooke&rsquo;s Law</p>
+      <p class="print-name"><span>Name:</span> <strong data-print-name></strong></p>
+    <p class="print-apparatus"></p>
+      <p class="print-warn">Name required — write your name before handing this sheet in.</p>
+    </div>
+
+    <div class="plots-head">
+      <div>
+        <h2 id="prelabTitle">Pre-lab assignment</h2>
+        <p>Answer these before you run the experiment.</p>
+      </div>
+    </div>
+
+    <article class="panel assign-card">
+      <ol class="qlist">
+        <li class="q">
+          <p class="q-text">Why is ΔL measured from the initial 50 g reading rather than from the unstretched length of the spring?</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="pre1" rows="3" aria-label="Your answer to pre-lab question 1" placeholder="Type your answer…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text">Your graph of F against ΔL has a small positive intercept instead of passing exactly through the origin. What could cause that, and does it spoil the value of k?</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="pre2" rows="3" aria-label="Your answer to pre-lab question 2" placeholder="Type your answer…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text">For the oscillation method, k = 4π²m/T². Why is <em>m</em> the whole hanging mass, and why does the spring's own mass count as only about a third of itself?</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="pre3" rows="3" aria-label="Your answer to pre-lab question 3" placeholder="Type your answer…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text">If the last two of the ten readings curve upward instead of staying on the line, what has happened and what should you do with those points?</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="pre4" rows="3" aria-label="Your answer to pre-lab question 4" placeholder="Type your answer…"></textarea>
+          </div>
+        </li>
+      </ol>
+    </article>
+  </section>
+
+  <section class="assignment" aria-labelledby="postlabTitle">
+    <div class="print-head">
+      <p class="print-title">Physics Experiment Simulation: Hooke&rsquo;s Law</p>
+      <p class="print-name"><span>Name:</span> <strong data-print-name></strong></p>
+    <p class="print-apparatus"></p>
+      <p class="print-warn">Name required — write your name before handing this sheet in.</p>
+    </div>
+
+    <div class="plots-head">
+      <div>
+        <h2 id="postlabTitle">Post-lab analysis</h2>
+        <p>The tables fill in from your own recorded data as you take it.</p>
+      </div>
+    </div>
+
+    <article class="panel assign-card">
+      <ol class="qlist">
+        <li class="q">
+          <p class="q-text">Complete the elongation column and compute k = F / ΔL for every reading.</p>
+          <div class="q-live" id="workA"></div>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post1" rows="3" aria-label="Your answer to post-lab question 1" placeholder="Type your answer…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text">Fit F against ΔL: report the slope, the intercept and R², plus the mean of the individual k values with its standard deviation.</p>
+          <div class="q-live" id="workFit"></div>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post2" rows="3" aria-label="Your answer to post-lab question 2" placeholder="Type your answer…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text">From the oscillation trials, report the mean period and k = 4π²m/T² for each load, and k from the slope of T² against m.</p>
+          <div class="q-live" id="workOsc"></div>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post3" rows="3" aria-label="Your answer to post-lab question 3" placeholder="Type your answer…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text">Compare the static and oscillation values of k with a percent difference. Which do you trust more, and why?</p>
+          <div class="q-live" id="workCompare"></div>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post4" rows="3" aria-label="Your answer to post-lab question 4" placeholder="Type your answer…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text"><strong>Discussion.</strong> Comment on what you learned from this experiment.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post5" rows="4" aria-label="Your discussion answer" placeholder="What this experiment showed you about springs and about two ways of measuring one constant…"></textarea>
+          </div>
+        </li>
+      </ol>
+    </article>
+  </section>
+
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   ChartKit — dependency-free canvas charts with PNG / SVG export
+   Exposes: window.ChartKit.create(canvas, getConfig)
+   ============================================================ */
+(function (global) {
+  'use strict';
+
+  var FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  var measureCanvas = document.createElement('canvas');
+  var measureCtx = measureCanvas.getContext('2d');
+
+  function measureText(text, size, weight) {
+    measureCtx.font = (weight || 400) + ' ' + size + 'px ' + FONT;
+    return measureCtx.measureText(String(text)).width;
+  }
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function n(v) {
+    return Math.round(v * 100) / 100;
+  }
+
+  /* ---------------- scales & ticks ---------------- */
+
+  function niceTicks(min, max, target) {
+    if (!isFinite(min) || !isFinite(max) || max <= min) return [];
+    var span = max - min;
+    var raw = span / Math.max(1, target);
+    var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var step = mag;
+    var best = Infinity;
+    [1, 2, 2.5, 5, 10].forEach(function (c) {
+      var candidate = c * mag;
+      var count = span / candidate;
+      var score = Math.abs(count - target) + (count < 2.5 ? 1.2 : 0);
+      if (score < best) { best = score; step = candidate; }
+    });
+    var out = [];
+    var start = Math.ceil(min / step - 1e-9) * step;
+    for (var v = start, i = 0; v <= max + step * 1e-6 && i < 80; v += step, i++) {
+      out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+    }
+    return out;
+  }
+
+  function tickDecimals(step) {
+    var d = 0;
+    var s = Math.abs(step);
+    while (d < 4 && Math.abs(s - Math.round(s)) > 1e-6) { s *= 10; d++; }
+    return d;
+  }
+
+  function fmt(v, decimals) {
+    var s = v.toFixed(decimals);
+    if (s === '-0' || /^-0\.0+$/.test(s)) s = s.slice(1);
+    return s;
+  }
+
+  /* ---------------- renderers ---------------- */
+
+  function CanvasRenderer(ctx) {
+    this.ctx = ctx;
+    this.type = 'canvas';
+  }
+
+  CanvasRenderer.prototype = {
+    rect: function (x, y, w, h, fill, radius) {
+      var c = this.ctx;
+      c.save();
+      c.fillStyle = fill;
+      if (radius) roundRectPath(c, x, y, w, h, radius);
+      else { c.beginPath(); c.rect(x, y, w, h); }
+      c.fill();
+      c.restore();
+    },
+    line: function (x1, y1, x2, y2, o) {
+      o = o || {};
+      var c = this.ctx;
+      c.save();
+      c.strokeStyle = o.color || '#000';
+      c.lineWidth = o.width || 1;
+      c.globalAlpha = o.opacity == null ? 1 : o.opacity;
+      c.setLineDash(o.dash || []);
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(x1, y1);
+      c.lineTo(x2, y2);
+      c.stroke();
+      c.restore();
+    },
+    polyline: function (pts, o) {
+      if (!pts || pts.length < 2) return;
+      o = o || {};
+      var c = this.ctx;
+      c.save();
+      c.strokeStyle = o.color || '#000';
+      c.lineWidth = o.width || 1.5;
+      c.globalAlpha = o.opacity == null ? 1 : o.opacity;
+      c.setLineDash(o.dash || []);
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(pts[0][0], pts[0][1]);
+      for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+      c.stroke();
+      c.restore();
+    },
+    circle: function (cx, cy, r, o) {
+      o = o || {};
+      var c = this.ctx;
+      c.save();
+      c.globalAlpha = o.opacity == null ? 1 : o.opacity;
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI * 2);
+      if (o.fill) { c.fillStyle = o.fill; c.fill(); }
+      if (o.stroke) {
+        c.strokeStyle = o.stroke;
+        c.lineWidth = o.strokeWidth || 1.4;
+        c.stroke();
+      }
+      c.restore();
+    },
+    text: function (str, x, y, o) {
+      o = o || {};
+      var c = this.ctx;
+      c.save();
+      c.font = (o.weight || 400) + ' ' + (o.size || 10) + 'px ' + FONT;
+      c.fillStyle = o.color || '#000';
+      c.textAlign = o.align || 'left';
+      c.textBaseline = o.baseline || 'alphabetic';
+      c.globalAlpha = o.opacity == null ? 1 : o.opacity;
+      if (o.rotate) {
+        c.translate(x, y);
+        c.rotate(o.rotate);
+        c.fillText(str, 0, 0);
+      } else {
+        c.fillText(str, x, y);
+      }
+      c.restore();
+    },
+    clip: function (x, y, w, h) {
+      var c = this.ctx;
+      c.save();
+      c.beginPath();
+      c.rect(x, y, w, h);
+      c.clip();
+    },
+    unclip: function () { this.ctx.restore(); }
+  };
+
+  function SvgRenderer(w, h) {
+    this.w = w;
+    this.h = h;
+    this.parts = [];
+    this.defs = [];
+    this.openGroups = 0;
+    this.clipId = 0;
+    this.type = 'svg';
+  }
+
+  SvgRenderer.prototype = {
+    rect: function (x, y, w, h, fill, radius) {
+      if (radius) {
+        this.parts.push(
+          '<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) +
+          '" rx="' + n(radius) + '" fill="' + esc(fill) + '"/>'
+        );
+      } else {
+        this.parts.push(
+          '<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) +
+          '" fill="' + esc(fill) + '"/>'
+        );
+      }
+    },
+    line: function (x1, y1, x2, y2, o) {
+      o = o || {};
+      var attrs = 'x1="' + n(x1) + '" y1="' + n(y1) + '" x2="' + n(x2) + '" y2="' + n(y2) + '"';
+      attrs += ' stroke="' + esc(o.color || '#000') + '" stroke-width="' + n(o.width || 1) + '"';
+      attrs += ' stroke-linecap="round"';
+      if (o.dash && o.dash.length) attrs += ' stroke-dasharray="' + o.dash.join(' ') + '"';
+      if (o.opacity != null && o.opacity !== 1) attrs += ' stroke-opacity="' + o.opacity + '"';
+      this.parts.push('<line ' + attrs + '/>');
+    },
+    polyline: function (pts, o) {
+      if (!pts || pts.length < 2) return;
+      o = o || {};
+      var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + n(p[0]) + ' ' + n(p[1]); }).join(' ');
+      var attrs = 'd="' + d + '" fill="none" stroke="' + esc(o.color || '#000') +
+        '" stroke-width="' + n(o.width || 1.5) + '" stroke-linecap="round" stroke-linejoin="round"';
+      if (o.dash && o.dash.length) attrs += ' stroke-dasharray="' + o.dash.join(' ') + '"';
+      if (o.opacity != null && o.opacity !== 1) attrs += ' stroke-opacity="' + o.opacity + '"';
+      this.parts.push('<path ' + attrs + '/>');
+    },
+    circle: function (cx, cy, r, o) {
+      o = o || {};
+      var attrs = 'cx="' + n(cx) + '" cy="' + n(cy) + '" r="' + n(r) + '"';
+      attrs += ' fill="' + esc(o.fill || 'none') + '"';
+      if (o.stroke) {
+        attrs += ' stroke="' + esc(o.stroke) + '" stroke-width="' + n(o.strokeWidth || 1.4) + '"';
+      }
+      if (o.opacity != null && o.opacity !== 1) attrs += ' opacity="' + o.opacity + '"';
+      this.parts.push('<circle ' + attrs + '/>');
+    },
+    text: function (str, x, y, o) {
+      o = o || {};
+      var attrs = 'x="' + n(x) + '" y="' + n(y) + '"';
+      attrs += ' fill="' + esc(o.color || '#000') + '"';
+      attrs += ' font-size="' + n(o.size || 10) + '"';
+      if (o.weight) attrs += ' font-weight="' + o.weight + '"';
+      if (o.align && o.align !== 'start') attrs += ' text-anchor="' + (o.align === 'right' ? 'end' : 'middle') + '"';
+      if (o.baseline === 'middle') attrs += ' dominant-baseline="middle"';
+      else if (o.baseline === 'hanging') attrs += ' dominant-baseline="hanging"';
+      if (o.opacity != null && o.opacity !== 1) attrs += ' fill-opacity="' + o.opacity + '"';
+      if (o.rotate) attrs += ' transform="rotate(' + (o.rotate * 180 / Math.PI) + ' ' + n(x) + ' ' + n(y) + ')"';
+      this.parts.push('<text ' + attrs + '>' + esc(str) + '</text>');
+    },
+    clip: function (x, y, w, h) {
+      var id = 'clip' + (++this.clipId);
+      this.defs.push(
+        '<clipPath id="' + id + '"><rect x="' + n(x) + '" y="' + n(y) + '" width="' +
+        n(w) + '" height="' + n(h) + '"/></clipPath>'
+      );
+      this.parts.push('<g clip-path="url(#' + id + ')">');
+      this.openGroups++;
+    },
+    unclip: function () {
+      if (this.openGroups > 0) {
+        this.parts.push('</g>');
+        this.openGroups--;
+      }
+    }
+  };
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  /* ---------------- chart drawing ---------------- */
+
+  /* The axis range a config is drawn with. A config whose range is missing or
+     degenerate falls back to 0..1 — which is why a lab that derives its extent
+     from something stale ends up with an empty plot. drawChart and the audit
+     both read the range from here, so there is one rule to fix, not five. */
+  function resolveDomain(cfg) {
+    var xMin = Number(cfg.xMin);
+    var xMax = Number(cfg.xMax);
+    var yMin = Number(cfg.yMin);
+    var yMax = Number(cfg.yMax);
+    if (!isFinite(xMin) || !isFinite(xMax) || xMax <= xMin) { xMin = 0; xMax = 1; }
+    if (!isFinite(yMin) || !isFinite(yMax) || yMax <= yMin) { yMin = 0; yMax = 1; }
+    return { xMin: xMin, xMax: xMax, yMin: yMin, yMax: yMax };
+  }
+
+  function drawChart(r, W, H, cfg) {
+    var c = cfg.colors || {};
+    var series = (cfg.series || []).filter(function (s) { return s && s.points && s.points.length; });
+
+    // Accept both [x, y] pairs and { x, y, yerr } objects.
+    series = series.map(function (s) {
+      var pts = s.points.map(function (p) {
+        if (Object.prototype.toString.call(p) === '[object Array]') return p;
+        var a = [p.x, p.y];
+        a.yerr = p.yerr || 0;
+        return a;
+      });
+      var copy = {};
+      for (var k in s) {
+        if (Object.prototype.hasOwnProperty.call(s, k)) copy[k] = s[k];
+      }
+      copy.points = pts;
+      return copy;
+    });
+
+    var pad = { l: 54, r: 20, t: 16, b: 46 };
+    if (W < 380) pad.l = 46;
+
+    // ---- legend ----
+    var legendItems = series.filter(function (s) { return s.label; });
+    var legendAt = [];
+    var legendBottom = 0;
+    if (legendItems.length) {
+      var lx = pad.l;
+      var ly = 15;
+      for (var i = 0; i < legendItems.length; i++) {
+        var it = legendItems[i];
+        var tw = measureText(it.label, 9.5, 500);
+        var iw = 16 + 5 + tw + 15;
+        if (lx + iw > W - pad.r && lx > pad.l) { lx = pad.l; ly += 16; }
+        legendAt.push({ item: it, x: lx, y: ly });
+        lx += iw;
+        legendBottom = Math.max(legendBottom, ly);
+      }
+      pad.t = legendBottom + 18;
+    }
+
+    var plot = {
+      x: pad.l,
+      y: pad.t,
+      w: Math.max(10, W - pad.l - pad.r),
+      h: Math.max(10, H - pad.t - pad.b)
+    };
+
+    var domain = resolveDomain(cfg);
+    var xMin = domain.xMin;
+    var xMax = domain.xMax;
+    var yMin = domain.yMin;
+    var yMax = domain.yMax;
+
+    var sx = function (v) { return plot.x + (v - xMin) / (xMax - xMin) * plot.w; };
+    var sy = function (v) { return plot.y + plot.h - (v - yMin) / (yMax - yMin) * plot.h; };
+
+    // ---- grid ----
+    var xTicks = niceTicks(xMin, xMax, Math.max(3, Math.min(7, Math.round(plot.w / 74))));
+    var yTicks = niceTicks(yMin, yMax, Math.max(3, Math.min(6, Math.round(plot.h / 52))));
+    var xStep = xTicks.length > 1 ? xTicks[1] - xTicks[0] : (xMax - xMin);
+    var yStep = yTicks.length > 1 ? yTicks[1] - yTicks[0] : (yMax - yMin);
+    var xDec = tickDecimals(xStep);
+    var yDec = tickDecimals(yStep);
+
+    xTicks.forEach(function (t) {
+      var px = sx(t);
+      if (px < plot.x - 0.5 || px > plot.x + plot.w + 0.5) return;
+      r.line(px, plot.y, px, plot.y + plot.h, { color: c.grid, width: 1 });
+      r.text(fmt(t, xDec), px, plot.y + plot.h + 16, {
+        color: c.muted, size: 9.5, align: 'center', weight: 450
+      });
+    });
+
+    yTicks.forEach(function (t) {
+      var py = sy(t);
+      if (py < plot.y - 0.5 || py > plot.y + plot.h + 0.5) return;
+      r.line(plot.x, py, plot.x + plot.w, py, { color: c.grid, width: 1 });
+      r.text(fmt(t, yDec), plot.x - 9, py, {
+        color: c.muted, size: 9.5, align: 'right', baseline: 'middle', weight: 450
+      });
+    });
+
+    // ---- axes ----
+    r.line(plot.x, plot.y, plot.x, plot.y + plot.h, { color: c.axis, width: 1.2 });
+    r.line(plot.x, plot.y + plot.h, plot.x + plot.w, plot.y + plot.h, { color: c.axis, width: 1.2 });
+
+    // ---- axis labels ----
+    if (cfg.xLabel) {
+      r.text(cfg.xLabel, plot.x + plot.w / 2, H - 10, {
+        color: c.muted, size: 10.5, align: 'center', weight: 500
+      });
+    }
+    if (cfg.yLabel) {
+      r.text(cfg.yLabel, 13, plot.y + plot.h / 2, {
+        color: c.muted, size: 10.5, align: 'center', baseline: 'middle', weight: 500, rotate: -Math.PI / 2
+      });
+    }
+
+    var hasData = series.some(function (s) { return s.points.length > 0; });
+
+    if (!hasData && cfg.emptyText) {
+      // A quiet plate behind the message keeps it legible over a busy scene.
+      var etw = measureText(cfg.emptyText, 10.5, 450);
+      r.rect(plot.x + plot.w / 2 - etw / 2 - 9, plot.y + plot.h / 2 - 9, etw + 18, 18,
+        c.panel || 'transparent', 9);
+      r.text(cfg.emptyText, plot.x + plot.w / 2, plot.y + plot.h / 2, {
+        color: c.faint, size: 10.5, align: 'center', baseline: 'middle', weight: 450
+      });
+      drawLegend(r, legendAt, c);
+      return;
+    }
+
+    // ---- series ----
+    r.clip(plot.x, plot.y, plot.w, plot.h);
+    series.forEach(function (s) {
+      var color = s.color || c.accent;
+
+      if (s.type === 'line') {
+        var line = s.points.map(function (p) { return [sx(p[0]), sy(p[1])]; });
+        r.polyline(line, { color: color, width: s.width || 2, dash: s.dash, opacity: s.opacity });
+        return;
+      }
+
+      if (s.type === 'error') {
+        s.points.forEach(function (p) {
+          var px = sx(p[0]);
+          var py = sy(p[1]);
+          var err = p.yerr || 0;
+          if (err > 0) {
+            var hi = sy(p[1] + err);
+            var lo = sy(p[1] - err);
+            r.line(px, hi, px, lo, { color: color, width: s.width || 1.3, opacity: 0.9 });
+            r.line(px - 3.5, hi, px + 3.5, hi, { color: color, width: s.width || 1.3, opacity: 0.9 });
+            r.line(px - 3.5, lo, px + 3.5, lo, { color: color, width: s.width || 1.3, opacity: 0.9 });
+          }
+          r.circle(px, py, s.radius || 4, {
+            fill: s.fill || c.panel,
+            stroke: color,
+            strokeWidth: 1.8,
+            opacity: s.opacity == null ? 1 : s.opacity
+          });
+        });
+        return;
+      }
+
+      // points
+      var radius = s.radius || 2.6;
+      var hollow = !!s.hollow;
+      s.points.forEach(function (p) {
+        r.circle(sx(p[0]), sy(p[1]), radius, {
+          fill: hollow ? (s.fill || c.panel) : color,
+          stroke: hollow ? color : undefined,
+          strokeWidth: 1.8,
+          opacity: s.opacity == null ? 1 : s.opacity
+        });
+      });
+    });
+    r.unclip();
+
+    if (cfg.inset) drawInset(r, cfg.inset, plot, c);
+
+    // ---- annotations ----
+    (cfg.annotations || []).forEach(function (a) {
+      r.text(a.text, sx(a.x) + (a.dx || 0), sy(a.y) + (a.dy || 0), {
+        color: a.color || c.text,
+        size: a.size || 10.5,
+        align: a.align || 'left',
+        baseline: a.baseline || 'alphabetic',
+        weight: a.weight || 550
+      });
+    });
+
+    drawLegend(r, legendAt, c);
+  }
+
+  function drawInset(r, inset, plot, c) {
+    var w = Math.min(inset.width || 196, Math.max(120, plot.w * 0.4));
+    var h = inset.height || 116;
+    var x = plot.x + 14;
+    var y = plot.y + 14;
+    var ix = x + 34;
+    var iy = y + 24;
+    var iw = w - 46;
+    var ih = h - 46;
+
+    r.rect(x, y, w, h, c.panel, 7);
+    r.line(x, y, x + w, y, { color: c.axis, width: 1 });
+    r.line(x, y + h, x + w, y + h, { color: c.axis, width: 1 });
+    r.line(x, y, x, y + h, { color: c.axis, width: 1 });
+    r.line(x + w, y, x + w, y + h, { color: c.axis, width: 1 });
+
+    r.text(inset.title || 'data close-up', x + 9, y + 13, {
+      color: c.muted, size: 8, weight: 650
+    });
+
+    var xMin = inset.xMin, xMax = inset.xMax, yMin = inset.yMin, yMax = inset.yMax;
+    var px = function (v) { return ix + (v - xMin) / (xMax - xMin) * iw; };
+    var py = function (v) { return iy + ih - (v - yMin) / (yMax - yMin) * ih; };
+
+    var xt = niceTicks(xMin, xMax, 2);
+    var yt = niceTicks(yMin, yMax, 2);
+    var xd = xt.length > 1 ? tickDecimals(xt[1] - xt[0]) : 2;
+    var yd = yt.length > 1 ? tickDecimals(yt[1] - yt[0]) : 1;
+
+    yt.forEach(function (t) {
+      r.line(ix, py(t), ix + iw, py(t), { color: c.grid, width: 0.8 });
+      r.text(fmt(t, yd), ix - 5, py(t), {
+        color: c.faint, size: 7.5, align: 'right', baseline: 'middle'
+      });
+    });
+    xt.forEach(function (t) {
+      r.text(fmt(t, xd), px(t), iy + ih + 10, {
+        color: c.faint, size: 7.5, align: 'center'
+      });
+    });
+    r.line(ix, iy, ix, iy + ih, { color: c.axis, width: 1 });
+    r.line(ix, iy + ih, ix + iw, iy + ih, { color: c.axis, width: 1 });
+
+    r.clip(ix, iy, iw, ih);
+    (inset.series || []).forEach(function (s) {
+      var color = s.color || c.accent;
+      if (s.type === 'line') {
+        r.polyline(s.points.map(function (p) { return [px(p[0]), py(p[1])]; }), {
+          color: color, width: s.width || 1.4, dash: s.dash
+        });
+        return;
+      }
+      s.points.forEach(function (p) {
+        if (p.yerr > 0) {
+          r.line(px(p.x), py(p.y - p.yerr), px(p.x), py(p.y + p.yerr), { color: color, width: 1 });
+        }
+        r.circle(px(p.x), py(p.y), s.radius || 3, {
+          fill: c.panel, stroke: color, strokeWidth: 1.6
+        });
+      });
+    });
+    r.unclip();
+  }
+
+  function drawLegend(r, legendAt, c) {
+    legendAt.forEach(function (entry) {
+      var it = entry.item;
+      var color = it.color || c.accent;
+      var y = entry.y;
+      if (it.type === 'line') {
+        r.line(entry.x, y - 3, entry.x + 14, y - 3, { color: color, width: 2, dash: it.dash });
+      } else if (it.type === 'error') {
+        r.circle(entry.x + 7, y - 3, 3.2, { fill: it.fill || c.panel, stroke: color, strokeWidth: 1.6 });
+      } else {
+        r.circle(entry.x + 7, y - 3, 3, { fill: color, opacity: it.opacity == null ? 1 : it.opacity });
+      }
+      r.text(it.label, entry.x + 20, y, { color: c.muted, size: 9.5, weight: 500 });
+    });
+  }
+
+  /* ---------------- downloads ---------------- */
+
+  /* An exported graph carries the student's name in a band under the axes, so a
+     plot pasted into a report or printed on its own still says whose work it is.
+     The band is added to the export only; the on-screen chart is unchanged. */
+  var SIGN_BAND = 24;
+
+  /* An export is handed in or dropped into a slide, so it leaves the page theme
+     behind: white paper, dark ink and a wide 16:9 frame, whatever the app looks
+     like while the student clicks. Colours the config carries in from the
+     palette — series, fills, annotations — are remapped through the same table,
+     so a chart exported in dark mode does not come out pale on white. */
+  var EXPORT_W = 1600;
+  var EXPORT_H = 900;
+  /* The frame is 1600x900, but the chart is laid out at 800x450 and scaled 2x
+     into it. The renderer's 9.5-10.5 px labels were sized for a ~700 px chart,
+     so drawing them straight onto a 1600 px frame left the type looking tiny;
+     at the design size they read as roughly 19 px in the exported image. */
+  var DESIGN_W = 800;
+  var DESIGN_H = 450;
+  var EXPORT_COLORS = {
+    panel: '#ffffff',
+    text: '#111827',
+    muted: '#4b5563',
+    faint: '#9ca3af',
+    grid: '#e5e7eb',
+    axis: '#9ca3af',
+    accent: '#1d4ed8',
+    accent2: '#b45309'
+  };
+
+  function exportConfig(cfg) {
+    var src = cfg.colors || {};
+    var map = {};
+    Object.keys(EXPORT_COLORS).forEach(function (key) {
+      if (src[key]) map[String(src[key]).trim().toLowerCase()] = EXPORT_COLORS[key];
+    });
+
+    function ink(color) {
+      return color == null ? color : (map[String(color).trim().toLowerCase()] || color);
+    }
+
+    function copyShape(shape) {
+      var out = {};
+      for (var k in shape) {
+        if (Object.prototype.hasOwnProperty.call(shape, k)) out[k] = shape[k];
+      }
+      if (out.color) out.color = ink(out.color);
+      if (out.fill) out.fill = ink(out.fill);
+      return out;
+    }
+
+    var copy = {};
+    for (var key in cfg) {
+      if (!Object.prototype.hasOwnProperty.call(cfg, key)) continue;
+      if (key === 'colors') {
+        var colors = {};
+        for (var ck in src) {
+          if (Object.prototype.hasOwnProperty.call(src, ck)) colors[ck] = src[ck];
+        }
+        for (var ek in EXPORT_COLORS) colors[ek] = EXPORT_COLORS[ek];
+        copy.colors = colors;
+      } else if (key === 'series') {
+        copy.series = (cfg.series || []).map(copyShape);
+      } else if (key === 'annotations') {
+        copy.annotations = (cfg.annotations || []).map(copyShape);
+      } else if (key === 'inset' && cfg.inset) {
+        var inset = copyShape(cfg.inset);
+        if (cfg.inset.series) inset.series = cfg.inset.series.map(copyShape);
+        copy.inset = inset;
+      } else {
+        copy[key] = cfg[key];
+      }
+    }
+    return copy;
+  }
+
+  function cleanName(name) {
+    return String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+  }
+
+  function drawSignature(r, w, h, name, colors) {
+    var c = colors || {};
+    r.line(14, h + 1, w - 14, h + 1, { color: c.grid || '#ddd', width: 1 });
+    r.text('Name: ' + name, w - 14, h + 16, {
+      color: c.muted || '#666', size: 10, align: 'right', weight: 500
+    });
+  }
+
+  function saveBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  /* ---------------- readable values ----------------
+     A canvas is one anonymous image to a screen reader, and nothing in it can be
+     reached with a keyboard, so every chart carries the same numbers again as a
+     real table: a button next to the plot opens it, and it is filled from the
+     config the plot was drawn from, so the two cannot disagree. The table is
+     hidden when the page is printed — the hand-in sheet has its own tables. */
+
+  var DATA_CSS = [
+    '.chart-data { margin-top: 6px; }',
+    '.chart-data-btn { font: inherit; font-size: 11px; color: var(--muted, #4b5563);',
+    '  background: transparent; border: 1px solid currentColor; border-radius: 6px;',
+    '  padding: 2px 8px; cursor: pointer; }',
+    '.chart-data-btn:hover { color: var(--accent, #1d4ed8); }',
+    '.chart-data-btn:focus-visible { outline: 2px solid var(--accent, #1d4ed8); outline-offset: 2px; }',
+    '.chart-data-table { margin-top: 6px; width: 100%; border-collapse: collapse;',
+    '  font-size: 11.5px; font-variant-numeric: tabular-nums; }',
+    '.chart-data-table caption { text-align: left; font-size: 11px; padding-bottom: 3px;',
+    '  color: var(--muted, #4b5563); }',
+    '.chart-data-table th, .chart-data-table td { text-align: right; padding: 2px 6px;',
+    '  border-bottom: 1px solid rgba(127, 127, 127, 0.28); }',
+    '.chart-data-table th:first-child, .chart-data-table td:first-child { text-align: left; }',
+    '@media print { .chart-data { display: none !important; } }'
+  ].join('\n');
+
+  function installDataCSS() {
+    if (document.getElementById('chartkit-data-css')) return;
+    var style = document.createElement('style');
+    style.id = 'chartkit-data-css';
+    style.textContent = DATA_CSS;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  /* Below this, a figure drawn from these units (N, cm, s, kg·m²) is arithmetic
+     left over from a fit, not a measurement: a fit through two points leaves
+     residuals around 1e-17, and String() prints those as "4.163e-17", which a
+     screen reader spells out letter by letter. Say zero instead. */
+  var ZERO = 1e-6;
+
+  function num(v) {
+    if (!isFinite(v)) return String(v);
+    if (Math.abs(v) < ZERO) return '0';
+    return String(+Number(v).toPrecision(4));
+  }
+
+  function toPoint(p) {
+    return Object.prototype.toString.call(p) === '[object Array]'
+      ? { x: p[0], y: p[1], yerr: 0 }
+      : { x: p.x, y: p.y, yerr: p.yerr || 0 };
+  }
+
+  /* A least-squares fit is the line the app labels as one; the other two-point
+     lines in these labs are guides (perfect agreement, a limit), which must not be
+     reported as a fit. The series itself comes back, so its points are skipped by
+     identity rather than by testing the label a second time. */
+  function fitSeries(series) {
+    var found = null;
+    (series || []).forEach(function (s) {
+      if (found || !s || !s.points || s.points.length !== 2) return;
+      if (s.type === 'line' && /fit/i.test(s.label || '')) found = s;
+    });
+    return found;
+  }
+
+  /* The unit an axis label carries, from its trailing parenthesis, split into a
+     scale factor and the unit itself: "Weight added F (N)" is newtons, and
+     "Moment of inertia I (10\u207b\u2074 kg\u00b7m\u00b2)" is values of 10\u207b\u2074 kg\u00b7m\u00b2, which has
+     to be said as such or a number reads as if it carried the scale twice. */
+  function axisUnit(label) {
+    var m = /\(([^()]*)\)\s*$/.exec(label || '');
+    if (!m) return { scale: '', base: '' };
+    var unit = m[1].trim();
+    var scaled = /^(10[\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079]+|\d+\s*[\u00d7x]\s*10[\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079]+|10\^[-\u2212]?\d+)\s+(\S.*)$/.exec(unit);
+    return scaled ? { scale: scaled[1], base: scaled[2] } : { scale: '', base: unit };
+  }
+
+  /* How a unit is spoken after a number: " N", " × 10\u207b\u2074 kg\u00b7m\u00b2". */
+  function unitText(scale, base) {
+    if (!base) return scale ? ' × ' + scale : '';
+    return (scale ? ' × ' + scale + ' ' : ' ') + base;
+  }
+
+  /* A slope's unit is the y unit per x unit: "m/s" over "s" is m/s², and two axes
+     in the same unit divide to a plain number. */
+  function slopeUnitOf(xU, yU) {
+    if (!yU) return xU ? 'per ' + xU : '';
+    if (yU === xU) return '';
+    if (!xU) return yU + ' per unit of x';
+    if (yU.slice(-(xU.length + 1)) === '/' + xU) return yU + '\u00b2';
+    return yU + '/' + xU;
+  }
+
+  function dataRows(cfg) {
+    var rows = [];
+    function add(series, prefix) {
+      (series || []).forEach(function (s, si) {
+        if (!s || !s.points) return;
+        var label = prefix + (s.label || ('series ' + (si + 1)));
+        s.points.forEach(function (p) {
+          var q = toPoint(p);
+          rows.push({ label: label, x: q.x, y: q.y, yerr: q.yerr });
+        });
+      });
+    }
+    add(cfg.series, '');
+    if (cfg.inset && cfg.inset.series) add(cfg.inset.series, 'inset: ');
+    return rows;
+  }
+
+  function mountDataTable(canvas, getConfig) {
+    var host = canvas.parentElement;
+    if (!host || !host.parentElement) return null;
+    installDataCSS();
+
+    // Several plots sit on one page, so each button says which one it opens:
+    // the card's own heading is the name a reader can see.
+    var card = canvas.closest ? canvas.closest('.chart-card') : null;
+    var head = card && card.querySelector('.chart-head h3, h3, h2');
+    var name = (head ? head.textContent.replace(/\s+/g, ' ').trim() : '')
+      || canvas.getAttribute('aria-label') || canvas.id || 'this plot';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'chart-data';
+    var tableId = (canvas.id || 'chart') + '-data';
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chart-data-btn';
+    btn.textContent = 'Data table';
+    btn.setAttribute('aria-label', 'Data table: ' + name);
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', tableId);
+
+    var table = document.createElement('table');
+    table.className = 'chart-data-table';
+    table.id = tableId;
+    table.hidden = true;
+    if (canvas.id) table.setAttribute('data-chart', canvas.id);
+    var caption = document.createElement('caption');
+    caption.textContent = (canvas.getAttribute('aria-label') || canvas.id || 'plot')
+      + ' - plotted values';
+    var thead = document.createElement('thead');
+    var body = document.createElement('tbody');
+    table.appendChild(caption);
+    table.appendChild(thead);
+    table.appendChild(body);
+
+    /* The text alternative is the finding, not the values: what the plot shows,
+       and for a fit its slope, its intercept and how far the points sit from it. */
+    function describe(cfg) {
+      var fitLine = fitSeries(cfg.series);
+      var fit = fitLine ? fitLine.points.map(toPoint) : null;
+      var points = [];
+      (cfg.series || []).forEach(function (s) {
+        if (!s || !s.points || s === fitLine) return;
+        points = points.concat(s.points.map(toPoint));
+      });
+      if (!points.length && !fit) return name + '. No values plotted yet.';
+
+      var xAxis = axisUnit(cfg.xLabel);
+      var yAxis = axisUnit(cfg.yLabel);
+      var yWith = unitText(yAxis.scale, yAxis.base);
+      var slopeWith = unitText(yAxis.scale, slopeUnitOf(xAxis.base, yAxis.base));
+
+      var all = fit ? points.concat(fit) : points;
+      var xs = all.map(function (q) { return q.x; });
+      var ys = all.map(function (q) { return q.y; });
+      var text = name + '. ' + points.length + ' point' + (points.length === 1 ? '' : 's')
+        + ' from x ' + num(Math.min.apply(null, xs)) + ' to ' + num(Math.max.apply(null, xs))
+        + unitText(xAxis.scale, xAxis.base) + ', y ' + num(Math.min.apply(null, ys))
+        + ' to ' + num(Math.max.apply(null, ys)) + yWith + '.';
+
+      if (fit && fit[1].x !== fit[0].x) {
+        var slope = (fit[1].y - fit[0].y) / (fit[1].x - fit[0].x);
+        var intercept = fit[0].y - slope * fit[0].x;
+        var gaps = points.map(function (q) {
+          return Math.abs(q.y - (slope * q.x + intercept));
+        });
+        var worst = gaps.reduce(function (a, v) { return Math.max(a, v); }, 0);
+        var rms = gaps.length
+          ? Math.sqrt(gaps.reduce(function (a, v) { return a + v * v; }, 0) / gaps.length) : 0;
+        /* A fit through two points has no residual to report, and "scatter about
+           it by up to 0 s² (rms 0 s²)" is noise read aloud; say what it means. */
+        text += ' Fit slope ' + num(slope) + slopeWith + ', intercept ' + num(intercept)
+          + yWith + (worst < ZERO
+            ? '; the points lie on the fit line.'
+            : '; the points scatter about it by up to ' + num(worst) + yWith
+              + ' (rms ' + num(rms) + yWith + ').');
+      } else if (points.length > 1) {
+        var n = points.length;
+        var mx = points.reduce(function (a, q) { return a + q.x; }, 0) / n;
+        var my = points.reduce(function (a, q) { return a + q.y; }, 0) / n;
+        var den = points.reduce(function (a, q) { return a + (q.x - mx) * (q.x - mx); }, 0);
+        var cov = points.reduce(function (a, q) { return a + (q.x - mx) * (q.y - my); }, 0);
+        text += ' Trend slope ' + num(den ? cov / den : 0) + slopeWith + '.';
+      }
+      return text;
+    }
+
+    function fill(cfg) {
+      cfg = cfg || {};
+      canvas.setAttribute('aria-label', describe(cfg));
+      var rows = dataRows(cfg);
+      var hasErr = rows.some(function (row) { return row.yerr > 0; });
+      thead.innerHTML = '<tr><th scope="col">Series</th><th scope="col">'
+        + esc(cfg.xLabel || 'x') + '</th><th scope="col">' + esc(cfg.yLabel || 'y')
+        + '</th>' + (hasErr ? '<th scope="col">error</th>' : '') + '</tr>';
+      body.innerHTML = rows.map(function (row) {
+        return '<tr><th scope="row">' + esc(row.label) + '</th><td>' + num(row.x)
+          + '</td><td>' + num(row.y) + '</td>'
+          + (hasErr ? '<td>' + (row.yerr > 0 ? num(row.yerr) : '') + '</td>' : '') + '</tr>';
+      }).join('');
+    }
+
+    btn.addEventListener('click', function () {
+      var opening = table.hidden;
+      table.hidden = !opening;
+      btn.setAttribute('aria-expanded', String(opening));
+      btn.textContent = opening ? 'Hide data table' : 'Data table';
+      btn.setAttribute('aria-label', (opening ? 'Hide data table: ' : 'Data table: ') + name);
+      if (opening) fill(getConfig());
+    });
+
+    wrap.appendChild(btn);
+    wrap.appendChild(table);
+    host.parentElement.insertBefore(wrap, host.nextSibling);
+    return { fill: fill };
+  }
+
+  /* ---------------- public API ---------------- */
+
+  function create(canvas, getConfig) {
+    var lastCfg = null;
+    var lastW = 0;
+    var lastH = 0;
+    var raf = 0;
+    var data = null;      // the readable table, built once the canvas is in the page
+    var filled = 0;       // when it was last filled, so a live trace cannot flood it
+    var pendingFill = 0;  // a trailing fill, so the table ends up holding the last draw
+
+    function draw() {
+      var cfg = getConfig();
+      if (!cfg) return;
+      var parent = canvas.parentElement;
+      var rect = parent ? parent.getBoundingClientRect() : canvas.getBoundingClientRect();
+      var w = Math.max(240, Math.round(rect.width));
+      var h = Math.max(150, Math.round(rect.height));
+      var dpr = Math.min(global.devicePixelRatio || 1, 2);
+
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+
+      var ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      drawChart(new CanvasRenderer(ctx), w, h, cfg);
+
+      // The table is filled from the config the plot was last drawn from, not from
+      // a fresh call: getConfig() may legitimately have nothing to draw yet, and the
+      // table must keep matching the picture that is on screen.
+      if (!data) data = mountDataTable(canvas, function () { return lastCfg; });
+      var now = Date.now();
+      if (data && (!filled || now - filled > 400)) {
+        data.fill(cfg);
+        filled = now;
+      } else if (data && !pendingFill) {
+        // Throttled, but never left behind: the last draw reaches the table too.
+        pendingFill = global.setTimeout(function () {
+          pendingFill = 0;
+          data.fill(lastCfg);
+          filled = Date.now();
+        }, 420);
+      }
+
+      lastCfg = cfg;
+      lastW = w;
+      lastH = h;
+    }
+
+    function schedule() {
+      if (raf) return;
+      raf = global.requestAnimationFrame(function () { raf = 0; draw(); });
+    }
+
+    function exportPNG(baseName, studentName) {
+      if (!lastCfg) draw();
+      if (!lastCfg) return;
+      var cfg = exportConfig(lastCfg);
+      var who = cleanName(studentName);
+      var band = who ? SIGN_BAND : 0;
+      var w = DESIGN_W;
+      var h = DESIGN_H - band;
+      var scale = (EXPORT_W * 2) / DESIGN_W;
+      var out = document.createElement('canvas');
+      out.width = Math.round(w * scale);
+      out.height = Math.round((h + band) * scale);
+      var ctx = out.getContext('2d');
+      ctx.scale(scale, scale);
+      ctx.fillStyle = cfg.colors.panel;
+      ctx.fillRect(0, 0, w, h + band);
+      drawChart(new CanvasRenderer(ctx), w, h, cfg);
+      if (who) drawSignature(new CanvasRenderer(ctx), w, h, who, cfg.colors);
+      var name = (baseName || 'plot') + '.png';
+      if (out.toBlob) {
+        out.toBlob(function (blob) { if (blob) saveBlob(blob, name); }, 'image/png');
+      } else {
+        var link = document.createElement('a');
+        link.href = out.toDataURL('image/png');
+        link.download = name;
+        link.click();
+      }
+    }
+
+    function svgString(studentName) {
+      if (!lastCfg) draw();
+      if (!lastCfg) return '';
+      var cfg = exportConfig(lastCfg);
+      var who = cleanName(studentName);
+      var band = who ? SIGN_BAND : 0;
+      var w = DESIGN_W;
+      var h = DESIGN_H - band;
+      var r = new SvgRenderer(w, h);
+      drawChart(r, w, h, cfg);
+      while (r.openGroups > 0) r.parts.push('</g>'), r.openGroups--;
+      if (who) drawSignature(r, w, h, who, cfg.colors);
+      return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="' + EXPORT_W + '" height="' + EXPORT_H +
+        '" viewBox="0 0 ' + w + ' ' + (h + band) + '" font-family="' + esc(FONT) + '">\n' +
+        '<rect width="' + w + '" height="' + (h + band) + '" fill="' + esc(cfg.colors.panel) + '"/>\n' +
+        (r.defs.length ? '<defs>' + r.defs.join('') + '</defs>\n' : '') +
+        r.parts.join('\n') + '\n</svg>\n'
+      );
+    }
+
+    function exportSVG(baseName, studentName) {
+      var svg = svgString(studentName);
+      if (!svg) return;
+      saveBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), (baseName || 'plot') + '.svg');
+    }
+
+    if (global.ResizeObserver && canvas.parentElement) {
+      new ResizeObserver(schedule).observe(canvas.parentElement);
+    } else {
+      global.addEventListener('resize', schedule);
+    }
+    global.addEventListener('orientationchange', schedule);
+    schedule();
+
+    return {
+      draw: draw,
+      schedule: schedule,
+      exportPNG: exportPNG,
+      exportSVG: exportSVG,
+      svgString: svgString,
+      // Both take an optional student name; without one the export is unsigned.
+      getConfig: function () { return lastCfg; }
+    };
+  }
+
+  global.ChartKit = { create: create, domain: resolveDomain };
+})(window);
+
+</script>
+<script>
+/* ============================================================
+   Hooke's Law — apparatus, readings, oscillation timing, fits
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ---------------- constants ---------------- */
+
+  var G = 9.80;                  // gravitational acceleration, m/s²
+  var K = 50.0;                  // force constant of the simulated spring, N/m
+  var NAT = 0.120;               // unstretched spring length, m
+  var HANGER = 0.050;            // hanger mass, kg
+  var DISC = 0.050;              // one slotted weight, kg
+  var SPRING_MASS = 0.018;       // the spring's own mass, kg
+  var M_EFF = SPRING_MASS / 3;   // effective mass added by the spring to the oscillation
+  var MAX_DISCS = 9;             // added weights after the hanger → ten readings
+  var SIGMA_READ = 0.03;         // scale-reading scatter, cm
+  var PULL = 0.030;              // pull below equilibrium, m
+  var PULL_TIME = 0.38;          // s spent pulling the mass down before release
+  var CYCLES = 10;               // oscillations timed per trial
+  // k doubles a period error: a hand's 80 ms scatter on one 10-cycle timing is
+  // 2-3% of T, so a single trial would swing k by 5%. This stopwatch is machine-
+  // timed and reads to 10 ms, and five trials are averaged per load, which holds
+  // the per-load value near half a percent.
+  var SIGMA_TIME = 0.01;         // stopwatch scatter on a 10-cycle total, s
+  var MAX_TRIALS = 5;
+  var GAMMA = 0.05;              // light damping, 1/s
+  var LAB = { k: K, springMass: SPRING_MASS, damping: GAMMA };  // the spring the lab ships with
+  var AUTO_SPEED = 16;           // time-lapse used while filling five trials
+  var STEP_B = 1 / 240;          // integration step for the oscillation, s
+  var SAMPLE_HZ = 110;           // trace sampling rate, Hz
+  var MAX_FRAME = 0.05;          // longest wall-clock step a single frame may replay, s
+  var FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+  var OSC = [
+    { g: 100, discs: 1 },
+    { g: 150, discs: 2 },
+    { g: 200, discs: 3 }
+  ];
+
+  /* ---------------- helpers ---------------- */
+
+  function $(id) { return document.getElementById(id); }
+
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  function mean(arr) {
+    if (!arr.length) return 0;
+    var s = 0;
+    for (var i = 0; i < arr.length; i++) s += arr[i];
+    return s / arr.length;
+  }
+
+  function stdev(arr) {
+    if (arr.length < 2) return 0;
+    var m = mean(arr);
+    var s = 0;
+    for (var i = 0; i < arr.length; i++) s += (arr[i] - m) * (arr[i] - m);
+    return Math.sqrt(s / (arr.length - 1));
+  }
+
+  function randn() {
+    var u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  function round2(v) { return Math.round(v * 100) / 100; }
+
+  function pctDiff(a, b) {
+    var denom = (Math.abs(a) + Math.abs(b)) / 2;
+    return denom > 1e-12 ? Math.abs(a - b) / denom * 100 : 0;
+  }
+
+  function rr(ctx, x, y, w, h, r) {
+    r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  /* ---------------- physics ---------------- */
+
+  function eqExt(m) { return m * G / K; }                 // extension at equilibrium, m
+  function massFor(discs) { return HANGER + discs * DISC; } // kg
+  function lengthCm(m) { return (NAT + eqExt(m)) * 100; }
+  function periodFor(g) { return 2 * Math.PI * Math.sqrt(((g / 1000) + M_EFF) / K); }
+
+  function springReading(discs) {
+    return round2(lengthCm(massFor(discs)) + randn() * SIGMA_READ);
+  }
+
+  /* ---------------- state ---------------- */
+
+  var state = {
+    part: 'A',
+    discs: 0,
+    rows: [],                       // [{ discs, Lcm }]
+    massG: 100,
+    trials: { 100: [], 150: [], 200: [] },
+    speed: 1,
+    trace: null
+  };
+
+  var simA = {
+    ext: eqExt(HANGER),
+    target: eqExt(HANGER),
+    vel: 0,
+    anim: false
+  };
+
+  var simB = {
+    phase: 'idle',                  // idle | pull | swing
+    t: 0,
+    pullT: 0,
+    T: periodFor(100),
+    omega: 2 * Math.PI / periodFor(100),
+    mass: 0.100,
+    samples: [],
+    nextSample: 0,
+    shown: 0,
+    autoLeft: 0,
+    speed: 1
+  };
+
+  function running() { return simB.phase === 'pull' || simB.phase === 'swing'; }
+
+  function oscXcm() {
+    if (simB.phase === 'pull') {
+      var u = clamp(simB.pullT / PULL_TIME, 0, 1);
+      return PULL * 100 * u * u * (3 - 2 * u);
+    }
+    if (simB.phase === 'swing') {
+      return PULL * 100 * Math.cos(simB.omega * simB.t) * Math.exp(-GAMMA * simB.t);
+    }
+    return 0;
+  }
+
+  /* ---------------- reading helpers ---------------- */
+
+  function rowAt(discs) {
+    for (var i = 0; i < state.rows.length; i++) {
+      if (state.rows[i].discs === discs) return state.rows[i];
+    }
+    return null;
+  }
+
+  function initialRow() { return rowAt(0); }
+
+  // The pointer is read to the nearest 0.01 cm. Once a load has been recorded, show
+  // the pointer at that recorded reading so the apparatus and the table agree.
+  function displayLengthCm(discs, ext) {
+    var r = rowAt(discs);
+    var base = (NAT + ext) * 100;
+    if (!r) return base;
+    return base + (r.Lcm - lengthCm(massFor(discs)));
+  }
+
+  function rowInfo(r) {
+    var F = r.discs * DISC * G;
+    var l0 = initialRow();
+    var dLcm = l0 ? r.Lcm - l0.Lcm : null;
+    var k = (dLcm != null && dLcm > 0.02) ? F / (dLcm / 100) : null;
+    return { F: F, dLcm: dLcm, k: k };
+  }
+
+  function fitA() {
+    var pts = [];
+    state.rows.forEach(function (r) {
+      if (r.discs === 0) return;
+      var info = rowInfo(r);
+      if (info.dLcm == null || info.dLcm <= 0) return;
+      pts.push({ x: info.dLcm / 100, dLcm: info.dLcm, y: info.F, k: info.k, discs: r.discs });
+    });
+    pts.sort(function (a, b) { return a.discs - b.discs; });
+
+    var ks = pts.map(function (p) { return p.k; }).filter(function (v) {
+      return v != null && isFinite(v);
+    });
+
+    var out = {
+      n: pts.length,
+      pts: pts,
+      k: null,
+      b: null,
+      r2: null,
+      kAvg: ks.length ? mean(ks) : null,
+      kSd: ks.length ? stdev(ks) : null
+    };
+
+    if (pts.length < 2) return out;
+
+    var n = pts.length, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    pts.forEach(function (p) { sx += p.x; sy += p.y; sxx += p.x * p.x; sxy += p.x * p.y; });
+    var den = n * sxx - sx * sx;
+    if (Math.abs(den) < 1e-12) return out;
+
+    var k = (n * sxy - sx * sy) / den;
+    var b = (sy - k * sx) / n;
+    var ssRes = 0, ssTot = 0, my = sy / n;
+    pts.forEach(function (p) {
+      ssRes += Math.pow(p.y - (k * p.x + b), 2);
+      ssTot += Math.pow(p.y - my, 2);
+    });
+
+    out.k = k;
+    out.b = b;
+    out.r2 = ssTot > 0 ? 1 - ssRes / ssTot : null;
+    return out;
+  }
+
+  function oscGroup(g) {
+    var arr = state.trials[g] || [];
+    if (!arr.length) return null;
+    var m = g / 1000;
+    var periods = arr.map(function (t) { return t.period; });
+    var ks = periods.map(function (T) { return 4 * Math.PI * Math.PI * m / (T * T); });
+    return {
+      g: g,
+      m: m,
+      arr: arr,
+      n: arr.length,
+      T: mean(periods),
+      sdT: stdev(periods),
+      T2: mean(periods) * mean(periods),
+      k: mean(ks),
+      sk: stdev(ks)
+    };
+  }
+
+  function oscGroups() {
+    return OSC.map(function (o) { return oscGroup(o.g); }).filter(function (x) { return !!x; });
+  }
+
+  function oscAvg() {
+    var gs = oscGroups();
+    return gs.length ? mean(gs.map(function (g) { return g.k; })) : null;
+  }
+
+  function fitOsc() {
+    var gs = oscGroups();
+    var out = { n: gs.length, slope: null, intercept: null, k: null, r2: null };
+    if (gs.length < 2) return out;
+
+    var n = gs.length, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    gs.forEach(function (g) { sx += g.m; sy += g.T2; sxx += g.m * g.m; sxy += g.m * g.T2; });
+    var den = n * sxx - sx * sx;
+    if (Math.abs(den) < 1e-14) return out;
+
+    var slope = (n * sxy - sx * sy) / den;
+    var intercept = (sy - slope * sx) / n;
+    if (!(slope > 0)) return out;
+
+    var ssRes = 0, ssTot = 0, my = sy / n;
+    gs.forEach(function (g) {
+      ssRes += Math.pow(g.T2 - (slope * g.m + intercept), 2);
+      ssTot += Math.pow(g.T2 - my, 2);
+    });
+
+    out.slope = slope;
+    out.intercept = intercept;
+    out.k = 4 * Math.PI * Math.PI / slope;
+    out.r2 = ssTot > 0 ? 1 - ssRes / ssTot : null;
+    return out;
+  }
+
+  /* ---------------- dom ---------------- */
+
+  var themeToggle = $('themeToggle');
+  var canvasWrap = $('canvasWrap');
+  var sceneCanvas = $('scene');
+  var sceneCtx = sceneCanvas.getContext('2d');
+  var massGrid = $('massGrid');
+  var minusBtn = $('minusBtn');
+  var plusBtn = $('plusBtn');
+  var loadVal = $('loadVal');
+  var loadNote = $('loadNote');
+  var recordBtn = $('recordBtn');
+  var fillBtn = $('fillBtn');
+  var oscBtn = $('oscBtn');
+  var oscBtnLabel = $('oscBtnLabel');
+  var oscAuto = $('oscAuto');
+  var hintA = $('hintA');
+  var hintB = $('hintB');
+  var statusLine = $('statusLine');
+  var statsGrid = $('statsGrid');
+  var tableHead = $('tableHead');
+  var dataBody = $('dataBody');
+  var speedGroup = $('speedGroup');
+  var exploreToggle = $('exploreToggle');
+  var explorePanel = $('explorePanel');
+  var exploreK = $('exploreK');
+  var exploreMass = $('exploreMass');
+  var exploreDamping = $('exploreDamping');
+  var exploreHint = $('exploreHint');
+
+  var sceneW = 0, sceneH = 0, sceneDpr = 1;
+  var charts = {};
+
+  /* ---------------- palette ---------------- */
+
+  var paletteCache = null;
+
+  function palette() {
+    if (paletteCache) return paletteCache;
+    var css = getComputedStyle(document.documentElement);
+    function v(name) { return css.getPropertyValue(name).trim(); }
+    paletteCache = {
+      panel: v('--panel'),
+      panel2: v('--panel-2'),
+      panel3: v('--panel-3'),
+      border: v('--border'),
+      text: v('--text'),
+      muted: v('--muted'),
+      faint: v('--faint'),
+      grid: v('--grid'),
+      axis: v('--axis'),
+      accent: v('--accent'),
+      accent2: v('--accent-2'),
+      good: v('--good'),
+      sceneTop: v('--scene-top'),
+      sceneBottom: v('--scene-bottom'),
+      sceneFloor: v('--scene-floor'),
+      frame: v('--viz-frame'),
+      frameEdge: v('--viz-frame-edge'),
+      frameHi: v('--viz-frame-hi'),
+      base: v('--viz-base'),
+      string: v('--viz-string'),
+      bob: v('--viz-bob'),
+      bobDark: v('--viz-bob-dark'),
+      bobLight: v('--viz-bob-light'),
+      bobEdge: v('--viz-bob-edge'),
+      arc: v('--viz-arc'),
+      arcInk: v('--viz-arc-ink')
+    };
+    return paletteCache;
+  }
+
+  function chartColors() {
+    var p = palette();
+    return {
+      panel: p.panel,
+      text: p.text,
+      muted: p.muted,
+      faint: p.faint,
+      grid: p.grid,
+      axis: p.axis,
+      accent: p.accent,
+      accent2: p.accent2,
+      good: p.good
+    };
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('hookes-law-theme', theme); } catch (e) {}
+    themeToggle.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    paletteCache = null;
+    drawScene();
+    drawCharts();
+  }
+
+  themeToggle.addEventListener('click', function () {
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ---------------- scene ---------------- */
+
+  function resizeScene() {
+    if (!canvasWrap) return;
+    var rect = canvasWrap.getBoundingClientRect();
+    sceneW = Math.max(280, Math.round(rect.width));
+    sceneH = Math.max(220, Math.round(rect.height));
+    sceneDpr = Math.min(window.devicePixelRatio || 1, 2);
+    sceneCanvas.width = Math.round(sceneW * sceneDpr);
+    sceneCanvas.height = Math.round(sceneH * sceneDpr);
+    drawScene();
+  }
+
+  function drawSpring(ctx, cx, top, bottom, color, highlight) {
+    if (bottom - top < 8) return;
+    var coils = 14;
+    var seg = coils * 18;
+    var amp = clamp((bottom - top) / 24, 4.5, 10);
+    var i, t, x, y;
+
+    function path() {
+      ctx.beginPath();
+      for (i = 0; i <= seg; i++) {
+        t = i / seg;
+        x = cx + Math.sin(t * coils * Math.PI * 2) * amp;
+        y = top + (bottom - top) * t;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+    }
+
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    path();
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = highlight;
+    ctx.lineWidth = 0.9;
+    ctx.translate(1.1, 0);
+    path();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawBracket(ctx, x, y1, y2, color, label) {
+    if (Math.abs(y2 - y1) < 3) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, y1);
+    ctx.lineTo(x, y2);
+    ctx.stroke();
+    [y1, y2].forEach(function (y) {
+      ctx.beginPath();
+      ctx.moveTo(x - 4, y);
+      ctx.lineTo(x + 4, y);
+      ctx.stroke();
+    });
+    ctx.font = '600 9.5px ' + FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.translate(x + 10, (y1 + y2) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+  }
+
+  function drawScene() {
+    if (!sceneW || !sceneH) return;
+    var p = palette();
+    var ctx = sceneCtx;
+    var w = sceneW, h = sceneH;
+
+    ctx.setTransform(sceneDpr, 0, 0, sceneDpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    var bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, p.sceneTop);
+    bg.addColorStop(1, p.sceneBottom);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    var partB = state.part === 'B';
+    var discs = partB ? Math.round((state.massG / 1000 - HANGER) / DISC) : state.discs;
+    var mass = massFor(discs);
+    var eq = eqExt(mass);
+
+    var armY = clamp(h * 0.13, 42, 66);
+    var pxPerCm = clamp((h - armY - 104) / 23.5, 4.2, 15);
+    var boardW = clamp(w * 0.13, 46, 62);
+    var baseW = clamp(w * 0.17, 64, 100);
+
+    var localCX = 62;
+    var localBoardX = localCX + 30;
+    var localRodX = localBoardX + boardW + 52;
+    var ox = Math.max(10, (w - (localRodX + baseW / 2)) / 2);
+    var cx = ox + localCX;
+    var boardX = ox + localBoardX;
+    var rodX = ox + localRodX;
+    var floorY = h - 24;
+
+    function yFor(cm) { return armY + cm * pxPerCm; }
+
+    var extNow;
+    var xDisp = 0;
+    if (partB) {
+      xDisp = oscXcm();
+      extNow = eq + xDisp / 100;
+    } else {
+      extNow = simA.ext;
+    }
+
+    var Lcm = partB ? (NAT + extNow) * 100 : displayLengthCm(state.discs, extNow);
+    var springBot = yFor(Lcm);
+
+    /* ---- floor ---- */
+    ctx.globalAlpha = 0.5;
+    ctx.strokeStyle = p.sceneFloor;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, floorY + 8.5);
+    ctx.lineTo(w, floorY + 8.5);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    /* ---- stand: base, rod, arm ---- */
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(rodX, floorY + 6, baseW * 0.46, 3.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = p.base;
+    rr(ctx, rodX - baseW / 2, floorY - 5, baseW, 9, 3.5);
+    ctx.fill();
+
+    var rodGrad = ctx.createLinearGradient(rodX - 4, 0, rodX + 4, 0);
+    rodGrad.addColorStop(0, p.frameEdge);
+    rodGrad.addColorStop(0.35, p.frameHi);
+    rodGrad.addColorStop(1, p.frame);
+    ctx.fillStyle = rodGrad;
+    rr(ctx, rodX - 4, armY - 5, 8, floorY - armY + 5, 2.5);
+    ctx.fill();
+
+    var armGrad = ctx.createLinearGradient(0, armY - 6, 0, armY + 2);
+    armGrad.addColorStop(0, p.frameHi);
+    armGrad.addColorStop(1, p.frame);
+    ctx.fillStyle = armGrad;
+    rr(ctx, cx - 12, armY - 6, rodX - cx + 12, 8, 3);
+    ctx.fill();
+    ctx.strokeStyle = p.frameEdge;
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+
+    /* ---- scale plate ---- */
+    var boardTop = yFor(10) - 9;
+    var boardBot = yFor(23) + 9;
+    var boardGrad = ctx.createLinearGradient(boardX, 0, boardX + boardW, 0);
+    boardGrad.addColorStop(0, p.panel2);
+    boardGrad.addColorStop(0.55, p.panel);
+    boardGrad.addColorStop(1, p.panel2);
+    ctx.fillStyle = boardGrad;
+    rr(ctx, boardX, boardTop, boardW, boardBot - boardTop, 5);
+    ctx.fill();
+    ctx.strokeStyle = p.border;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.strokeStyle = p.axis;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(boardX, boardTop + 4);
+    ctx.lineTo(boardX, boardBot - 4);
+    ctx.stroke();
+
+    ctx.font = '600 8px ' + FONT;
+    ctx.fillStyle = p.muted;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('cm', boardX + 6, boardTop + 10);
+
+    for (var cm = 10; cm <= 23; cm++) {
+      var ty = yFor(cm);
+      if (ty < boardTop + 4 || ty > boardBot - 4) continue;
+      var major = cm % 2 === 0;
+      ctx.strokeStyle = major ? p.axis : p.faint;
+      ctx.globalAlpha = major ? 1 : 0.55;
+      ctx.beginPath();
+      ctx.moveTo(boardX, ty);
+      ctx.lineTo(boardX + (major ? 8 : 4), ty);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      if (cm > 10) {
+        ctx.font = '500 8px ' + FONT;
+        ctx.fillStyle = p.muted;
+        ctx.textAlign = 'left';
+        ctx.fillText(String(cm), boardX + 19, ty);
+      }
+    }
+
+    /* ---- reference lines ---- */
+    var l0 = initialRow();
+    if (!partB && l0) {
+      var yL0 = yFor(l0.Lcm);
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = p.accent2;
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      ctx.moveTo(cx - 18, yL0);
+      ctx.lineTo(boardX + boardW - 6, yL0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (partB) {
+      var yEq = yFor(lengthCm(mass));
+      var yRel = yFor(lengthCm(mass) + PULL * 100);
+
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = p.faint;
+      ctx.beginPath();
+      ctx.moveTo(cx - 20, yEq);
+      ctx.lineTo(boardX + boardW - 6, yEq);
+      ctx.stroke();
+      ctx.globalAlpha = 0.4;
+      ctx.strokeStyle = p.accent;
+      ctx.beginPath();
+      ctx.moveTo(cx - 20, yRel);
+      ctx.lineTo(boardX + boardW - 6, yRel);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.font = '500 8px ' + FONT;
+      ctx.fillStyle = p.faint;
+      ctx.textAlign = 'right';
+      ctx.fillText('rest', cx - 24, yEq);
+      ctx.fillStyle = p.accent;
+      ctx.globalAlpha = 0.8;
+      ctx.fillText('release', cx - 24, yRel);
+      ctx.globalAlpha = 1;
+    }
+
+    /* ---- spring ---- */
+    drawSpring(ctx, cx, armY, springBot, p.frame, p.frameHi);
+
+    // top clamp
+    ctx.fillStyle = p.frameEdge;
+    rr(ctx, cx - 13, armY - 4, 26, 9, 3);
+    ctx.fill();
+    ctx.fillStyle = p.frameHi;
+    ctx.globalAlpha = 0.7;
+    rr(ctx, cx - 10, armY - 2.5, 20, 2, 1);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // bottom plate
+    ctx.fillStyle = p.frame;
+    rr(ctx, cx - 10, springBot - 2, 20, 5, 2);
+    ctx.fill();
+    ctx.strokeStyle = p.frameEdge;
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+
+    /* ---- pointer ---- */
+    ctx.strokeStyle = p.accent2;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 2, springBot);
+    ctx.lineTo(boardX + 12, springBot);
+    ctx.stroke();
+
+    ctx.fillStyle = p.accent2;
+    ctx.beginPath();
+    ctx.moveTo(boardX + 16, springBot);
+    ctx.lineTo(boardX + 10, springBot - 3.8);
+    ctx.lineTo(boardX + 10, springBot + 3.8);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(cx, springBot, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* ---- hanger and slotted weights ---- */
+    var discGap = clamp(pxPerCm * 0.62, 4, 7);
+    var hookY = springBot + 2;
+
+    ctx.strokeStyle = p.frameEdge;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, hookY);
+    ctx.lineTo(cx, hookY + 9);
+    ctx.stroke();
+
+    var barY = hookY + 11;
+    var barW = clamp(w * 0.11, 44, 62);
+    var barGrad = ctx.createLinearGradient(cx - barW / 2, 0, cx + barW / 2, 0);
+    barGrad.addColorStop(0, p.frameEdge);
+    barGrad.addColorStop(0.4, p.frameHi);
+    barGrad.addColorStop(1, p.frame);
+    ctx.fillStyle = barGrad;
+    rr(ctx, cx - barW / 2, barY, barW, 5, 2.5);
+    ctx.fill();
+
+    var discY = barY + 8;
+    for (var d = 0; d < discs; d++) {
+      var dy = discY + d * discGap;
+      ctx.fillStyle = p.accent2;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.ellipse(cx, dy + 3, barW * 0.44, discGap * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = p.panel;
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+
+      ctx.strokeStyle = p.accent2;
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.ellipse(cx, dy + 3, barW * 0.22, discGap * 0.34, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    var labelY = discY + Math.max(0, discs) * discGap + 9;
+    ctx.font = '600 9.5px ' + FONT;
+    ctx.fillStyle = p.muted;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (labelY < h - 6) {
+      ctx.fillText(String((mass * 1000).toFixed(0)) + ' g', cx, labelY);
+    }
+
+    /* ---- displacement bracket ---- */
+    var bracketX = boardX + boardW + 18;
+    if (!partB && l0) {
+      var dNow = Lcm - l0.Lcm;
+      if (Math.abs(dNow) > 0.04) {
+        drawBracket(ctx, bracketX, yFor(l0.Lcm), springBot, p.accent2, 'ΔL = ' + Math.abs(dNow).toFixed(2) + ' cm');
+      }
+    } else if (partB) {
+      var xCm = xDisp;
+      if (Math.abs(xCm) > 0.04) {
+        drawBracket(ctx, bracketX, yFor(lengthCm(mass)), springBot, p.accent2, 'x = ' + (xCm >= 0 ? '+' : '−') + Math.abs(xCm).toFixed(2) + ' cm');
+      }
+    }
+  }
+
+  /* ---------------- charts ---------------- */
+
+  function cfgA() {
+    var p = palette();
+    var fit = fitA();
+
+    var xs = fit.pts.map(function (q) { return q.dLcm; });
+    var ys = fit.pts.map(function (q) { return q.y; });
+    var maxX = Math.max(1, Math.max.apply(null, xs.concat([0])));
+    var xMax = Math.max(1, Math.ceil(maxX * 1.15 * 2) / 2);
+
+    // The fit runs out to xMax, past the last measurement, so its far end belongs in
+    // the extent as well; without it the line leaves the plot at the top right.
+    var tops = ys.concat([0]);
+    var lows = [0];
+    if (fit.k != null) {
+      var fitEnd = fit.k * (xMax / 100) + fit.b;
+      tops.push(fit.b, fitEnd);
+      lows.push(fit.b, fitEnd);
+    }
+    var yMax = Math.max(0.5, Math.ceil(Math.max.apply(null, tops) * 1.15 * 10) / 10);
+    var yMin = Math.min(0, Math.floor(Math.min.apply(null, lows) * 10) / 10);
+
+    var series = [];
+    if (fit.k != null) {
+      series.push({
+        type: 'line',
+        points: [[0, fit.b], [xMax, fit.k * (xMax / 100) + fit.b]],
+        color: p.accent2,
+        width: 2,
+        label: 'least-squares fit'
+      });
+    }
+    if (fit.pts.length) {
+      series.push({
+        type: 'error',
+        points: fit.pts.map(function (q) { return { x: q.dLcm, y: q.y, yerr: 0 }; }),
+        color: p.accent,
+        radius: 4.2,
+        fill: p.panel,
+        label: 'measured'
+      });
+    }
+
+    var annotations = [];
+    if (fit.k != null) {
+      annotations.push({
+        text: 'slope k = ' + fit.k.toFixed(1) + ' N/m',
+        x: xMax * 0.52,
+        y: yMax * 0.24,
+        color: p.accent2,
+        size: 10.5
+      });
+    }
+
+    return {
+      colors: chartColors(),
+      xMin: 0,
+      xMax: xMax,
+      yMin: yMin,
+      yMax: yMax,
+      xLabel: 'Elongation ΔL (cm)',
+      yLabel: 'Weight added F (N)',
+      emptyText: 'Record the initial reading and two added loads',
+      series: series,
+      annotations: annotations
+    };
+  }
+
+  function cfgOsc() {
+    var p = palette();
+    var gs = oscGroups();
+    var fit = fitOsc();
+
+    var yMax = 0.12;
+    var yMin = 0;
+    gs.forEach(function (g) {
+      yMax = Math.max(yMax, g.T2 * 1.18, (g.T2 + 2 * g.T * g.sdT) * 1.12);
+    });
+
+    // This fit is drawn from 0 out to 240 g, but the heaviest load is 200 g, so with
+    // two or three loads timed its far end rises above both error bars. The axis has
+    // to hold the line that is drawn.
+    if (fit.k != null) {
+      var fitTop = Math.max(fit.intercept, fit.slope * 0.24 + fit.intercept);
+      yMax = Math.max(yMax, fitTop);
+      yMin = Math.min(0, Math.floor(Math.min(fit.intercept, fitTop) * 10) / 10);
+    }
+
+    var series = [];
+    if (fit.k != null) {
+      series.push({
+        type: 'line',
+        points: [[0, fit.intercept], [240, fit.slope * 0.24 + fit.intercept]],
+        color: p.accent2,
+        width: 2,
+        label: 'least-squares fit'
+      });
+    }
+    if (gs.length) {
+      series.push({
+        type: 'error',
+        points: gs.map(function (g) {
+          return { x: g.g, y: g.T2, yerr: 2 * g.T * g.sdT };
+        }),
+        color: p.accent,
+        radius: 4.4,
+        fill: p.panel,
+        label: 'measured'
+      });
+    }
+
+    var annotations = [];
+    if (fit.k != null) {
+      annotations.push({
+        text: 'k = 4π²/slope = ' + fit.k.toFixed(1) + ' N/m',
+        x: 112,
+        y: yMax * 0.22,
+        color: p.accent2,
+        size: 10.5
+      });
+    }
+
+    return {
+      colors: chartColors(),
+      xMin: 0,
+      xMax: 240,
+      yMin: yMin,
+      yMax: yMax,
+      xLabel: 'Hanging mass m (g)',
+      yLabel: 'Period squared T² (s²)',
+      emptyText: 'Time at least two loads in Part B to fit the line',
+      series: series,
+      annotations: annotations
+    };
+  }
+
+  function cfgTrace() {
+    var p = palette();
+    var tr = state.trace;
+    var pts = [];
+    var yMax = 3.6;
+    var yMin = -0.6;
+    var xMax = 1;
+
+    if (tr && tr.samples.length) {
+      var stride = Math.max(1, Math.ceil(tr.samples.length / 700));
+      for (var i = 0; i < tr.samples.length; i += stride) {
+        pts.push([tr.samples[i].t, tr.samples[i].x]);
+      }
+      xMax = Math.max(1, tr.samples[tr.samples.length - 1].t);
+      // The mass swings as far above rest as below it, so the axis spans the samples
+      // themselves; a fixed fraction below zero cut off the whole upward half.
+      var lo = Infinity;
+      var hi = -Infinity;
+      tr.samples.forEach(function (s) {
+        if (s.x < lo) lo = s.x;
+        if (s.x > hi) hi = s.x;
+      });
+      var pad = Math.max((hi - lo) * 0.08, 0.05);
+      yMax = hi + pad;
+      yMin = lo - pad;
+    }
+
+    return {
+      colors: chartColors(),
+      xMin: 0,
+      xMax: xMax,
+      yMin: yMin,
+      yMax: yMax,
+      xLabel: 'Time (s)',
+      yLabel: 'Displacement below rest (cm)',
+      emptyText: 'Time 10 oscillations to record a trace',
+      series: pts.length ? [{
+        type: 'line',
+        points: pts,
+        color: p.accent,
+        width: 1.5
+      }] : [],
+      annotations: tr ? [{
+        text: 'T = ' + tr.period.toFixed(3) + ' s   ·   10 oscillations in ' + tr.total.toFixed(2) + ' s',
+        x: xMax * 0.5,
+        y: yMax * 0.97,
+        color: p.muted,
+        align: 'center',
+        size: 9.5
+      }] : []
+    };
+  }
+
+  function drawCharts() {
+    ['a', 'osc', 'trace'].forEach(function (k) {
+      if (charts[k]) charts[k].schedule();
+    });
+  }
+
+  /* ---------------- UI helpers ---------------- */
+
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('is-visible');
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { el.classList.remove('is-visible'); }, 2600);
+  }
+
+  function setMetric(n, label, value, unit) {
+    $('hudL' + n).textContent = label;
+    $('hudV' + n).textContent = value;
+    $('hudU' + n).textContent = unit;
+  }
+
+  function statCell(label, value, big) {
+    return '<div class="stat' + (big ? ' stat-wide stat-accent' : '') + '">' +
+      '<span>' + label + '</span><strong>' + value + '</strong></div>';
+  }
+
+  function renderStats() {
+    if (state.part === 'A') {
+      var l0 = initialRow();
+      var liveL = displayLengthCm(state.discs, simA.ext);
+      var dNow = l0 ? liveL - l0.Lcm : null;
+      var kNow = (state.discs > 0 && dNow != null && dNow > 0.02)
+        ? (state.discs * DISC * G) / (dNow / 100)
+        : null;
+
+      statsGrid.innerHTML =
+        statCell('Hanging mass', ((massFor(state.discs)) * 1000).toFixed(0) + ' g') +
+        statCell('Added load F', (state.discs * DISC * G).toFixed(3) + ' N') +
+        statCell('Scale reading L', liveL.toFixed(2) + ' cm') +
+        statCell('Initial reading L₀', l0 ? l0.Lcm.toFixed(2) + ' cm' : '—') +
+        statCell('Elongation ΔL', dNow != null ? dNow.toFixed(2) + ' cm' : '—') +
+        statCell('k for this reading', kNow != null ? kNow.toFixed(1) + ' N/m' : '—', true);
+    } else {
+      var arr = state.trials[state.massG] || [];
+      var last = arr.length ? arr[arr.length - 1] : null;
+      statsGrid.innerHTML =
+        statCell('Hanging mass', state.massG + ' g') +
+        statCell('Rest length', lengthCm(state.massG / 1000).toFixed(2) + ' cm') +
+        statCell('Amplitude', '3.00 cm') +
+        statCell('Stopwatch total', last ? last.total.toFixed(2) + ' s' : '—') +
+        statCell('Period T', last ? last.period.toFixed(3) + ' s' : '—') +
+        statCell('k from this trial', last ? last.k.toFixed(1) + ' N/m' : '—', true);
+    }
+  }
+
+  function renderHud() {
+    var meterFill = $('meterFill');
+    var meterCount = $('meterCount');
+    var meterLabel = $('meterLabel');
+
+    if (state.part === 'A') {
+      var l0 = initialRow();
+      var liveL = displayLengthCm(state.discs, simA.ext);
+      setMetric(1, 'L', liveL.toFixed(2), 'cm');
+      setMetric(2, 'ΔL', l0 ? (liveL - l0.Lcm).toFixed(2) : '0.00', 'cm');
+      setMetric(3, 'm', (massFor(state.discs) * 1000).toFixed(0), 'g');
+      $('hudBig').textContent = state.rows.length + ' / 10';
+      $('hudSub').textContent = 'readings recorded';
+      meterLabel.textContent = 'Readings';
+      meterCount.textContent = state.rows.length + ' / 10';
+      meterFill.style.width = (state.rows.length / 10 * 100).toFixed(1) + '%';
+    } else {
+      setMetric(1, 't', simB.t.toFixed(2), 's');
+      setMetric(2, 'x', oscXcm().toFixed(2), 'cm');
+      setMetric(3, 'm', String(state.massG), 'g');
+      $('hudBig').textContent = simB.shown + ' / 10';
+      $('hudSub').textContent = 'oscillations';
+      meterLabel.textContent = 'Stopwatch';
+      meterCount.textContent = simB.shown + ' / 10';
+      meterFill.style.width = (simB.shown / 10 * 100).toFixed(1) + '%';
+    }
+  }
+
+  function renderStatus() {
+    if (state.part === 'A') {
+      if (state.rows.length === 0) {
+        statusLine.textContent = 'Record the initial reading with the 50 g hanger to begin.';
+        return;
+      }
+      var l0 = initialRow();
+      var liveL = displayLengthCm(state.discs, simA.ext);
+      var dNow = liveL - l0.Lcm;
+      statusLine.textContent = 'Load ' + (massFor(state.discs) * 1000).toFixed(0) +
+        ' g · pointer at ' + liveL.toFixed(2) + ' cm · ΔL = ' + dNow.toFixed(2) + ' cm';
+      return;
+    }
+
+    if (simB.phase === 'pull') {
+      statusLine.textContent = 'Pulling the mass 3.0 cm below its rest position…';
+    } else if (simB.phase === 'swing') {
+      statusLine.textContent = 'Timing 10 oscillations · ' + simB.shown + ' counted · t = ' + simB.t.toFixed(2) + ' s';
+    } else {
+      var arr = state.trials[state.massG] || [];
+      var last = arr.length ? arr[arr.length - 1] : null;
+      statusLine.textContent = last
+        ? 'Trial recorded · 10 oscillations in ' + last.total.toFixed(2) + ' s · T = ' + last.period.toFixed(3) + ' s'
+        : 'Load ' + state.massG + ' g · pull 3.0 cm and release · 10 oscillations per trial';
+    }
+  }
+
+  function renderTabs() {
+    document.querySelectorAll('.part-tab').forEach(function (b) {
+      var on = b.dataset.part === state.part;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.disabled = running();
+    });
+    $('panelA').hidden = state.part !== 'A';
+    $('panelB').hidden = state.part !== 'B';
+    speedGroup.hidden = state.part !== 'B';
+  }
+
+  function renderMassGrid() {
+    massGrid.innerHTML = '';
+    OSC.forEach(function (o) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'block-btn';
+      b.dataset.g = o.g;
+      var arr = state.trials[o.g] || [];
+      if (o.g === state.massG) b.classList.add('is-active');
+      if (arr.length) b.classList.add('is-done');
+      b.setAttribute('aria-pressed', o.g === state.massG ? 'true' : 'false');
+      b.innerHTML = '<span>' + o.g + '</span><small>g</small>';
+      b.addEventListener('click', function () {
+        if (running()) return;
+        selectMass(o.g);
+      });
+      massGrid.appendChild(b);
+    });
+  }
+
+  function renderButtons() {
+    var run = running();
+    var arr = state.trials[state.massG] || [];
+
+    minusBtn.disabled = run || state.discs <= 0;
+    plusBtn.disabled = run || state.discs >= MAX_DISCS;
+    recordBtn.disabled = run || (state.discs > 0 && !initialRow());
+    fillBtn.disabled = run;
+    $('clearBtnA').disabled = run;
+    $('clearBtnB').disabled = run;
+
+    massGrid.querySelectorAll('button').forEach(function (b) { b.disabled = run; });
+
+    if (state.discs === 0) {
+      recordBtn.textContent = initialRow() ? 'Retake initial reading' : 'Record initial reading';
+    } else {
+      recordBtn.textContent = rowAt(state.discs) ? 'Retake reading' : 'Record reading';
+    }
+
+    oscBtnLabel.textContent = run ? 'Stop run' : 'Time 10 oscillations';
+    oscAuto.disabled = run && simB.autoLeft === 0;
+
+    if (run && simB.autoLeft > 0) {
+      oscAuto.textContent = 'Stop';
+    } else if (arr.length >= MAX_TRIALS) {
+      oscAuto.textContent = 'Retake 5 trials';
+    } else {
+      var left = MAX_TRIALS - arr.length;
+      oscAuto.textContent = 'Record ' + left + ' trial' + (left === 1 ? '' : 's');
+    }
+  }
+
+  function renderPills() {
+    var pill = $('trialPill');
+    if (state.part === 'A') {
+      pill.textContent = state.rows.length ? state.rows.length + ' of 10 readings' : 'No readings yet';
+      pill.setAttribute('data-tone', state.rows.length === 10 ? 'good' : 'accent');
+    } else if (running()) {
+      pill.textContent = simB.autoLeft > 0 ? 'Auto run' : 'Timing…';
+      pill.setAttribute('data-tone', 'accent');
+    } else {
+      var n = (state.trials[state.massG] || []).length;
+      pill.textContent = n ? n + ' of 5 trials' : 'No run yet';
+      pill.setAttribute('data-tone', n >= MAX_TRIALS ? 'good' : 'accent');
+    }
+
+    var badge = $('runBadge');
+    if (running()) {
+      badge.textContent = simB.autoLeft > 0 ? 'Auto' : 'Timing';
+      badge.setAttribute('data-state', simB.autoLeft > 0 ? 'auto' : 'running');
+    } else {
+      badge.textContent = 'Idle';
+      badge.setAttribute('data-state', 'idle');
+    }
+  }
+
+  function buildTable() {
+    dataBody.innerHTML = '';
+    var heads, note, pill;
+
+    if (state.part === 'A') {
+      heads = ['#', 'Total mass', 'Load F', 'Scale L', 'ΔL', 'k'];
+      note = 'ΔL is measured from the initial 50 g reading; k = F / ΔL.';
+      pill = state.rows.length + ' / 10 rows';
+
+      for (var d = 0; d <= MAX_DISCS; d++) {
+        var r = rowAt(d);
+        var info = r ? rowInfo(r) : null;
+        var tr = document.createElement('tr');
+        if (d === state.discs) tr.className = 'is-current';
+        var cells = [
+          '<td>' + (d + 1) + '</td>',
+          '<td>' + (massFor(d) * 1000).toFixed(0) + ' g</td>',
+          '<td>' + (d * DISC * G).toFixed(2) + '</td>',
+          r ? '<td>' + r.Lcm.toFixed(2) + '</td>' : '<td class="empty">—</td>',
+          (info && info.dLcm != null) ? '<td>' + info.dLcm.toFixed(2) + '</td>' : '<td class="empty">—</td>',
+          (info && info.k != null) ? '<td class="avg">' + info.k.toFixed(1) + '</td>' : '<td class="empty">—</td>'
+        ];
+        tr.innerHTML = cells.join('');
+        (function (discs) {
+          tr.addEventListener('click', function () {
+            if (running()) return;
+            setLoad(discs);
+          });
+        }(d));
+        dataBody.appendChild(tr);
+      }
+    } else {
+      heads = ['Load', 't₁', 't₂', 't₃', 't₄', 't₅', 'T̄', 'k'];
+      note = 'Cells are total times for 10 oscillations (s). T̄ and k come from the trials on the row.';
+      var loadsWithData = 0;
+
+      OSC.forEach(function (o) {
+        var arr = state.trials[o.g] || [];
+        if (arr.length) loadsWithData++;
+        var grp = oscGroup(o.g);
+        var tr = document.createElement('tr');
+        if (o.g === state.massG) tr.className = 'is-current';
+        var cells = ['<td>' + o.g + ' g</td>'];
+        for (var i = 0; i < MAX_TRIALS; i++) {
+          cells.push(arr[i] ? '<td>' + arr[i].total.toFixed(2) + '</td>' : '<td class="empty">—</td>');
+        }
+        cells.push(grp ? '<td class="avg">' + grp.T.toFixed(3) + '</td>' : '<td class="empty">—</td>');
+        cells.push(grp ? '<td class="avg">' + grp.k.toFixed(1) + '</td>' : '<td class="empty">—</td>');
+        tr.innerHTML = cells.join('');
+        (function (g) {
+          tr.addEventListener('click', function () {
+            if (running()) return;
+            selectMass(g);
+          });
+        }(o.g));
+        dataBody.appendChild(tr);
+      });
+      pill = loadsWithData + ' / 3 loads';
+    }
+
+    tableHead.innerHTML = heads.map(function (h) {
+      return '<th scope="col">' + h + '</th>';
+    }).join('');
+    $('dataCount').textContent = pill;
+    $('tableNote').textContent = note;
+  }
+
+  function renderResult() {
+    var fit = fitA();
+    var kB = oscAvg();
+    var fitB = fitOsc();
+    var kEl = $('resultK');
+    var delta = $('resultDelta');
+    var pill = $('resultPill');
+
+    $('resultN').textContent = state.rows.length + ' / 10';
+    $('resultSlope').textContent = fit.k != null ? fit.k.toFixed(1) + ' N/m' : '—';
+    $('resultIntercept').textContent = fit.b != null ? fit.b.toFixed(3) + ' N' : '—';
+    $('resultR2').textContent = fit.r2 != null ? fit.r2.toFixed(4) : '—';
+    $('resultKAvg').textContent = fit.kAvg != null
+      ? fit.kAvg.toFixed(1) + (fit.kSd != null ? ' ± ' + fit.kSd.toFixed(1) : '') + ' N/m'
+      : '—';
+    $('resultKDiff').textContent = (fit.k != null && fit.kAvg != null)
+      ? pctDiff(fit.k, fit.kAvg).toFixed(1) + '%'
+      : '—';
+    $('resultKOsc').textContent = kB != null ? kB.toFixed(1) + ' N/m' : '—';
+    $('resultKOscFit').textContent = fitB.k != null ? fitB.k.toFixed(1) + ' N/m' : '—';
+    $('resultABDiff').textContent = (fit.k != null && kB != null)
+      ? pctDiff(fit.k, kB).toFixed(1) + '%'
+      : '—';
+
+    if (fit.k != null) {
+      kEl.innerHTML = fit.k.toFixed(1) + '<small> N/m</small>';
+      pill.textContent = kB != null ? 'Both parts' : 'Part A only';
+    } else {
+      kEl.textContent = '—';
+      pill.textContent = kB != null ? 'Part B only' : 'No data';
+    }
+    pill.setAttribute('data-tone', (fit.k != null && kB != null) ? 'good' : 'accent');
+
+    if (fit.k != null && kB != null) {
+      var diff = pctDiff(fit.k, kB);
+      delta.hidden = false;
+      delta.textContent = diff.toFixed(1) + '% between methods';
+      // the 8% its note quotes: the few-percent-low offset Part B has by design
+      delta.setAttribute('data-tone', diff <= 8 ? 'good' : 'warn');
+    } else {
+      delta.hidden = true;
+    }
+
+    if (fit.k != null && kB != null) {
+      $('resultNote').textContent =
+        'The two methods agree: Part B reads a few percent low because the spring has mass of its own, ' +
+        'which the simple T = 2π√(m/k) model ignores, and the T² vs m fit compensates with an intercept. ' +
+        'The gap is painted amber once it passes 8%.';
+    } else if (fit.k != null) {
+      $('resultNote').textContent =
+        'The F–ΔL line is fitted. Switch to Part B and time ten oscillations for a second, independent ' +
+        'value of k.';
+    } else if (kB != null) {
+      $('resultNote').textContent =
+        'Part B gives a value of k. Record the initial reading and at least two added loads in Part A to ' +
+        'draw the F–ΔL line.';
+    } else {
+      $('resultNote').textContent =
+        'Record the initial reading and at least two added loads to fit the line, then time ten oscillations ' +
+        'in Part B to compare methods.';
+    }
+  }
+
+  function renderChartMeta() {
+    var fit = fitA();
+    $('metaA').textContent = fit.pts.length
+      ? state.rows.length + ' readings · ' + (fit.k != null ? 'slope k = ' + fit.k.toFixed(1) + ' N/m' : 'one more load to fit')
+      : 'No readings recorded yet';
+
+    var gs = oscGroups();
+    $('metaOsc').textContent = gs.length
+      ? gs.length + ' of 3 loads timed' + (gs.length >= 2 ? ' · fit through ' + gs.length + ' points' : ' · add a second load')
+      : 'No oscillations timed yet';
+
+    var tr = state.trace;
+    $('metaTrace').textContent = tr
+      ? tr.g + ' g · T = ' + tr.period.toFixed(3) + ' s · 10 cycles in ' + tr.total.toFixed(2) + ' s'
+      : 'No trial recorded yet';
+  }
+
+  function renderLoadControls() {
+    loadVal.innerHTML = (massFor(state.discs) * 1000).toFixed(0) + '<small>g</small>';
+    loadNote.textContent = 'hanger 50 g + ' +
+      (state.discs === 0 ? 'no slotted weights' : state.discs + ' × 50 g slotted weight' + (state.discs === 1 ? '' : 's'));
+    hintA.textContent = state.discs === 0
+      ? 'Record the initial reading with only the 50 g hanger, then add one 50 g weight at a time.'
+      : 'Wait for the pointer to settle, then record. Ten readings take the load from 50 g to 500 g.';
+  }
+
+  function apparatusText() {
+    var custom = Math.abs(K - LAB.k) > 1e-9 ||
+      Math.abs(SPRING_MASS - LAB.springMass) > 1e-9 ||
+      Math.abs(GAMMA - LAB.damping) > 1e-9;
+    return (custom ? 'Explore mode — ' : 'Shipped apparatus — ') +
+      'k = ' + K.toFixed(1) + ' N/m, spring ' + (SPRING_MASS * 1000).toFixed(0) +
+      ' g, damping ' + GAMMA.toFixed(2) + ' 1/s';
+  }
+
+  function refreshApparatus() {
+    var text = 'Apparatus used: ' + apparatusText();
+    document.querySelectorAll('.print-apparatus').forEach(function (el) {
+      el.textContent = text;
+    });
+  }
+
+  function renderAll() {
+    renderTabs();
+    renderMassGrid();
+    renderButtons();
+    renderPills();
+    renderLoadControls();
+    renderStats();
+    renderHud();
+    renderStatus();
+    buildTable();
+    renderResult();
+    renderChartMeta();
+    drawCharts();
+    drawScene();
+    renderAssignmentWork();
+    refreshApparatus();
+  }
+
+  /* ---------------- actions ---------------- */
+
+  function setLoad(n) {
+    if (running()) return;
+    state.discs = clamp(n, 0, MAX_DISCS);
+    simA.target = eqExt(massFor(state.discs));
+    simA.anim = true;
+    renderAll();
+  }
+
+  function selectMass(g) {
+    if (running()) return;
+    state.massG = g;
+    simB.phase = 'idle';
+    simB.t = 0;
+    simB.shown = 0;
+    simB.pullT = 0;
+    simB.autoLeft = 0;
+    simB.mass = g / 1000;
+    simB.T = periodFor(g);
+    simB.omega = 2 * Math.PI / simB.T;
+    simB.samples = [];
+    renderAll();
+  }
+
+  function recordA() {
+    if (running()) return;
+    if (state.discs > 0 && !initialRow()) {
+      toast('Record the initial 50 g reading first');
+      return;
+    }
+    var Lcm = springReading(state.discs);
+    var r = rowAt(state.discs);
+    if (r) r.Lcm = Lcm;
+    else state.rows.push({ discs: state.discs, Lcm: Lcm });
+    state.rows.sort(function (a, b) { return a.discs - b.discs; });
+    saveTrials();
+    renderAll();
+
+    var info = rowInfo(rowAt(state.discs));
+    if (state.discs === 0) {
+      toast('Initial reading recorded: ' + Lcm.toFixed(2) + ' cm at 50 g');
+    } else {
+      toast('Reading recorded: ' + Lcm.toFixed(2) + ' cm · ΔL = ' + info.dLcm.toFixed(2) +
+        ' cm · k = ' + info.k.toFixed(1) + ' N/m');
+    }
+  }
+
+  function fillA() {
+    if (running()) return;
+    state.rows = [];
+    for (var d = 0; d <= MAX_DISCS; d++) {
+      state.rows.push({ discs: d, Lcm: springReading(d) });
+    }
+    saveTrials();
+    state.discs = MAX_DISCS;
+    simA.target = eqExt(massFor(MAX_DISCS));
+    simA.anim = true;
+    renderAll();
+    toast('Ten readings recorded from 50 g to 500 g');
+  }
+
+  function startOsc() {
+    if (running()) return;
+    simB.mass = state.massG / 1000;
+    simB.T = periodFor(state.massG);
+    simB.omega = 2 * Math.PI / simB.T;
+    simB.phase = 'pull';
+    simB.pullT = 0;
+    simB.t = 0;
+    simB.shown = 0;
+    simB.samples = [];
+    simB.nextSample = 0;
+    simB.speed = simB.autoLeft > 0 ? AUTO_SPEED : state.speed;
+    renderAll();
+  }
+
+  function finishOsc() {
+    var limit = CYCLES * simB.T;
+    simB.samples = simB.samples.filter(function (s) { return s.t <= limit + 1e-6; });
+
+    var measured = limit + randn() * SIGMA_TIME;
+    if (measured < limit * 0.7) measured = limit * 0.7;
+    var period = measured / CYCLES;
+    var kTrial = 4 * Math.PI * Math.PI * simB.mass / (period * period);
+
+    var g = state.massG;
+    var arr = state.trials[g];
+    if (arr.length >= MAX_TRIALS) arr.length = MAX_TRIALS - 1;
+    arr.push({ total: measured, period: period, k: kTrial });
+    saveTrials();
+
+    state.trace = {
+      g: g,
+      total: measured,
+      period: period,
+      k: kTrial,
+      amp: PULL * 100,
+      samples: simB.samples.slice()
+    };
+
+    simB.phase = 'idle';
+    simB.t = limit;
+    simB.shown = CYCLES;
+    simB.samples = [];
+
+    if (simB.autoLeft > 0) {
+      simB.autoLeft--;
+      if (simB.autoLeft > 0) {
+        setTimeout(function () {
+          if (simB.autoLeft > 0 && state.part === 'B') startOsc();
+        }, 220);
+        renderAll();
+        return;
+      }
+      simB.autoLeft = 0;
+    }
+
+    renderAll();
+    toast('Trial recorded: 10 oscillations in ' + measured.toFixed(2) + ' s · T = ' +
+      period.toFixed(3) + ' s · k = ' + kTrial.toFixed(1) + ' N/m');
+  }
+
+  function stopRun() {
+    var was = running() || simB.autoLeft > 0;
+    simB.phase = 'idle';
+    simB.autoLeft = 0;
+    simB.t = 0;
+    simB.pullT = 0;
+    simB.shown = 0;
+    simB.samples = [];
+    renderAll();
+    if (was) toast('Run stopped — no trial recorded');
+  }
+
+  function startAuto() {
+    if (running()) {
+      if (simB.autoLeft > 0) stopRun();
+      return;
+    }
+    var arr = state.trials[state.massG];
+    if (arr.length >= MAX_TRIALS) arr.length = 0;
+    simB.autoLeft = MAX_TRIALS - arr.length;
+    startOsc();
+  }
+
+  function clearAll() {
+    if (running()) return;
+    var any = state.rows.length || oscGroups().length;
+    state.rows = [];
+    state.trials = { 100: [], 150: [], 200: [] };
+    saveTrials();
+    state.trace = null;
+    state.discs = 0;
+    simA.ext = eqExt(HANGER);
+    simA.target = eqExt(HANGER);
+    simA.vel = 0;
+    simA.anim = false;
+    simB.phase = 'idle';
+    simB.t = 0;
+    simB.shown = 0;
+    simB.samples = [];
+    simB.autoLeft = 0;
+    renderAll();
+    toast(any ? 'All recorded data cleared' : 'No data to clear');
+  }
+
+  /* ---------------- explore mode ---------------- */
+
+  // Explore mode swaps the spring the lab is built on for one the student types in.
+  // The readings are a measurement of the apparatus, so data recorded against the old
+  // spring cannot be relabelled as the new one: applying values clears them.
+  function applyExplore() {
+    var k = parseFloat(exploreK.value);
+    var massG = parseFloat(exploreMass.value);
+    var damping = parseFloat(exploreDamping.value);
+    if (!isFinite(k) || !isFinite(massG) || !isFinite(damping)) {
+      exploreHint.textContent = 'Enter a number in every field.';
+      return;
+    }
+    if (running()) stopRun();
+    K = clamp(k, 45, 60);
+    SPRING_MASS = clamp(massG, 0, 40) / 1000;
+    M_EFF = SPRING_MASS / 3;
+    GAMMA = clamp(damping, 0, 0.15);
+    exploreK.value = K.toFixed(0);
+    exploreMass.value = (SPRING_MASS * 1000).toFixed(0);
+    exploreDamping.value = GAMMA.toFixed(2);
+    clearAll();
+    simB.T = periodFor(state.massG);
+    simB.omega = 2 * Math.PI / simB.T;
+    simA.ext = eqExt(HANGER);
+    simA.target = simA.ext;
+    try {
+      localStorage.setItem('hookes-law-apparatus', JSON.stringify({ k: K, mass: SPRING_MASS, damping: GAMMA }));
+    } catch (e) {}
+    renderAll();
+    exploreHint.textContent = 'Applied: k = ' + K.toFixed(0) + ' N/m, spring ' +
+      (SPRING_MASS * 1000).toFixed(0) + ' g, damping ' + GAMMA.toFixed(2) + ' 1/s.';
+  }
+
+  function resetExplore() {
+    exploreK.value = LAB.k;
+    exploreMass.value = (LAB.springMass * 1000).toFixed(0);
+    exploreDamping.value = LAB.damping.toFixed(2);
+    applyExplore();
+    exploreHint.textContent = 'Back to the lab spring: k = ' + LAB.k.toFixed(0) +
+      ' N/m, ' + (LAB.springMass * 1000).toFixed(0) + ' g, damping ' +
+      LAB.damping.toFixed(2) + ' 1/s.';
+  }
+
+  exploreToggle.addEventListener('click', function () {
+    var open = explorePanel.hidden;
+    explorePanel.hidden = !open;
+    exploreToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  $('exploreApply').addEventListener('click', applyExplore);
+  $('exploreReset').addEventListener('click', resetExplore);
+
+  function stepA(dt) {
+    if (!simA.anim) return false;
+    var m = massFor(state.discs);
+    var w0 = Math.sqrt(K / m);
+    var zeta = 0.55;
+    var steps = 4;
+    var hStep = Math.min(dt, MAX_FRAME) / steps;
+    for (var i = 0; i < steps; i++) {
+      var a = -w0 * w0 * (simA.ext - simA.target) - 2 * zeta * w0 * simA.vel;
+      simA.vel += a * hStep;
+      simA.ext += simA.vel * hStep;
+    }
+    if (Math.abs(simA.ext - simA.target) < 2e-5 && Math.abs(simA.vel) < 2e-4) {
+      simA.ext = simA.target;
+      simA.vel = 0;
+      simA.anim = false;
+    }
+    return true;
+  }
+
+  function stepB(dt) {
+    if (simB.phase === 'pull') {
+      simB.pullT += dt;
+      if (simB.pullT >= PULL_TIME) {
+        simB.phase = 'swing';
+        simB.t = 0;
+        simB.omega = 2 * Math.PI / simB.T;
+        simB.samples = [{ t: 0, x: PULL * 100 }];
+        simB.nextSample = 1 / SAMPLE_HZ;
+      }
+      return;
+    }
+    if (simB.phase !== 'swing') return;
+
+    var limit = CYCLES * simB.T;
+    var target = Math.min(limit, simB.t + dt * simB.speed);
+
+    while (simB.t < target - 1e-12) {
+      var hStep = Math.min(STEP_B, target - simB.t);
+      simB.t += hStep;
+      if (simB.t >= simB.nextSample) {
+        simB.nextSample += 1 / SAMPLE_HZ;
+        simB.samples.push({
+          t: simB.t,
+          x: PULL * 100 * Math.cos(simB.omega * simB.t) * Math.exp(-GAMMA * simB.t)
+        });
+      }
+    }
+
+    simB.shown = Math.min(CYCLES, Math.floor(simB.t / simB.T + 1e-9));
+    if (simB.t >= limit - 1e-9) finishOsc();
+  }
+
+  /* ---------------- CSV ---------------- */
+
+  function csvCell(v) {
+    var s = String(v == null ? '' : v);
+    if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function downloadCSV(name, rows) {
+    var text = rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+    var blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  $('exportTable').addEventListener('click', function () {
+    if (!state.rows.length && !oscGroups().length) {
+      toast('Nothing to export yet — take a reading first');
+      return;
+    }
+
+    var fit = fitA();
+    var rows = [['Physics Experiment Simulation: Hooke\'s law'],
+      ['Apparatus used', apparatusText()], []];
+
+    rows.push(['Part A — spring elongation']);
+    rows.push(['Reading', 'Total mass (g)', 'Added load F (N)', 'Scale reading L (cm)', 'Elongation dL (cm)', 'k_i (N/m)']);
+    state.rows.slice().sort(function (a, b) { return a.discs - b.discs; }).forEach(function (r, i) {
+      var info = rowInfo(r);
+      rows.push([
+        i + 1,
+        (massFor(r.discs) * 1000).toFixed(0),
+        info.F.toFixed(4),
+        r.Lcm.toFixed(2),
+        info.dLcm != null ? info.dLcm.toFixed(3) : '',
+        info.k != null ? info.k.toFixed(2) : ''
+      ]);
+    });
+    rows.push([]);
+    rows.push(['F vs dL fit', 'slope k (N/m)', 'intercept (N)', 'R^2', 'mean k (N/m)', 'SD (N/m)']);
+    rows.push([
+      'least squares',
+      fit.k != null ? fit.k.toFixed(3) : '',
+      fit.b != null ? fit.b.toFixed(4) : '',
+      fit.r2 != null ? fit.r2.toFixed(5) : '',
+      fit.kAvg != null ? fit.kAvg.toFixed(3) : '',
+      fit.kSd != null ? fit.kSd.toFixed(3) : ''
+    ]);
+
+    rows.push([]);
+    rows.push(['Part B — oscillating spring']);
+    rows.push(['Load (g)', 'Trial 1 (s)', 'Trial 2 (s)', 'Trial 3 (s)', 'Trial 4 (s)', 'Trial 5 (s)', 'Mean period (s)', 'k (N/m)']);
+    OSC.forEach(function (o) {
+      var arr = state.trials[o.g] || [];
+      if (!arr.length) return;
+      var grp = oscGroup(o.g);
+      var row = [o.g];
+      for (var i = 0; i < MAX_TRIALS; i++) row.push(arr[i] ? arr[i].total.toFixed(3) : '');
+      row.push(grp.T.toFixed(4));
+      row.push(grp.k.toFixed(2));
+      rows.push(row);
+    });
+
+    downloadCSV('hookes-law-data.csv', rows);
+    toast('Data table exported as CSV');
+  });
+
+  $('exportTrace').addEventListener('click', function () {
+    var tr = state.trace;
+    if (!tr) {
+      toast('Time an oscillation first — there is no trace yet');
+      return;
+    }
+    var restCm = lengthCm(tr.g / 1000);
+    var rows = [['Apparatus used', apparatusText()], [],
+      ['Time (s)', 'Displacement below rest (cm)', 'Spring length (cm)']];
+    tr.samples.forEach(function (s) {
+      rows.push([s.t.toFixed(4), s.x.toFixed(3), (restCm + s.x).toFixed(3)]);
+    });
+    downloadCSV('hookes-law-oscillation-trace.csv', rows);
+    toast('Oscillation trace exported as CSV');
+  });
+
+  /* ---------------- events ---------------- */
+
+  minusBtn.addEventListener('click', function () { setLoad(state.discs - 1); });
+  plusBtn.addEventListener('click', function () { setLoad(state.discs + 1); });
+  recordBtn.addEventListener('click', recordA);
+  fillBtn.addEventListener('click', fillA);
+
+  oscBtn.addEventListener('click', function () {
+    if (running()) {
+      stopRun();
+      return;
+    }
+    simB.autoLeft = 0;
+    startOsc();
+  });
+
+  oscAuto.addEventListener('click', function () {
+    if (running()) {
+      if (simB.autoLeft > 0) stopRun();
+      return;
+    }
+    startAuto();
+  });
+
+  $('clearBtnA').addEventListener('click', clearAll);
+  $('clearBtnB').addEventListener('click', clearAll);
+
+  document.querySelectorAll('.part-tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (running()) return;
+      state.part = b.dataset.part;
+      if (state.part === 'B') {
+        simB.phase = 'idle';
+        simB.t = 0;
+        simB.shown = 0;
+        simB.autoLeft = 0;
+        simB.T = periodFor(state.massG);
+        simB.omega = 2 * Math.PI / simB.T;
+      }
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('.speed button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.speed = parseFloat(b.dataset.speed);
+      document.querySelectorAll('.speed button').forEach(function (o) {
+        o.classList.toggle('is-active', o === b);
+      });
+      if (running()) simB.speed = state.speed;
+    });
+  });
+
+  document.querySelectorAll('.export-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var chart = charts[b.dataset.chart];
+      if (!chart) return;
+      var names = {
+        a: 'hookes-law-force-vs-elongation',
+        osc: 'hookes-law-t2-vs-mass',
+        trace: 'hookes-law-displacement-time'
+      };
+      // The name goes on the graph, so the export asks for it before it saves.
+      var who = window.prompt('Your name, to print on the exported graph:',
+        ($('studentName') || { value: '' }).value.trim());
+      if (who == null) return;
+      who = who.replace(/\s+/g, ' ').trim();
+      if (!who) { toast('Type your name so the graph says whose it is'); return; }
+      if (b.dataset.format === 'png') {
+        chart.exportPNG(names[b.dataset.chart], who);
+        toast('Plot exported as PNG with your name');
+      } else {
+        chart.exportSVG(names[b.dataset.chart], who);
+        toast('Plot exported as SVG with your name');
+      }
+    });
+  });
+
+  /* ---------------- frame loop ---------------- */
+
+  var lastFrame = performance.now();
+
+  function frame(now) {
+    var dt = Math.min(MAX_FRAME, (now - lastFrame) / 1000);
+    lastFrame = now;
+
+    if (state.part === 'A') {
+      var wasAnimating = simA.anim;
+      stepA(dt);
+      if (wasAnimating) {
+        drawScene();
+        renderHud();
+        renderStatus();
+      }
+    } else if (running()) {
+      stepB(dt);
+      if (running()) {
+        drawScene();
+        renderHud();
+        renderStatus();
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------------- assignment (pre-lab / post-lab) ---------------- */
+
+  var WORK_KEY = 'hookes-law-work';
+
+  /* The name, the answers and the recorded trials are one record, so a reload
+     restores the whole sheet. The post-lab figures are computed from the trials
+     and come back blank if only the answers are kept. */
+  function readWork() {
+    var work = { name: '', answers: {}, trials: {} };
+    try {
+      var raw = localStorage.getItem(WORK_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.answers && typeof parsed.answers === 'object') work.answers = parsed.answers;
+          if (parsed.trials && typeof parsed.trials === 'object') work.trials = parsed.trials;
+          if (typeof parsed.name === 'string') work.name = parsed.name;
+        }
+      }
+    } catch (e) {}
+    return work;
+  }
+
+  function writeWork(work) {
+    try { localStorage.setItem(WORK_KEY, JSON.stringify(work)); } catch (e) {}
+  }
+
+  /* A textarea prints only the part that fits its box, so every answer is echoed
+     into a plain block that the print stylesheet shows in its place. */
+  function syncAnswerPrint(el) {
+    var echo = el.parentNode.querySelector('.answer-print');
+    if (!echo) {
+      echo = document.createElement('div');
+      echo.className = 'answer-print';
+      el.parentNode.appendChild(echo);
+    }
+    var text = el.value.trim();
+    echo.textContent = text;
+    echo.classList.toggle('is-empty', !text);
+  }
+
+  function syncPrintHead() {
+    var name = $('studentName');
+    var text = name && name.value.trim() ? name.value.trim() : '';
+    var outs = document.querySelectorAll('[data-print-name]');
+    for (var i = 0; i < outs.length; i++) outs[i].textContent = text;
+  }
+
+  /* The sheet is handed in, so a blank name gates the Print sheet button, and the
+     Ctrl+P path (which cannot be cancelled) is flagged on the sheet itself. */
+  function setNameError(on) {
+    var err = $('nameError');
+    var name = $('studentName');
+    if (err) err.hidden = !on;
+    if (name) {
+      name.classList.toggle('is-missing', on);
+      name.setAttribute('aria-invalid', on ? 'true' : 'false');
+    }
+  }
+
+  function nameFilled() {
+    var name = $('studentName');
+    return !!(name && name.value.trim());
+  }
+
+  function requireName() {
+    var ok = nameFilled();
+    setNameError(!ok);
+    if (!ok) {
+      var name = $('studentName');
+      if (name) name.focus();
+    }
+    return ok;
+  }
+
+  function setupAssignments() {
+    var work = readWork();
+
+    var name = $('studentName');
+    if (name) {
+      name.value = work.name || '';
+      name.addEventListener('input', function () {
+        var w = readWork();
+        w.name = name.value;
+        writeWork(w);
+        syncPrintHead();
+        if (name.value.trim()) setNameError(false);
+      });
+    }
+
+    var printBtn = $('printSheetBtn');
+    if (printBtn) {
+      printBtn.addEventListener('click', function () {
+        if (!requireName()) return;
+        window.print();
+      });
+    }
+
+    window.addEventListener('beforeprint', function () {
+      var ok = nameFilled();
+      setNameError(!ok);
+      document.body.classList.toggle('no-name', !ok);
+    });
+    window.addEventListener('afterprint', function () {
+      document.body.classList.remove('no-name');
+    });
+
+    var fields = document.querySelectorAll('textarea[data-answer]');
+    for (var i = 0; i < fields.length; i++) {
+      (function (el) {
+        var key = el.getAttribute('data-answer');
+        if (typeof work.answers[key] === 'string') el.value = work.answers[key];
+        syncAnswerPrint(el);
+        el.addEventListener('input', function () {
+          var w = readWork();
+          w.answers[key] = el.value;
+          writeWork(w);
+          syncAnswerPrint(el);
+        });
+      })(fields[i]);
+    }
+
+    syncPrintHead();
+  }
+
+  /* Live figures are written as plain lines so they survive into print. */
+  function assignmentLines(el, lines) {
+    el.textContent = '';
+    lines.forEach(function (text) {
+      var p = document.createElement('p');
+      p.className = 'work-line';
+      p.innerHTML = text;
+      el.appendChild(p);
+    });
+  }
+  function saveTrials() {
+    var work = readWork();
+    var trials = {
+      rows: state.rows.map(function (r) { return { discs: r.discs, Lcm: r.Lcm }; }),
+      osc: {}
+    };
+    OSC.forEach(function (o) {
+      var arr = state.trials[o.g] || [];
+      if (arr.length) {
+        trials.osc[o.g] = arr.map(function (t) {
+          return { total: t.total, period: t.period, k: t.k };
+        });
+      }
+    });
+    work.trials = trials;
+    writeWork(work);
+  }
+
+  function restoreTrials() {
+    var saved = readWork().trials || {};
+    if (Array.isArray(saved.rows)) {
+      state.rows = saved.rows.filter(function (r) {
+        return r && typeof r.discs === 'number' && typeof r.Lcm === 'number' && isFinite(r.Lcm);
+      }).slice();
+      state.rows.sort(function (a, b) { return a.discs - b.discs; });
+    }
+    if (saved.osc && typeof saved.osc === 'object') {
+      OSC.forEach(function (o) {
+        var arr = saved.osc[o.g];
+        if (!Array.isArray(arr)) return;
+        state.trials[o.g] = arr.filter(function (t) {
+          return t && typeof t.period === 'number' && isFinite(t.period) && t.period > 0;
+        }).slice(0, MAX_TRIALS).map(function (t) {
+          return {
+            total: typeof t.total === 'number' ? t.total : t.period * CYCLES,
+            period: t.period,
+            k: typeof t.k === 'number' ? t.k : 4 * Math.PI * Math.PI * (o.g / 1000) / (t.period * t.period)
+          };
+        });
+      });
+    }
+  }
+
+  /* The post-lab questions are about the student's own readings, so the work is
+     filled in from the same fits the result card and plots use. */
+  function renderAssignmentWork() {
+    var aEl = $('workA');
+    if (aEl) {
+      var aLines = [];
+      if (!state.rows.length) {
+        aLines.push('No readings yet — record the initial 50 g reading in Part A.');
+      } else {
+        state.rows.slice().sort(function (a, b) { return a.discs - b.discs; }).forEach(function (r) {
+          var info = rowInfo(r);
+          aLines.push((massFor(r.discs) * 1000).toFixed(0) + ' g: L = ' + r.Lcm.toFixed(2) + ' cm · ' +
+            (info.dLcm == null
+              ? 'ΔL needs the 50 g reading'
+              : 'ΔL = <strong>' + info.dLcm.toFixed(2) + ' cm</strong> · k = ' +
+                (info.k == null ? '—' : info.k.toFixed(1) + ' N/m')));
+        });
+      }
+      assignmentLines(aEl, aLines);
+    }
+
+    var fit = fitA();
+    var fitEl = $('workFit');
+    if (fitEl) {
+      var fitLines = [];
+      if (fit.k != null) {
+        fitLines.push('k = slope of F vs ΔL = <strong>' + fit.k.toFixed(2) + ' N/m</strong> · intercept = ' +
+          fit.b.toFixed(3) + ' N · R² = ' + fit.r2.toFixed(4));
+        fitLines.push('mean k per reading = <strong>' + fit.kAvg.toFixed(2) + ' N/m</strong> ± ' +
+          fit.kSd.toFixed(2) + ' N/m');
+      } else {
+        fitLines.push('Needs the 50 g reading plus at least two added loads — ' + fit.n + ' point(s) so far.');
+      }
+      assignmentLines(fitEl, fitLines);
+    }
+
+    var oscEl = $('workOsc');
+    if (oscEl) {
+      var gs = oscGroups();
+      var oscLines = [];
+      if (!gs.length) {
+        oscLines.push('No oscillations timed yet — run Part B.');
+      } else {
+        gs.forEach(function (g) {
+          oscLines.push(g.g + ' g: T = <strong>' + g.T.toFixed(3) + ' s</strong> · k = 4π²m/T² = <strong>' +
+            g.k.toFixed(1) + ' N/m</strong> (' + g.n + '/' + MAX_TRIALS + ' trials)');
+        });
+        var fo = fitOsc();
+        if (fo.k != null) {
+          oscLines.push('T² vs m slope = ' + fo.slope.toFixed(3) + ' s²/kg · k = 4π²/slope = <strong>' +
+            fo.k.toFixed(1) + ' N/m</strong>');
+        }
+      }
+      assignmentLines(oscEl, oscLines);
+    }
+
+    var cmpEl = $('workCompare');
+    if (cmpEl) {
+      var cmpLines = [];
+      var oscK = oscAvg();
+      if (fit.k != null && oscK != null) {
+        var diff = (oscK - fit.k) / fit.k * 100;
+        cmpLines.push('static k = ' + fit.k.toFixed(1) + ' N/m · oscillation k = ' + oscK.toFixed(1) +
+          ' N/m · difference = <strong>' + (diff >= 0 ? '+' : '−') + Math.abs(diff).toFixed(1) + '%</strong>');
+      } else {
+        cmpLines.push('Both a static fit and at least one timed load are needed to compare the methods.');
+      }
+      assignmentLines(cmpEl, cmpLines);
+    }
+  }
+
+  /* ---------------- init ---------------- */
+
+  // The apparatus a saved session was measured with comes back with it, so a reload
+  // does not draw the lab's spring around readings taken from another one.
+  function restoreApparatus() {
+    try {
+      var a = JSON.parse(localStorage.getItem('hookes-law-apparatus') || 'null');
+      if (!a || typeof a !== 'object') return;
+      if (isFinite(a.k)) K = clamp(a.k, 45, 60);
+      if (isFinite(a.mass)) SPRING_MASS = clamp(a.mass, 0, 0.040);
+      if (isFinite(a.damping)) GAMMA = clamp(a.damping, 0, 0.15);
+      M_EFF = SPRING_MASS / 3;
+      exploreK.value = K.toFixed(0);
+      exploreMass.value = (SPRING_MASS * 1000).toFixed(0);
+      exploreDamping.value = GAMMA.toFixed(2);
+      simA.ext = eqExt(HANGER);
+      simA.target = simA.ext;
+    } catch (e) {}
+  }
+
+  function init() {
+    restoreApparatus();
+    restoreTrials();
+    setupAssignments();
+    charts.a = ChartKit.create($('chartA'), cfgA);
+    charts.osc = ChartKit.create($('chartOsc'), cfgOsc);
+    charts.trace = ChartKit.create($('chartTrace'), cfgTrace);
+
+    themeToggle.setAttribute(
+      'aria-label',
+      document.documentElement.dataset.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+    );
+
+    simB.mass = state.massG / 1000;
+    simB.T = periodFor(state.massG);
+    simB.omega = 2 * Math.PI / simB.T;
+
+    resizeScene();
+    if (window.ResizeObserver) new ResizeObserver(resizeScene).observe(canvasWrap);
+    else window.addEventListener('resize', resizeScene);
+    window.addEventListener('orientationchange', function () {
+      setTimeout(resizeScene, 120);
+    });
+
+    renderAll();
+    requestAnimationFrame(frame);
+  }
+
+  init();
+})();
+
+</script>
+<script>
+/* Student build: record readings, not answers. The calculated cards are hidden
+   in place, not removed, so every lookup in the app still finds its element;
+   the export buttons move to the data table first so they stay reachable. */
+(function () {
+  function hideCalculation(card) {
+    var foot = card.querySelector('.card-foot');
+    if (foot) {
+      var target = document.querySelector('.data-card') || document.querySelector('.sidebar');
+      if (target) target.appendChild(foot);
+    }
+    card.classList.add('student-hidden');
+  }
+  var cards = document.querySelectorAll('.result-card, .sidebar article.card');
+  for (var i = 0; i < cards.length; i++) {
+    var card = cards[i];
+    var title = card.querySelector('h2');
+    var name = title ? title.textContent.replace(/\s+/g, ' ').trim() : '';
+    if (card.classList.contains('result-card') ||
+        /^Current (reading|run|swing|trial)$/.test(name)) {
+      hideCalculation(card);
+    }
+  }
+  var worked = document.querySelectorAll('.q-live');
+  for (var j = 0; j < worked.length; j++) worked[j].classList.add('student-hidden');
+  ['autoBtn', 'fillBtn'].forEach(function (id) {
+    var button = document.getElementById(id);
+    if (button) button.classList.add('student-hidden');
+  });
+})();
+</script>
+</body>
+</html>
