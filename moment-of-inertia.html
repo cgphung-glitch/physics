@@ -3908,7 +3908,32 @@ html[data-theme="dark"] {
     return sim.running ? sim.setup : (run ? run.setup : sim.setup);
   }
 
+  /* A plot is the summary of a finished data set, not a progress bar. */
+  function waitingChart(xLabel, yLabel, text) {
+    return {
+      colors: palette(),
+      xMin: 0,
+      xMax: 1,
+      yMin: 0,
+      yMax: 1,
+      xLabel: xLabel,
+      yLabel: yLabel,
+      series: [],
+      emptyText: text
+    };
+  }
+
+  function everyRunTaken() {
+    return CONFIGS.every(function (c) {
+      return (state.trials[c.id] || []).length >= MAX_TRIALS;
+    });
+  }
+
   function cfgXT() {
+    if (!everyRunTaken() || sim.running || !state.lastRun) {
+      return waitingChart('Time (s)', 'Distance along incline (m)',
+        'The plot appears once every arrangement has its three trials.');
+    }
     var P = palette();
     var run = state.lastRun;
     var st = activeSetup();
@@ -3947,6 +3972,10 @@ html[data-theme="dark"] {
   }
 
   function cfgVT() {
+    if (!everyRunTaken() || sim.running || !state.lastRun) {
+      return waitingChart('Time (s)', 'Speed (m/s)',
+        'The plot appears once every arrangement has its three trials.');
+    }
     var P = palette();
     var run = state.lastRun;
     var st = activeSetup();
@@ -3988,6 +4017,10 @@ html[data-theme="dark"] {
   }
 
   function cfgCASE() {
+    if (!everyRunTaken()) {
+      return waitingChart('Mean ball radius r (cm)', 'I (10⁻⁴ kg·m²)',
+        'The plot appears once every arrangement has its three trials.');
+    }
     var P = palette();
     var res = computeResults();
     var rows = res.rows;

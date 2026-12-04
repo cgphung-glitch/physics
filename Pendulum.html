@@ -3043,6 +3043,13 @@ html[data-theme="dark"] .ico-moon { display: none; }
     startTrial(AUTO_SPEED);
   }
 
+  /* The apparatus cannot be swapped while a trial is being timed, nor in the gap
+     before the next trial of an automatic fill: a new part or bob there would put
+     the trials that follow against a setting the sequence did not start on. */
+  function locked() {
+    return sim.active || sim.autoLeft > 0;
+  }
+
   /* ---------------- dom ---------------- */
 
   var themeToggle = $('themeToggle');
@@ -3060,6 +3067,8 @@ html[data-theme="dark"] .ico-moon { display: none; }
   var tableHead = $('tableHead');
   var exploreToggle = $('exploreToggle');
   var explorePanel = $('explorePanel');
+  var exploreApply = $('exploreApply');
+  var exploreReset = $('exploreReset');
   var exploreL = $('exploreL');
   var exploreD = $('exploreD');
   var exploreM = $('exploreM');
@@ -3478,7 +3487,39 @@ html[data-theme="dark"] .ico-moon { display: none; }
     };
   }
 
+  /* A plot is the summary of a finished data set, not a progress bar: a part's
+     graph waits until every setting in that part has all its trials. */
+  function waitingChart(xLabel, yLabel, text) {
+    return {
+      colors: chartColors(),
+      xMin: 0,
+      xMax: 1,
+      yMin: 0,
+      yMax: 1,
+      xLabel: xLabel,
+      yLabel: yLabel,
+      series: [],
+      emptyText: text
+    };
+  }
+
+  function partTaken(part) {
+    return PARTS[part].options.every(function (o) {
+      return (state.data[o.key] || []).length >= MAX_TRIALS;
+    });
+  }
+
+  /* Every chart waits for all three parts, the angle-time trace included: the
+     trace is one finished swing, and it belongs to a lab whose parts are done. */
+  function labComplete() {
+    return partTaken('1') && partTaken('2') && partTaken('3');
+  }
+
   function cfgTrace() {
+    if (!labComplete()) {
+      return waitingChart('Time (s)', 'Angle from vertical (°)',
+        'The plot appears once all three parts are complete.');
+    }
     var p = palette();
     var tr = state.trace;
     var period = tr ? tr.period : smallPeriod(0.5);
@@ -3542,6 +3583,10 @@ html[data-theme="dark"] .ico-moon { display: none; }
   }
 
   function cfgMass() {
+    if (!labComplete()) {
+      return waitingChart('Bob mass (g)', 'Period T (s)',
+        'The plot appears once all three parts are complete.');
+    }
     var p = palette();
     var pts = massSeries();
     var theory = exactPeriod(0.5, angleFor(0.1, 0.5));
@@ -3600,6 +3645,10 @@ html[data-theme="dark"] .ico-moon { display: none; }
   }
 
   function cfgAngle() {
+    if (!labComplete()) {
+      return waitingChart('Swing angle θ (°)', 'Period T (s)',
+        'The plot appears once all three parts are complete.');
+    }
     var p = palette();
     var pts = angleSeries();
     var L = 0.5;
@@ -3661,6 +3710,10 @@ html[data-theme="dark"] .ico-moon { display: none; }
   }
 
   function cfgL2() {
+    if (!labComplete()) {
+      return waitingChart('String length L (m)', 'Period squared T² (s²)',
+        'The plot appears once all three parts are complete.');
+    }
     var p = palette();
     var fit = lengthFit();
     var k = fit.k;
@@ -3734,6 +3787,8 @@ html[data-theme="dark"] .ico-moon { display: none; }
     runBtn.disabled = busy;
     clearBtn.disabled = busy;
     autoBtn.disabled = false;
+    exploreApply.disabled = busy;
+    exploreReset.disabled = busy;
   }
 
   function refreshButtons() {
@@ -3858,8 +3913,9 @@ html[data-theme="dark"] .ico-moon { display: none; }
         b.setAttribute('aria-checked', 'false');
       }
       if (dataArr(o.key).length) b.classList.add('is-done');
+      b.disabled = locked();
       b.addEventListener('click', function () {
-        if (sim.active) return;
+        if (locked()) return;
         state.sel[state.part] = o.key;
         state.last = null;
         poseIdle();
@@ -3872,7 +3928,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
       var on = b.dataset.part === state.part;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
-      b.disabled = sim.active;
+      b.disabled = locked();
     });
   }
 
@@ -4101,7 +4157,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
   /* ---------------- controls ---------------- */
 
   runBtn.addEventListener('click', function () {
-    if (sim.active) return;
+    if (locked()) return;
     startTrial(state.speed);
   });
 
@@ -4111,7 +4167,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
   });
 
   clearBtn.addEventListener('click', function () {
-    if (sim.active) return;
+    if (locked()) return;
     var any = Object.keys(state.data).some(function (k) { return state.data[k].length; });
     state.data = {};
     saveTrials();
@@ -4134,7 +4190,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
   document.querySelectorAll('.part-tab').forEach(function (b) {
     b.addEventListener('click', function () {
-      if (sim.active) return;
+      if (locked()) return;
       state.part = b.dataset.part;
       state.last = null;
       poseIdle();
@@ -4503,6 +4559,12 @@ html[data-theme="dark"] .ico-moon { display: none; }
   }
 
   function applyExplore() {
+    /* Applying clears the recorded trials, so it cannot land in a fill that is
+       still collecting them: the first trial would be cleared under the rest. */
+    if (locked()) {
+      exploreHint.textContent = 'Wait for the run to finish before changing the apparatus.';
+      return;
+    }
     var Lcm = parseFloat(exploreL.value);
     var dCm = parseFloat(exploreD.value);
     var Mg = parseFloat(exploreM.value);
@@ -4526,6 +4588,10 @@ html[data-theme="dark"] .ico-moon { display: none; }
   }
 
   function resetExplore() {
+    if (locked()) {
+      exploreHint.textContent = 'Wait for the run to finish before changing the apparatus.';
+      return;
+    }
     base.L = 0.500;
     base.d = 0.100;
     base.mass = 0.100;
@@ -4544,8 +4610,8 @@ html[data-theme="dark"] .ico-moon { display: none; }
     explorePanel.hidden = !open;
     exploreToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
-  $('exploreApply').addEventListener('click', applyExplore);
-  $('exploreReset').addEventListener('click', resetExplore);
+  exploreApply.addEventListener('click', applyExplore);
+  exploreReset.addEventListener('click', resetExplore);
 
   /* ---------------- init ---------------- */
 

@@ -2916,7 +2916,6 @@ html[data-theme="dark"] .ico-moon { display: none; }
     autoLeft: 0,
     speed: 1
   };
-
   function running() { return simB.phase === 'pull' || simB.phase === 'swing'; }
 
   function oscXcm() {
@@ -3522,7 +3521,40 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
   /* ---------------- charts ---------------- */
 
+  /* A plot is the summary of a finished data set, not a progress bar: until every
+     reading it draws has been taken it stays empty, and the hint says so. */
+  function waitingChart(xLabel, yLabel, text) {
+    return {
+      colors: chartColors(),
+      xMin: 0,
+      xMax: 1,
+      yMin: 0,
+      yMax: 1,
+      xLabel: xLabel,
+      yLabel: yLabel,
+      series: [],
+      emptyText: text
+    };
+  }
+
+  function staticComplete() { return state.rows.length >= MAX_DISCS + 1; }
+
+  function oscComplete() {
+    return OSC.every(function (o) {
+      return (state.trials[o.g] || []).length >= MAX_TRIALS;
+    });
+  }
+
+  /* Every plot in the lab waits for the lab's whole data set, not just the slice
+     that plot draws: the trace is one finished trial of a two-part experiment,
+     and the two constants are only comparable once both parts are complete. */
+  function labComplete() { return staticComplete() && oscComplete(); }
+
   function cfgA() {
+    if (!labComplete()) {
+      return waitingChart('Elongation ΔL (cm)', 'Weight added F (N)',
+        'The plot appears once both parts are complete.');
+    }
     var p = palette();
     var fit = fitA();
 
@@ -3590,6 +3622,10 @@ html[data-theme="dark"] .ico-moon { display: none; }
   }
 
   function cfgOsc() {
+    if (!labComplete()) {
+      return waitingChart('Hanging mass m (g)', 'Period squared T² (s²)',
+        'The plot appears once both parts are complete.');
+    }
     var p = palette();
     var gs = oscGroups();
     var fit = fitOsc();
@@ -3658,6 +3694,10 @@ html[data-theme="dark"] .ico-moon { display: none; }
   }
 
   function cfgTrace() {
+    if (!labComplete()) {
+      return waitingChart('Time (s)', 'Displacement below rest (cm)',
+        'The plot appears once both parts are complete.');
+    }
     var p = palette();
     var tr = state.trace;
     var pts = [];
@@ -3826,7 +3866,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
       var on = b.dataset.part === state.part;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
-      b.disabled = running();
+      b.disabled = running() || simB.autoLeft > 0;
     });
     $('panelA').hidden = state.part !== 'A';
     $('panelB').hidden = state.part !== 'B';
@@ -3846,7 +3886,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
       b.setAttribute('aria-pressed', o.g === state.massG ? 'true' : 'false');
       b.innerHTML = '<span>' + o.g + '</span><small>g</small>';
       b.addEventListener('click', function () {
-        if (running()) return;
+        if (running() || simB.autoLeft > 0) return;
         selectMass(o.g);
       });
       massGrid.appendChild(b);
@@ -3855,16 +3895,20 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
   function renderButtons() {
     var run = running();
+    /* An auto run is still running between its trials: autoLeft clears only when
+       the last one is recorded, so the 220 ms gap must not unlock the load and tab
+       controls and let a click replace the sequence with a different load. */
+    var locked = run || simB.autoLeft > 0;
     var arr = state.trials[state.massG] || [];
 
-    minusBtn.disabled = run || state.discs <= 0;
-    plusBtn.disabled = run || state.discs >= MAX_DISCS;
-    recordBtn.disabled = run || (state.discs > 0 && !initialRow());
-    fillBtn.disabled = run;
-    $('clearBtnA').disabled = run;
-    $('clearBtnB').disabled = run;
+    minusBtn.disabled = locked || state.discs <= 0;
+    plusBtn.disabled = locked || state.discs >= MAX_DISCS;
+    recordBtn.disabled = locked || (state.discs > 0 && !initialRow());
+    fillBtn.disabled = locked;
+    $('clearBtnA').disabled = locked;
+    $('clearBtnB').disabled = locked;
 
-    massGrid.querySelectorAll('button').forEach(function (b) { b.disabled = run; });
+    massGrid.querySelectorAll('button').forEach(function (b) { b.disabled = locked; });
 
     if (state.discs === 0) {
       recordBtn.textContent = initialRow() ? 'Retake initial reading' : 'Record initial reading';
@@ -3960,7 +4004,10 @@ html[data-theme="dark"] .ico-moon { display: none; }
         tr.innerHTML = cells.join('');
         (function (g) {
           tr.addEventListener('click', function () {
-            if (running()) return;
+            /* A row is not a button, so it cannot be disabled: between two auto
+               trials it has to refuse the tap itself, as the mass chips do, or a
+               click there would replace the load and end the sequence early. */
+            if (running() || simB.autoLeft > 0) return;
             selectMass(g);
           });
         }(o.g));
@@ -4102,7 +4149,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
   /* ---------------- actions ---------------- */
 
   function setLoad(n) {
-    if (running()) return;
+    if (running() || simB.autoLeft > 0) return;
     state.discs = clamp(n, 0, MAX_DISCS);
     simA.target = eqExt(massFor(state.discs));
     simA.anim = true;
@@ -4110,7 +4157,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
   }
 
   function selectMass(g) {
-    if (running()) return;
+    if (running() || simB.autoLeft > 0) return;
     state.massG = g;
     simB.phase = 'idle';
     simB.t = 0;
@@ -4125,7 +4172,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
   }
 
   function recordA() {
-    if (running()) return;
+    if (running() || simB.autoLeft > 0) return;
     if (state.discs > 0 && !initialRow()) {
       toast('Record the initial 50 g reading first');
       return;
@@ -4148,7 +4195,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
   }
 
   function fillA() {
-    if (running()) return;
+    if (running() || simB.autoLeft > 0) return;
     state.rows = [];
     for (var d = 0; d <= MAX_DISCS; d++) {
       state.rows.push({ discs: d, Lcm: springReading(d) });
@@ -4208,10 +4255,13 @@ html[data-theme="dark"] .ico-moon { display: none; }
     if (simB.autoLeft > 0) {
       simB.autoLeft--;
       if (simB.autoLeft > 0) {
+        /* The 220 ms between auto trials is still part of the run. Re-rendering
+           here would re-enable the load and tab buttons while the sequence is
+           unfinished, so a click could start a second auto on another mass and
+           leave this one short of its five trials. The next startOsc renders. */
         setTimeout(function () {
           if (simB.autoLeft > 0 && state.part === 'B') startOsc();
         }, 220);
-        renderAll();
         return;
       }
       simB.autoLeft = 0;
@@ -4246,7 +4296,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
   }
 
   function clearAll() {
-    if (running()) return;
+    if (running() || simB.autoLeft > 0) return;
     var any = state.rows.length || oscGroups().length;
     state.rows = [];
     state.trials = { 100: [], 150: [], 200: [] };
@@ -4279,7 +4329,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
       exploreHint.textContent = 'Enter a number in every field.';
       return;
     }
-    if (running()) stopRun();
+    if (running() || simB.autoLeft > 0) stopRun();
     K = clamp(k, 45, 60);
     SPRING_MASS = clamp(massG, 0, 40) / 1000;
     M_EFF = SPRING_MASS / 3;
@@ -4468,16 +4518,18 @@ html[data-theme="dark"] .ico-moon { display: none; }
   fillBtn.addEventListener('click', fillA);
 
   oscBtn.addEventListener('click', function () {
-    if (running()) {
+    /* Between auto trials running() is false for 220 ms, so starting a single run
+       here would clear autoLeft and leave the load short of its five trials. The
+       button reads Stop for the whole sequence, so keep it stopping. */
+    if (running() || simB.autoLeft > 0) {
       stopRun();
       return;
     }
-    simB.autoLeft = 0;
     startOsc();
   });
 
   oscAuto.addEventListener('click', function () {
-    if (running()) {
+    if (running() || simB.autoLeft > 0) {
       if (simB.autoLeft > 0) stopRun();
       return;
     }
@@ -4489,7 +4541,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
   document.querySelectorAll('.part-tab').forEach(function (b) {
     b.addEventListener('click', function () {
-      if (running()) return;
+      if (running() || simB.autoLeft > 0) return;
       state.part = b.dataset.part;
       if (state.part === 'B') {
         simB.phase = 'idle';

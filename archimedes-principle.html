@@ -2743,6 +2743,13 @@ html[data-theme="dark"] .ico-moon { display: none; }
     return out;
   }
 
+  /* One station's table is finished when it holds every trial it is owed: Table
+     1 needs two named metals at three each, the other stations three apiece. */
+  function stationDone(key) {
+    if (key === 'sink') return sinkMetalsDone().length >= 2;
+    return (state.rows[key] || []).length >= SINK_PER_METAL;
+  }
+
   /* The sample Table 1 should move to next: a partly finished metal first, so a
      deleted middle trial is redone before a new sample is started. */
   function nextSinkMetal(except) {
@@ -3597,7 +3604,28 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
   var chart = null;
 
+  /* A plot is the summary of a finished data set, not a progress bar: the manual
+     asks for Table 1's two metals, so the chart waits for that table - and then
+     plots each station only once that station's own trials are in. */
+  function waitingChart(xLabel, yLabel, text) {
+    return {
+      colors: palette(),
+      xMin: 0,
+      xMax: 3,
+      yMin: 0,
+      yMax: 3,
+      xLabel: xLabel,
+      yLabel: yLabel,
+      series: [],
+      emptyText: text
+    };
+  }
+
   function cfgSG() {
+    if (!stationDone('sink')) {
+      return waitingChart('Accepted SG (g/cm³)', 'Measured SG (g/cm³)',
+        'The plot appears once Table 1 holds both metals, three trials each.');
+    }
     var P = palette();
     var groups = {
       sink: { label: 'Metals', color: P.accent },
@@ -3607,6 +3635,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
     var pts = [];
     STATION_KEYS.forEach(function (k) {
+      if (!stationDone(k)) return;
       state.rows[k].forEach(function (row) {
         pts.push({ x: row.known, y: STATIONS[k].compute(row), k: k });
       });

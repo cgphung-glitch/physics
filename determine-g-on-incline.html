@@ -3388,16 +3388,44 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
   /* ---------------- chart configs ---------------- */
 
+  /* A plot is the summary of a finished data set, not a progress bar. */
+  function waitingChart(xLabel, yLabel, text) {
+    return {
+      colors: palette(),
+      xMin: 0,
+      xMax: 1,
+      yMin: 0,
+      yMax: 1,
+      xLabel: xLabel,
+      yLabel: yLabel,
+      series: [],
+      emptyText: text
+    };
+  }
+
+  function everyTrialTaken() {
+    return presetHeights().every(function (h) {
+      return trialsFor(h).length >= MAX_TRIALS;
+    });
+  }
+
   function cfgVT() {
+    if (!everyTrialTaken()) {
+      return waitingChart('Time (s)', 'Velocity (m/s)',
+        'The plot appears once every height has its three trials.');
+    }
     var P = palette();
     var st = sim.setup || setupFor(state.height);
     var run = state.lastRun;
-    var pts = sim.running ? sim.samples : (run ? run.samples : []);
+    /* The v(t) plot summarises one completed run, but only inside a lab whose
+       whole data set is in: while the cart is moving there is no finished run to
+       draw, so the plot stays empty. */
+    var pts = (!sim.running && run) ? run.samples : [];
     var base = {
       colors: P,
       xLabel: 'Time (s)',
       yLabel: 'Velocity (m/s)',
-      emptyText: sim.running ? 'Waiting for the first detector samples…' : 'Release the cart to record v(t).'
+      emptyText: sim.running ? 'The plot appears when the run is recorded.' : 'Release the cart to record v(t).'
     };
 
     if (!pts.length) {
@@ -3455,14 +3483,18 @@ html[data-theme="dark"] .ico-moon { display: none; }
   }
 
   function cfgXT() {
+    if (!everyTrialTaken()) {
+      return waitingChart('Time (s)', 'Distance from detector (m)',
+        'The plot appears once every height has its three trials.');
+    }
     var P = palette();
     var run = state.lastRun;
-    var pts = sim.running ? sim.samples : (run ? run.samples : []);
+    var pts = (!sim.running && run) ? run.samples : [];
     var base = {
       colors: P,
       xLabel: 'Time (s)',
       yLabel: 'Distance from detector (m)',
-      emptyText: 'Position data appears here during a run.'
+      emptyText: 'The plot appears when the run is recorded.'
     };
     if (!pts.length) {
       base.xMin = 0;
@@ -3498,6 +3530,10 @@ html[data-theme="dark"] .ico-moon { display: none; }
   }
 
   function cfgACC() {
+    if (!everyTrialTaken()) {
+      return waitingChart('sin θ', 'Acceleration (m/s²)',
+        'The plot appears once every height has its three trials.');
+    }
     var P = palette();
     var res = computeResults();
     var means = res ? res.pts : [];
