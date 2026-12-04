@@ -96,6 +96,7 @@
         .canvas-container {
             position: relative;
             width: 100%;
+            min-width: 0;
             height: 320px;
             background-color: var(--canvas-bg);
             border: 1px solid var(--border-color);
@@ -104,7 +105,11 @@
             box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
         }
 
+        /* The canvas is taken out of normal flow: it fills the container but can never feed back into its size. */
         canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
             width: 100%;
             height: 100%;
             display: block;
@@ -532,13 +537,35 @@
         let theme = 'dark';
         let lastTime = 0;
 
-        // Auto-resize Canvas
+        // Keep the canvas drawing buffer equal to the size it is actually shown at.
+        // (Measured from the container's content box; a scrollbar appearing or the layout changing
+        // does not fire a window 'resize' event, so a ResizeObserver watches the container instead.)
+        let simStarted = false;   // true once Play has been pressed on the current scene
+        let lastCanvasW = 0, lastCanvasH = 0;
         function resizeCanvas() {
-            canvas.width = canvas.parentElement.clientWidth;
-            canvas.height = canvas.parentElement.clientHeight;
+            const box = canvas.parentElement;
+            const w = Math.round(box.clientWidth), h = Math.round(box.clientHeight);
+            if (w < 2 || h < 2) return false;
+            if (w === lastCanvasW && h === lastCanvasH) return false;   // nothing changed
+            lastCanvasW = w; lastCanvasH = h;
+            canvas.width = w;
+            canvas.height = h;
+            return true;
         }
-        window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
+
+        let resizeQueued = false;
+        function onContainerResized() {
+            if (resizeQueued) return;
+            resizeQueued = true;
+            requestAnimationFrame(() => {
+                resizeQueued = false;
+                if (!resizeCanvas()) return;
+                // Before Play the scene is laid out again for the new size; once it has started, keep it going.
+                if (!simStarted) initSimulation(); else draw();
+            });
+        }
+        new ResizeObserver(onContainerResized).observe(canvas.parentElement);
 
         // Theme Toggle
         themeBtn.addEventListener('click', () => {
@@ -850,14 +877,134 @@
             ctx.restore();
         }
 
-        function drawBall(b, color, outline) {
-            ctx.fillStyle = color;
+        // ---------- 3D sphere shading (light from the upper left) ----------
+        function parseColor(c) {
+            c = (c || '').trim();
+            let m;
+            if ((m = /^#([0-9a-f]{3})$/i.exec(c))) {
+                const h = m[1];
+                return [parseInt(h[0] + h[0], 16), parseInt(h[1] + h[1], 16), parseInt(h[2] + h[2], 16)];
+            }
+            if ((m = /^#([0-9a-f]{6})/i.exec(c))) {
+                return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)];
+            }
+            if ((m = /^rgba?\(([^)]+)\)/i.exec(c))) {
+                const p = m[1].split(/[\s,\/]+/).map(parseFloat);
+                return [p[0] || 0, p[1] || 0, p[2] || 0];
+            }
+            return [140, 150, 165];
+        }
+
+        // t > 0 mixes toward white, t < 0 toward black
+        function shadeRGB(rgb, t) {
+            return t >= 0 ? rgb.map(v => v + (255 - v) * t) : rgb.map(v => v * (1 + t));
+        }
+
+        function rgbaStr(rgb, a) {
+            return `rgba(${Math.round(rgb[0])},${Math.round(rgb[1])},${Math.round(rgb[2])},${a === undefined ? 1 : a})`;
+        }
+
+        // Draws a shaded sphere: soft shadow, light-to-dark body gradient, bounce light, specular highlight.
+        // opts.metal  - chrome look (horizon reflection band, sharper highlight)
+        // opts.floorY - y of a floor line to cast a contact shadow on; otherwise a soft drop shadow is used
+        function drawSphere(x, y, r, color, opts) {
+            opts = opts || {};
+            const base = parseColor(color);
+            const TAU = Math.PI * 2;
+            const lx = x - r * 0.38, ly = y - r * 0.42;   // highlight centre
+
+            ctx.save();
+
+            // 1. Shadow
+            if (opts.floorY !== undefined) {
+                const gap = Math.max(0, opts.floorY - (y + r));
+                const k = 1 / (1 + gap / (r * 2.4));         // fainter the higher the ball is above the floor
+                const sw = r * (0.9 + 0.35 * (1 - k));
+                ctx.save();
+                ctx.translate(x, opts.floorY);
+                ctx.scale(1, 0.24);
+                const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, sw);
+                sg.addColorStop(0, `rgba(0,0,0,${(0.6 * k).toFixed(3)})`);
+                sg.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = sg;
+                ctx.beginPath();
+                ctx.arc(0, 0, sw, 0, TAU);
+                ctx.fill();
+                ctx.restore();
+            } else {
+                const sx = x + r * 0.3, sy = y + r * 0.36;
+                const sg = ctx.createRadialGradient(sx, sy, r * 0.25, sx, sy, r * 1.35);
+                sg.addColorStop(0, 'rgba(0,0,0,0.34)');
+                sg.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = sg;
+                ctx.beginPath();
+                ctx.arc(sx, sy, r * 1.35, 0, TAU);
+                ctx.fill();
+            }
+
+            // 2. Body: bright near the light, falling off to a dark limb
+            const body = ctx.createRadialGradient(lx, ly, r * 0.05, x + r * 0.1, y + r * 0.12, r * 1.08);
+            body.addColorStop(0, rgbaStr(shadeRGB(base, 0.78)));
+            body.addColorStop(0.22, rgbaStr(shadeRGB(base, 0.32)));
+            body.addColorStop(0.58, rgbaStr(base));
+            body.addColorStop(0.86, rgbaStr(shadeRGB(base, -0.45)));
+            body.addColorStop(1, rgbaStr(shadeRGB(base, -0.72)));
+            ctx.fillStyle = body;
             ctx.beginPath();
-            ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            ctx.arc(x, y, r, 0, TAU);
             ctx.fill();
-            ctx.strokeStyle = outline;
+
+            // 3. Surface details, clipped to the sphere
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, TAU);
+            ctx.clip();
+
+            //    reflected (bounce) light on the side facing away from the lamp
+            const bx = x + r * 0.46, by = y + r * 0.64;
+            const bounce = ctx.createRadialGradient(bx, by, 0, bx, by, r * 0.8);
+            bounce.addColorStop(0, rgbaStr(shadeRGB(base, 0.4), 0.3));
+            bounce.addColorStop(1, rgbaStr(shadeRGB(base, 0.4), 0));
+            ctx.fillStyle = bounce;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
+            if (opts.metal) {
+                // chrome: sky above the horizon, dark ground reflection below it, light rim at the bottom
+                const band = ctx.createLinearGradient(x, y - r, x, y + r);
+                band.addColorStop(0, 'rgba(255,255,255,0.22)');
+                band.addColorStop(0.36, 'rgba(255,255,255,0.03)');
+                band.addColorStop(0.52, 'rgba(0,0,0,0.13)');
+                band.addColorStop(0.66, 'rgba(0,0,0,0.11)');
+                band.addColorStop(0.86, 'rgba(255,255,255,0.05)');
+                band.addColorStop(1, 'rgba(255,255,255,0.15)');
+                ctx.fillStyle = band;
+                ctx.fillRect(x - r, y - r, r * 2, r * 2);
+            }
+
+            //    specular highlight
+            const hr = r * (opts.metal ? 0.3 : 0.36);
+            const spec = ctx.createRadialGradient(lx, ly, 0, lx, ly, hr);
+            spec.addColorStop(0, 'rgba(255,255,255,0.95)');
+            spec.addColorStop(0.4, 'rgba(255,255,255,0.42)');
+            spec.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = spec;
+            ctx.beginPath();
+            ctx.arc(lx, ly, hr, 0, TAU);
+            ctx.fill();
+
+            ctx.restore();
+
+            // 4. Thin dark edge keeps the silhouette crisp on light and dark backgrounds
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, Math.max(r - 0.5, 0.5), 0, TAU);
+            ctx.strokeStyle = rgbaStr(shadeRGB(base, -0.8), 0.5);
             ctx.lineWidth = 1;
             ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawBall(b, color, outline, opts) {
+            drawSphere(b.x, b.y, b.r, color, opts);
         }
 
         // Canvas text with subscripts: write v_{1i}, m_{2}, θ_{1}. Uses the current fillStyle / textBaseline.
@@ -1001,6 +1148,7 @@
 
         // Initialize State Logic
         function initSimulation() {
+            simStarted = false;
             const mode = simMode.value;
             const w = canvas.width;
             const h = canvas.height;
@@ -1483,16 +1631,8 @@
                     ctx.lineTo(bx, by);
                     ctx.stroke();
 
-                    // Metal ball rendering
-                    let grad = ctx.createRadialGradient(bx - b.radius*0.3, by - b.radius*0.3, b.radius*0.1, bx, by, b.radius);
-                    grad.addColorStop(0, '#ffffff');
-                    grad.addColorStop(0.2, accentColor);
-                    grad.addColorStop(1, '#111111');
-
-                    ctx.fillStyle = grad;
-                    ctx.beginPath();
-                    ctx.arc(bx, by, b.radius, 0, Math.PI * 2);
-                    ctx.fill();
+                    // Polished metal sphere
+                    drawSphere(bx, by, b.radius, accentColor, { metal: true });
                 });
 
                 // Energy readout
@@ -1551,8 +1691,9 @@
                 ctx.lineTo(canvas.width, canvas.height / 2 + 30);
                 ctx.stroke();
 
-                drawBall(b1, c1, textColor);
-                drawBall(b2, c2, textColor);
+                const floorOpts = { floorY: canvas.height / 2 + 30 };
+                drawBall(b1, c1, textColor, floorOpts);
+                drawBall(b2, c2, textColor, floorOpts);
 
                 ctx.fillStyle = textColor;
                 ctx.font = '12px sans-serif';
@@ -1901,6 +2042,7 @@
         function startRun() {
             if (state.finished) initSimulation(); // replay from the start
             if (gameState.on && state.mode === 'space' && !state.ignited) igniteNow(); // game: engine fires at start
+            simStarted = true;
             isRunning = true;
             playBtn.textContent = 'Pause';
             lastTime = performance.now();
