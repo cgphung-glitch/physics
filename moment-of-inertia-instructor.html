@@ -1,0 +1,4462 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Physics Experiment Simulation: Moment of Inertia on an Incline</title>
+<meta name="description" content="Interactive simulation: roll a variable-inertia disk down an incline, time each ball arrangement with a stopwatch, and work out the moment of inertia from the travel time." />
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('moi-theme');
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  })();
+</script>
+<style>
+/* ============================================================
+   Determining g on an Incline — theme + layout
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  --bg: #eef2f9;
+  --bg-glow: #dfe9fb;
+  --panel: #ffffff;
+  --panel-2: #f6f9fe;
+  --panel-3: #eef3fb;
+  --border: #dde5f1;
+  --border-strong: #c7d4e6;
+  --text: #0e1a2c;
+  --muted: #5a6b83;
+  --faint: #8795a9;
+  --accent: #2563eb;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(37, 99, 235, 0.09);
+  --accent-2: #c2570b;
+  --accent-2-soft: rgba(194, 87, 11, 0.10);
+  --good: #0f8f6d;
+  --good-soft: rgba(15, 143, 109, 0.10);
+  --grid: #e4ebf6;
+  --axis: #b3c2d6;
+  --glass: rgba(255, 255, 255, 0.78);
+  --shadow: 0 1px 2px rgba(16, 30, 54, 0.05), 0 18px 36px -26px rgba(16, 30, 54, 0.38);
+  --shadow-sm: 0 1px 2px rgba(16, 30, 54, 0.06);
+
+  --scene-top: #f8fbff;
+  --scene-bottom: #e7eefa;
+  --scene-floor: #c3d2e6;
+  --viz-track: #c8d4e4;
+  --viz-track-edge: #94a7bf;
+  --viz-track-hi: #f2f7ff;
+  --viz-cart: #ef9140;
+  --viz-cart-dark: #bd6619;
+  --viz-cart-light: #ffc684;
+  --viz-block: #dcb887;
+  --viz-block-edge: #b5895396;
+  --viz-block-line: #eed9b8;
+  --viz-detector: #485a74;
+  --viz-detector-face: #22324a;
+  --viz-wheel: #38455a;
+
+  --radius: 16px;
+  --radius-sm: 11px;
+  --topbar-h: 62px;
+  --page-pad: clamp(12px, 1.5vw, 22px);
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #070c15;
+  --bg-glow: #0d1728;
+  --panel: #0e1727;
+  --panel-2: #111d30;
+  --panel-3: #142238;
+  --border: #1d2c44;
+  --border-strong: #2a3d59;
+  --text: #e8f0fc;
+  --muted: #93a5bf;
+  --faint: #6c7f99;
+  --accent: #67a4ff;
+  --accent-ink: #061020;
+  --accent-soft: rgba(103, 164, 255, 0.13);
+  --accent-2: #ffb066;
+  --accent-2-soft: rgba(255, 176, 102, 0.12);
+  --good: #34d399;
+  --good-soft: rgba(52, 211, 153, 0.12);
+  --grid: #16243a;
+  --axis: #2b3e5b;
+  --glass: rgba(12, 21, 36, 0.72);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.025) inset, 0 24px 44px -30px rgba(0, 0, 0, 0.85);
+  --shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+
+  --scene-top: #0c1626;
+  --scene-bottom: #091120;
+  --scene-floor: #24354f;
+  --viz-track: #2f4260;
+  --viz-track-edge: #476083;
+  --viz-track-hi: #647fa3;
+  --viz-cart: #f2a45e;
+  --viz-cart-dark: #b86827;
+  --viz-cart-light: #ffd3a6;
+  --viz-block: #7d5d3b;
+  --viz-block-edge: #a98051;
+  --viz-block-line: #9a7449;
+  --viz-detector: #a2b5cd;
+  --viz-detector-face: #2b3b52;
+  --viz-wheel: #0d1623;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  background:
+    radial-gradient(1200px 620px at 8% -12%, var(--bg-glow), transparent 62%),
+    radial-gradient(900px 500px at 100% 0%, var(--accent-soft), transparent 60%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3 { margin: 0; letter-spacing: -0.015em; }
+p { margin: 0; }
+button { font: inherit; color: inherit; }
+em { font-style: italic; }
+strong { font-weight: 650; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------------- top bar ---------------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: var(--topbar-h);
+  /* Vertical padding only shows once a wrapped title or kicker outgrows the bar. */
+  padding: 6px var(--page-pad);
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  position: relative;
+  z-index: 20;
+}
+
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.brand-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px; height: 38px;
+  border-radius: 12px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent-ink);
+  background: linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 58%, var(--accent-2)));
+  box-shadow: 0 6px 16px -8px var(--accent);
+}
+
+.brand-text { min-width: 0; }
+.brand h1 {
+  font-size: clamp(15px, 1.5vw, 19px);
+  font-weight: 680;
+  white-space: normal;
+}
+.brand h1 em { font-family: Georgia, "Times New Roman", serif; }
+.brand p {
+  font-size: 11.5px;
+  color: var(--muted);
+  letter-spacing: 0.015em;
+  white-space: normal;
+}
+
+.topbar-right { display: flex; align-items: center; gap: 10px; flex: none; }
+
+.eq-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13.5px;
+  letter-spacing: 0.01em;
+}
+
+.theme-btn {
+  display: grid;
+  place-items: center;
+  width: 38px; height: 38px;
+  padding: 0;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+.theme-btn:hover { background: var(--panel-2); border-color: var(--border-strong); }
+.theme-btn:active { transform: scale(0.96); }
+.theme-btn .ico { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+html[data-theme="light"] .ico-sun { display: none; }
+html[data-theme="dark"] .ico-moon { display: none; }
+
+/* ---------------- layout ---------------- */
+
+.layout {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  padding: 14px var(--page-pad) 44px;
+}
+
+/* Purpose and concept, above the apparatus; spans both columns when wide. */
+.intro { grid-column: 1 / -1; }
+.intro p { max-width: 78ch; }
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.sidebar { display: grid; gap: 12px; align-content: start; min-width: 0; }
+
+/* stage */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  overflow: hidden;
+}
+
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.panel-head h2 { font-size: 14px; font-weight: 650; letter-spacing: 0.01em; }
+.panel-head .sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+.badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+.badge::before {
+  content: "";
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}
+.badge[data-state="running"] { color: var(--accent-2); background: var(--accent-2-soft); border-color: transparent; }
+.badge[data-state="running"]::before { opacity: 1; animation: pulse 1s ease-in-out infinite; }
+.badge[data-state="done"] { color: var(--good); background: var(--good-soft); border-color: transparent; }
+.badge[data-state="auto"] { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.75); } }
+
+.canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 288px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background: var(--panel-2);
+  isolation: isolate;
+}
+#scene { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+
+.hud {
+  position: absolute;
+  top: 10px;
+  display: flex;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.hud-left { left: 10px; flex-direction: column; gap: 2px; }
+.hud-right { right: 10px; flex-direction: column; align-items: flex-end; gap: 1px; }
+
+.hud-metric { display: flex; align-items: baseline; gap: 5px; font-size: 11px; color: var(--muted); }
+.hud-metric span {
+  width: 10px;
+  font-style: italic;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 12px;
+  color: var(--faint);
+}
+.hud-metric strong { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: 0.01em; }
+.hud-metric small { font-size: 9.5px; color: var(--faint); }
+
+.hud-angle { font-size: 14px; font-weight: 650; letter-spacing: 0.01em; }
+.hud-sub { font-size: 10px; color: var(--muted); }
+.hud-sub span { font-variant-numeric: tabular-nums; }
+
+/* stage controls */
+
+.stage-controls { display: grid; gap: 11px; }
+.field { display: grid; gap: 6px; }
+.field-label {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.field-label em {
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.block-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.mode-options { grid-template-columns: repeat(2, 1fr); }
+
+.block-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+.block-btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text); }
+.block-btn:active:not(:disabled) { transform: scale(0.975); }
+.block-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.block-btn.is-active {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.pips { display: flex; flex-direction: column-reverse; gap: 2px; }
+.pips i {
+  display: block;
+  width: 15px;
+  height: 3px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+.block-btn.is-active .pips i { opacity: 0.95; }
+
+.action-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 15px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 620;
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
+}
+.btn:active:not(:disabled) { transform: translateY(1px) scale(0.995); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn .ico-sm { width: 15px; height: 15px; fill: currentColor; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 18px -12px var(--accent); }
+.btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+.btn-outline { background: var(--panel); border-color: var(--border-strong); color: var(--text); }
+.btn-outline:hover:not(:disabled) { background: var(--panel-2); }
+.btn-ghost { background: transparent; color: var(--muted); border-color: transparent; padding: 0 10px; }
+.btn-ghost:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
+.btn-quiet {
+  background: var(--panel-2);
+  border-color: var(--border);
+  color: var(--muted);
+}
+.btn-quiet:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text); }
+.btn-sm { height: 32px; padding: 0 11px; font-size: 11.5px; border-radius: 9px; }
+
+.stage-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+.status {
+  flex: 1 1 200px;
+  min-height: 18px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.status strong { color: var(--text); }
+
+.speed { display: flex; align-items: center; gap: 3px; flex: none; }
+.speed-label { font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--faint); margin-right: 5px; }
+.speed button {
+  height: 26px;
+  min-width: 32px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.speed button:hover { background: var(--panel-2); color: var(--text); }
+.speed button.is-active { background: var(--panel-3); color: var(--text); border-color: var(--border); }
+
+/* ---------------- sidebar cards ---------------- */
+
+.card { padding: 15px 16px 16px; min-width: 0; }
+.card h2 { font-size: 13.5px; font-weight: 660; letter-spacing: 0.005em; }
+
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.pill[data-tone="good"] { color: var(--good); background: var(--good-soft); border-color: transparent; }
+.pill[data-tone="accent"] { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+
+.card-text { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.card-text strong { color: var(--text); }
+
+.formula {
+  margin: 11px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+.formula em, .formula i { font-style: italic; }
+
+.objectives { margin: 11px 0 0; padding-left: 16px; font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+.objectives li::marker { color: var(--accent); }
+.objectives em { font-family: Georgia, "Times New Roman", serif; }
+
+.procedure { margin-top: 11px; border-top: 1px solid var(--border); padding-top: 10px; }
+.procedure summary {
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  user-select: none;
+}
+.procedure summary::-webkit-details-marker { display: none; }
+.procedure summary::after {
+  content: "+";
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--faint);
+  transition: transform 0.2s ease;
+}
+.procedure[open] summary::after { content: "−"; }
+.procedure summary:hover { color: var(--text); }
+.procedure ol { margin: 9px 0 0; padding-left: 17px; font-size: 11.5px; color: var(--muted); display: grid; gap: 5px; }
+.procedure li::marker { color: var(--faint); }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--panel-2);
+  border: 1px solid transparent;
+  min-width: 0;
+}
+.stat span {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+}
+.stat-wide { grid-column: 1 / -1; }
+.stat-accent { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 18%, transparent); }
+.stat-accent strong { font-size: 19px; color: var(--accent); }
+
+.card-foot { margin-top: 11px; }
+.card-foot .btn { width: 100%; }
+
+.result-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: linear-gradient(120deg, var(--accent-2-soft), transparent 78%);
+  border: 1px solid var(--border);
+}
+.result-value span { display: block; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.result-value strong {
+  display: block;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  color: var(--accent-2);
+}
+.result-value strong small { font-size: 12px; font-weight: 550; letter-spacing: 0; color: var(--muted); margin-left: 3px; }
+
+.delta {
+  flex: none;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--good);
+  background: var(--good-soft);
+}
+.delta[data-tone="warn"] { color: var(--accent-2); background: var(--accent-2-soft); }
+
+.result-list { margin: 11px 0 0; display: grid; gap: 6px; }
+.result-list > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 11.5px; }
+.result-list dt { color: var(--muted); }
+.result-list dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.note {
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.table-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.data-table th {
+  padding: 0 5px 5px;
+  text-align: right;
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.data-table th:first-child { text-align: left; padding-left: 7px; }
+.data-table td {
+  padding: 6px 5px;
+  text-align: right;
+  border-top: 1px solid var(--border);
+  white-space: nowrap;
+  color: var(--text);
+}
+.data-table td:first-child {
+  text-align: left;
+  padding-left: 7px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.data-table tr.is-current td { background: var(--accent-soft); }
+.data-table tr.is-current td:first-child { border-radius: 7px 0 0 7px; color: var(--accent); }
+.data-table tr.is-current td:last-child { border-radius: 0 7px 7px 0; }
+.data-table td.empty { color: var(--faint); }
+.data-table td.avg { font-weight: 650; }
+.data-table tbody tr { cursor: pointer; }
+.data-table tbody tr:hover td { background: var(--panel-2); }
+.data-table tbody tr.is-current:hover td { background: var(--accent-soft); }
+
+.table-note { margin-top: 9px; font-size: 10.5px; line-height: 1.45; color: var(--faint); }
+
+/* ---------------- plots ---------------- */
+
+.plots { min-width: 0; }
+.plots-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 10px 2px 10px;
+}
+.plots-head h2 { font-size: 16px; font-weight: 660; }
+.plots-head p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.plots-hint { font-size: 10.5px; color: var(--faint); }
+
+.plot-grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+
+.chart-card { display: flex; flex-direction: column; padding: 13px 14px 11px; }
+.chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.chart-head h3 { font-size: 12.5px; font-weight: 650; }
+.chart-head p { font-size: 10.5px; color: var(--muted); margin-top: 1px; font-variant-numeric: tabular-nums; }
+
+.export-group { display: flex; gap: 4px; flex: none; }
+.export-btn {
+  height: 25px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+.export-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.export-btn:active { transform: translateY(1px); }
+
+.chart-frame { position: relative; height: 244px; margin-top: 6px; }
+.chart-frame-tall { height: 320px; }
+.chart-frame canvas { display: block; width: 100%; height: 100%; }
+
+.chart-note { margin-top: 4px; font-size: 10.5px; color: var(--faint); }
+
+/* ---------------- toast ---------------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 16px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 550;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+.toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------------- focus ---------------- */
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ============================================================
+   Moment of Inertia — scene palette + arrangement picker
+   ============================================================ */
+
+:root {
+  --viz-disk: #cfe0f4;
+  --viz-disk-hi: #f6fbff;
+  --viz-disk-edge: #8fa8c4;
+  --viz-disk-hub: #7c93ae;
+  --viz-ball: #62788f;
+  --viz-ball-hi: #e6eefb;
+  --viz-mark: #c2570b;
+}
+
+html[data-theme="dark"] {
+  --viz-disk: #2b3f59;
+  --viz-disk-hi: #46617f;
+  --viz-disk-edge: #4d6685;
+  --viz-disk-hub: #16233a;
+  --viz-ball: #9fb4cf;
+  --viz-ball-hi: #f0f7ff;
+  --viz-mark: #ffb066;
+}
+
+.case-options { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); }
+
+.case-list { margin-top: 9px; display: grid; gap: 5px; border-top: 1px solid var(--border); padding-top: 9px; }
+.case-list > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 11px; }
+.case-list dt { color: var(--muted); }
+.case-list dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.case-list .case-head { font-size: 10px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+
+.data-table td.case-name { text-align: left; }
+
+/* ---------------- pre-lab / post-lab ---------------- */
+
+.assignment { display: grid; gap: 11px; }
+
+.assign-card { padding: 15px 16px 16px; }
+
+.qlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 13px; counter-reset: q; }
+
+.q { position: relative; padding-left: 30px; counter-increment: q; }
+
+.q::before {
+  content: counter(q);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.q-text { font-size: 12.5px; line-height: 1.55; color: var(--text); }
+
+.q-field { margin-top: 7px; }
+
+.answer-field {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 12.5px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.answer-field::placeholder { color: var(--faint); }
+.answer-field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.q-answer { margin-top: 7px; }
+.q-answer summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--accent);
+  cursor: pointer;
+  list-style: none;
+}
+.q-answer summary::-webkit-details-marker { display: none; }
+.q-answer summary::before { content: '+'; font-weight: 700; }
+.q-answer[open] summary::before { content: '−'; }
+
+.q-body { margin-top: 6px; font-size: 12px; line-height: 1.55; color: var(--muted); }
+.q-body + .q-body { margin-top: 4px; }
+.q-body strong { color: var(--text); font-weight: 680; }
+
+.q-formula {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13.5px;
+  text-align: center;
+}
+
+.q-live { margin-top: 8px; display: grid; gap: 3px; }
+
+.work-line {
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.work-line strong { color: var(--text); font-weight: 650; }
+
+.q-note { margin-top: 7px; font-size: 11px; line-height: 1.5; color: var(--faint); }
+
+/* ---------------- responsive ---------------- */
+
+@media (max-width: 719px) {
+  .eq-chip { display: none; }
+  .brand-badge { width: 34px; height: 34px; font-size: 20px; border-radius: 10px; }
+  .brand p { font-size: 10.5px; }
+  .stage { padding: 12px; }
+  .canvas-wrap { min-height: 268px; }
+  .chart-frame { height: 224px; }
+  .chart-frame-tall { height: 290px; }
+  .plots-hint { display: none; }
+  .stat strong { font-size: 13px; }
+  .stat-accent strong { font-size: 17px; }
+}
+
+@media (max-width: 400px) {
+  .action-row .btn { flex: 1 1 auto; }
+  .action-row #runBtn { flex-basis: 100%; }
+  .stage-foot { flex-direction: column; align-items: stretch; }
+  .status { flex: none; }
+  .speed { justify-content: flex-end; }
+}
+
+@media (min-width: 720px) {
+  .plot-grid { grid-template-columns: 1fr 1fr; }
+  .plot-grid .span-2 { grid-column: 1 / -1; }
+}
+
+@media (min-width: 1024px) {
+  :root { --topbar-h: 66px; }
+
+  .layout {
+    grid-template-columns: minmax(0, 1.42fr) minmax(360px, 1fr);
+    align-items: start;
+  }
+
+  /* The working area is sized to the viewport, so the intro above it is a band at
+     least 84px tall and the stage and sidebar heights below subtract that plus the
+     gap. The text fits in 84px at 1024px wide; min-height lets a longer paragraph
+     push the stage down instead of clipping. */
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+    align-items: center;
+    gap: 0 22px;
+    min-height: 84px;
+    padding: 0 16px;
+  }
+  .intro h2 { margin: 0; }
+  .intro p { margin: 0; max-width: none; }
+
+  /* The panel starts viewport-tall but may grow: on a short screen the controls
+     under the apparatus need more room than the viewport leaves, and a fixed
+     height with overflow:hidden cut their bottoms off. */
+  .stage {
+    grid-column: 1;
+    min-height: min(calc(100dvh - var(--topbar-h) - 126px), 920px);
+  }
+
+  /* With no definite column height to flex against, the apparatus sets its own.
+     The base min-height is its floor; the cap stops it soaking up every spare
+     pixel, so a tall screen keeps a sensibly sized scene. */
+  .canvas-wrap {
+    flex: 1 1 auto;
+    height: min(40vh, 520px);
+    max-height: clamp(340px, 44vh, 560px);
+  }
+
+  .sidebar {
+    grid-column: 2;
+    height: clamp(596px, calc(100dvh - var(--topbar-h) - 126px), 920px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 3px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  .sidebar::-webkit-scrollbar { width: 7px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+
+  .plots { grid-column: 1 / -1; }
+}
+
+@media (min-width: 1500px) {
+  .layout { grid-template-columns: minmax(0, 1.35fr) minmax(400px, 0.95fr); }
+  .chart-frame { height: 264px; }
+  .chart-frame-tall { height: 356px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------------- the sheet that gets handed in ---------------- */
+
+.sheet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+
+.name-field { display: grid; gap: 5px; flex: 1 1 240px; min-width: 0; }
+
+.name-label {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.name-label em { font-style: normal; letter-spacing: 0.04em; color: var(--accent); }
+
+.name-field input {
+  width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 12.5px;
+}
+.name-field input::placeholder { color: var(--faint); }
+.name-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.sheet-actions { display: grid; gap: 6px; justify-items: start; flex: 0 1 300px; }
+
+.sheet-note { font-size: 11px; line-height: 1.5; color: var(--faint); }
+
+.name-error {
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent-2);
+}
+
+.name-field input.is-missing {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 3px var(--accent-2-soft);
+}
+
+/* Explore mode: the apparatus values as typed numbers. */
+.explore {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.explore-panel { margin-top: 10px; }
+
+.explore-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 10px;
+  margin: 8px 0 10px;
+}
+
+.explore-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.explore-field input {
+  width: 100%;
+  padding: 7px 9px;
+  font: inherit;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.explore-field input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.explore-field small { font-size: 10.5px; font-weight: 500; color: var(--faint); }
+
+/* Screen shows the answer fields; paper shows the answers in full. */
+.answer-print,
+.print-head,
+.print-warn { display: none; }
+
+@media print {
+  @page { size: A4; margin: 15mm 14mm; }
+
+  /* Print ink on paper even when the app is in its dark theme. */
+  html[data-theme] {
+    color-scheme: light;
+    --bg: #fff;
+    --panel: #fff;
+    --panel-2: #fff;
+    --panel-3: #fff;
+    --border: #c8c8c8;
+    --border-strong: #9a9a9a;
+    --text: #111;
+    --muted: #333;
+    --faint: #555;
+    --accent: #111;
+    --accent-soft: transparent;
+  }
+
+  body { background: #fff; }
+
+  /* The recorded trials are handed in with the answers: the data-table card
+     prints, while the live readout, result and help cards stay off the paper. */
+  .sidebar { display: block; margin: 0 0 14px; }
+  .sidebar > :not(.data-card) { display: none !important; }
+  .data-card { break-inside: avoid; }
+  .table-wrap { overflow: visible; }
+
+  .topbar,
+  .toast,
+  .intro,
+  .stage,
+  .plots,
+  .theme-btn,
+  .btn,
+  .export-btn,
+  .plots-hint,
+  .sheet-bar,
+  .name-error,
+  .nudge { display: none !important; }
+
+  .layout { display: block; padding: 0; }
+  .assignment { display: block; margin: 0; }
+  .assignment + .assignment { break-before: page; }
+
+  .plots-head h2 { font-size: 13pt; }
+  .plots-head p { font-size: 9.5pt; }
+
+  .panel,
+  .assign-card { border: 0; box-shadow: none; border-radius: 0; padding: 0; background: #fff; }
+
+  .q { break-inside: avoid; page-break-inside: avoid; margin-bottom: 9px; }
+  .q::before { background: #fff; border: 1px solid #999; color: #333; }
+  .q-text { font-size: 10.5pt; }
+  .q-body { font-size: 10pt; }
+  .q-formula { font-size: 10.5pt; border: 1px solid #c8c8c8; background: #fff; }
+
+  .answer-field { display: none !important; }
+
+  .answer-print {
+    display: block;
+    margin-top: 3px;
+    padding: 3px 0 3px 9px;
+    border-left: 2px solid #bbb;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    color: #111;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+  /* An unanswered question still needs room on the printed sheet. */
+  .answer-print.is-empty { min-height: 1.7em; border-left-color: #ddd; }
+
+  /* A worked answer prints only when the student opened it. */
+  .q-answer summary { display: none; }
+  .q-answer:not([open]) { display: none !important; }
+  details.q-answer[open] { break-inside: avoid; }
+
+  .work-line { font-size: 9.5pt; color: #333; }
+
+  .print-head { display: block; margin-bottom: 10px; }
+  .print-title { font-size: 10pt; font-weight: 650; }
+  .print-name { margin-top: 2px; font-size: 10pt; }
+  .print-apparatus { margin-top: 2px; font-size: 9.5pt; white-space: pre-line; }
+
+  /* Ctrl+P cannot be cancelled, so a blank name is flagged on the sheet itself. */
+  body.no-name .print-warn {
+    display: block;
+    margin-top: 4px;
+    font-size: 10pt;
+    font-weight: 650;
+    color: #8a1f11;
+  }
+  .print-name strong:empty::after { content: "________________________"; }
+}
+
+/* On the narrowest phones the title steps down a size so the header stays one
+   compact block; white-space stays normal, so a longer title still wraps rather
+   than being cut. Archimedes' longer title does the same at 13px. */
+@media (max-width: 400px) {
+  .brand h1 { font-size: 13px; line-height: 1.2; }
+}
+
+/* Instructor build: this file carries its own styles and scripts, and the chip
+   in the top bar says which version it is. */
+.instructor-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--accent-2);
+  border-radius: 999px;
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-badge" aria-hidden="true">I</div>
+    <div class="brand-text">
+      <h1>Moment of Inertia on an Incline</h1>
+      <p>Physics Experiment Simulation · Variable inertia disk</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="instructor-chip" title="Instructor version: this file is the whole app">Instructor version</span>
+    <span class="eq-chip" aria-hidden="true">I = m r₀² (g sin θ / a − 1)</span>
+    <button class="theme-btn" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Toggle light / dark theme">
+      <svg class="ico ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M18.7 5.3l-1.9 1.9M7.2 16.8l-1.9 1.9"/></svg>
+      <svg class="ico ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.4A8.4 8.4 0 0 1 9.6 4a8.6 8.6 0 1 0 10.4 10.4z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- The trials print first, in place of the workbench, so the paper starts with
+       the name that identifies it. -->
+  <div class="print-head">
+    <p class="print-title">Physics Experiment Simulation: Moment of Inertia on an Incline</p>
+    <p class="print-name"><span>Name:</span> <strong data-print-name></strong></p>
+    <p class="print-apparatus"></p>
+    <p class="print-warn">Name required — write your name before handing this sheet in.</p>
+  </div>
+
+  <section class="panel card intro" aria-labelledby="introTitle">
+    <h2 id="introTitle">Introduction</h2>
+    <p class="card-text">
+      A rolling disk carries the whole answer in its travel time: gravity has to both speed it along the board and
+      spin it, so its acceleration falls short of g sin θ by exactly the moment of inertia this stopwatch over a
+      fixed distance is measuring.
+    </p>
+  </section>
+
+  <!-- ============ LEFT: animation ============ -->
+  <section class="panel stage" aria-labelledby="stageTitle">
+    <div class="panel-head">
+      <div>
+        <h2 id="stageTitle">Apparatus</h2>
+        <p class="sub">Incline board, variable inertia disk and stopwatch</p>
+      </div>
+      <span class="badge" id="runBadge" data-state="idle">Idle</span>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="scene" role="img" aria-label="Animation of the variable inertia disk rolling down an inclined board, with steel balls at the inner or outer rim"></canvas>
+      <div class="hud hud-left" aria-hidden="true">
+        <div class="hud-metric"><span>t</span><strong id="hudTime">0.00</strong><small>s</small></div>
+        <div class="hud-metric"><span>v</span><strong id="hudVel">0.00</strong><small>m/s</small></div>
+        <div class="hud-metric"><span>ω</span><strong id="hudOmega">0.0</strong><small>rad/s</small></div>
+      </div>
+      <div class="hud hud-right" aria-hidden="true">
+        <div class="hud-angle" id="hudTheta">4.3°</div>
+        <div class="hud-sub">sin θ = <span id="hudSin">0.075</span></div>
+        <div class="hud-sub">I = <span id="hudI">6.30 × 10⁻⁴</span> kg·m²</div>
+      </div>
+    </div>
+
+    <div class="stage-controls">
+      <div class="field">
+        <span class="field-label">Ball arrangement <em id="caseHint">no steel balls</em></span>
+        <div class="block-options case-options" id="caseOptions" role="group" aria-label="Ball arrangement"></div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Run</span>
+        <div class="action-row">
+          <button class="btn btn-primary" id="runBtn" type="button">
+            <svg class="ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor" stroke="none"/></svg>
+            <span id="runBtnLabel">Release disk</span>
+          </button>
+          <button class="btn btn-outline" id="autoBtn" type="button">Run all trials</button>
+          <button class="btn btn-ghost" id="clearBtn" type="button" title="Erase every recorded stopwatch time">Clear data</button>
+        </div>
+      </div>
+
+      <div class="stage-foot">
+        <p class="status" id="statusLine" aria-live="polite">Pick an arrangement, then release the disk.</p>
+        <div class="speed" role="group" aria-label="Animation speed">
+          <span class="speed-label">Speed</span>
+          <button type="button" data-speed="0.5">0.5×</button>
+          <button type="button" data-speed="1" class="is-active">1×</button>
+          <button type="button" data-speed="2">2×</button>
+          <button type="button" data-speed="4">4×</button>
+        </div>
+      </div>
+
+      <div class="explore">
+        <button class="btn btn-ghost btn-sm" id="exploreToggle" type="button"
+                aria-expanded="false" aria-controls="explorePanel">Explore mode</button>
+        <div class="explore-panel" id="explorePanel" hidden>
+          <p class="field-hint">Set the disk and ball yourself. Applying new values clears
+            the stopwatch times recorded with the old apparatus.</p>
+          <div class="explore-grid">
+            <label class="explore-field">Disk mass m₀
+              <input id="exploreDiskMass" type="number" inputmode="decimal" min="0.200" max="0.600" step="0.01" value="0.350">
+              <small>kg</small>
+            </label>
+            <label class="explore-field">Disk radius r₀
+              <input id="exploreDiskRadius" type="number" inputmode="decimal" min="4.0" max="9.0" step="0.1" value="6.0">
+              <small>cm</small>
+            </label>
+            <label class="explore-field">Steel ball mass m_b
+              <input id="exploreBallMass" type="number" inputmode="decimal" min="20" max="100" step="1" value="50">
+              <small>g</small>
+            </label>
+            <label class="explore-field">Outer rim r₁
+              <input id="exploreBallRadius" type="number" inputmode="decimal" min="3.0" max="8.0" step="0.1" value="5.5">
+              <small>cm</small>
+            </label>
+          </div>
+          <div class="action-row">
+            <button class="btn btn-primary" id="exploreApply" type="button">Apply values</button>
+            <button class="btn btn-ghost" id="exploreReset" type="button">Back to the lab apparatus</button>
+          </div>
+          <p class="field-hint" id="exploreHint" role="status"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RIGHT: information panels ============ -->
+  <aside class="sidebar" aria-label="Experiment information">
+
+    <article class="panel card">
+      <div class="card-head">
+        <h2>Current run</h2>
+        <span class="pill" id="trialPill">No run yet</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Arrangement</span><strong id="statCase">Disk alone</strong></div>
+        <div class="stat"><span>Incline angle θ</span><strong id="statTheta">—</strong></div>
+        <div class="stat"><span>sin θ = h / d</span><strong id="statSin">—</strong></div>
+        <div class="stat"><span>Travel distance d</span><strong id="statD">0.600 m</strong></div>
+        <div class="stat stat-wide stat-accent"><span>Acceleration a = 2d / t²</span><strong id="statAccel">—</strong></div>
+        <div class="stat"><span>Stopwatch time t</span><strong id="statTime">—</strong></div>
+        <div class="stat"><span>Average speed v̄ = d / t</span><strong id="statSpeed">—</strong></div>
+        <div class="stat"><span>Average ω̄ = v̄ / r₀</span><strong id="statOmega">—</strong></div>
+        <div class="stat"><span>Total I from this run</span><strong id="statI">—</strong></div>
+      </div>
+      <div class="card-foot">
+        <button class="btn btn-quiet btn-sm" id="exportRunBtn" type="button">Export run samples (CSV)</button>
+      </div>
+    </article>
+
+    <article class="panel card result-card">
+      <div class="card-head">
+        <h2>Result</h2>
+        <span class="pill" id="resultPill">No data</span>
+      </div>
+      <div class="result-hero">
+        <div class="result-value">
+          <span>Disk moment of inertia (kg·m²)</span>
+          <strong id="resultI">—</strong>
+        </div>
+        <div class="delta" id="resultDelta" hidden>—</div>
+      </div>
+      <dl class="result-list">
+        <div><dt>Disk alone · I = ½ m₀ r₀²</dt><dd id="resultTheory">—</dd></div>
+        <div><dt>One ball at r₁ · m_b r₁²</dt><dd id="resultBallTheory">—</dd></div>
+        <div><dt>Arrangements recorded</dt><dd id="resultN">0 / 5</dd></div>
+      </dl>
+      <div class="case-list" id="caseList"></div>
+      <p class="note" id="resultNote">Time the disk alone three times, then repeat each ball arrangement.</p>
+    </article>
+
+    <article class="panel card data-card">
+      <div class="card-head">
+        <h2>Data table</h2>
+        <span class="pill" id="dataCount">0 trials</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">case</th>
+              <th scope="col">t₁ (s)</th>
+              <th scope="col">t₂ (s)</th>
+              <th scope="col">t₃ (s)</th>
+              <th scope="col">avg t</th>
+              <th scope="col">v̄</th>
+              <th scope="col">I</th>
+            </tr>
+          </thead>
+          <tbody id="dataBody"></tbody>
+        </table>
+      </div>
+      <p class="table-note">Stopwatch times in seconds, v̄ in m/s and I in kg·m². Tap a row to select that arrangement.</p>
+      <div class="card-foot">
+        <button class="btn btn-quiet btn-sm" id="exportTableBtn" type="button">Export table (CSV)</button>
+      </div>
+    </article>
+
+    <article class="panel card">
+      <h2>About this experiment</h2>
+      <p class="card-text">
+        A disk rolling down an incline speeds up more slowly when its mass sits farther from the axis. The travel
+        time is the only thing you time with a stopwatch, but it carries the whole answer:
+      </p>
+      <p class="formula" id="modelFormula">I = m r₀² (g sin θ / a − 1)</p>
+      <p class="card-text">
+        For a body rolling without slipping, <strong>a = g sin θ · m r₀² / (m r₀² + I)</strong>. Measuring
+        <strong>a = 2d / t²</strong> over the marked distance d therefore gives the total moment of inertia of
+        whatever is rolling.
+      </p>
+      <dl class="result-list">
+        <div><dt>Disk mass m₀</dt><dd id="constDiskMass">0.350 kg</dd></div>
+        <div><dt>Disk radius r₀</dt><dd id="constDiskRadius">6.00 cm</dd></div>
+        <div><dt>Steel ball mass m_b</dt><dd id="constBallMass">50.0 g</dd></div>
+        <div><dt>Outer rim r₁</dt><dd id="constOuter">5.50 cm</dd></div>
+        <div><dt>Inner rim r₂</dt><dd>2.50 cm</dd></div>
+        <div><dt>Incline height h</dt><dd>4.5 cm</dd></div>
+        <div><dt>Travel distance d</dt><dd>0.600 m</dd></div>
+      </dl>
+      <ul class="objectives">
+        <li>Time the disk down a fixed incline and turn that time into acceleration.</li>
+        <li>Separate the moment of inertia of the disk from that of the steel balls.</li>
+        <li>Compare arrangements with the same balls in different places.</li>
+      </ul>
+      <details class="procedure">
+        <summary>Procedure</summary>
+        <ol>
+          <li>Weigh the disk (m₀) and measure its radius (r₀); record h and the marked distance d.</li>
+          <li>Release the disk from the start mark and stop the watch at the stop mark; repeat three times.</li>
+          <li>Open the disk and put one steel ball in each outer-rim holder (Case 1); time three runs.</li>
+          <li>Move all four balls to the inner rim (Case 2); time three runs.</li>
+          <li>Use two inner and two outer balls in line (Case 3), then alternating (Case 4); time three runs each.</li>
+          <li>Compute a = 2d / t², then I = m r₀² (g sin θ / a − 1) for every arrangement.</li>
+        </ol>
+      </details>
+    </article>
+
+  </aside>
+
+  <!-- ============ BELOW: plots ============ -->
+  <section class="plots" aria-labelledby="plotsTitle">
+    <div class="plots-head">
+      <div>
+        <h2 id="plotsTitle">Plots &amp; graphs</h2>
+        <p>Travel time turns into acceleration; acceleration turns into the moment of inertia of each arrangement.</p>
+      </div>
+      <p class="plots-hint">Every plot exports as PNG or SVG with your name printed on it.</p>
+    </div>
+
+    <div class="plot-grid">
+      <article class="panel chart-card">
+        <div class="chart-head">
+          <div>
+            <h3>Distance vs time</h3>
+            <p id="xtMeta">No run recorded yet</p>
+          </div>
+          <div class="export-group">
+            <button type="button" class="export-btn" data-chart="xt" data-format="png">PNG</button>
+            <button type="button" class="export-btn" data-chart="xt" data-format="svg">SVG</button>
+          </div>
+        </div>
+        <div class="chart-frame"><canvas id="chartXT" role="img" aria-label="Distance along the incline versus time for the current run, with the measured stopping point"></canvas></div>
+        <p class="chart-note">s = ½ a t² from the measured acceleration; the marker is the stopwatch stop.</p>
+      </article>
+
+      <article class="panel chart-card">
+        <div class="chart-head">
+          <div>
+            <h3>Speed vs time</h3>
+            <p id="vtMeta">No run recorded yet</p>
+          </div>
+          <div class="export-group">
+            <button type="button" class="export-btn" data-chart="vt" data-format="png">PNG</button>
+            <button type="button" class="export-btn" data-chart="vt" data-format="svg">SVG</button>
+          </div>
+        </div>
+        <div class="chart-frame"><canvas id="chartVT" role="img" aria-label="Linear speed versus time for the current run, with the average speed shown as a dashed line"></canvas></div>
+        <p class="chart-note">The dashed line is the average speed d / t the stopwatch gives you.</p>
+      </article>
+
+      <article class="panel chart-card span-2">
+        <div class="chart-head">
+          <div>
+            <h3>Moment of inertia vs ball radius</h3>
+            <p id="caseMeta">Record a run to plot moment of inertia</p>
+          </div>
+          <div class="export-group">
+            <button type="button" class="export-btn" data-chart="case" data-format="png">PNG</button>
+            <button type="button" class="export-btn" data-chart="case" data-format="svg">SVG</button>
+          </div>
+        </div>
+        <div class="chart-frame chart-frame-tall"><canvas id="chartCASE" role="img" aria-label="Total moment of inertia versus mean ball radius for each arrangement, with the model curve"></canvas></div>
+        <p class="chart-note">I grows with the square of the ball radius, so the outer rim adds far more inertia than the inner rim. Cases 3 and 4 land on the same point.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ BELOW: pre-lab and post-lab ============ -->
+  <section class="assignment" aria-labelledby="prelabTitle">
+    <div class="sheet-bar">
+      <label class="name-field" for="studentName">
+        <span class="name-label">Name <em>required</em></span>
+        <input id="studentName" name="studentName" type="text" required autocomplete="name" spellcheck="false" placeholder="Your name" aria-describedby="nameError" />
+      </label>
+      <div class="sheet-actions">
+        <button class="btn btn-outline btn-sm" id="printSheetBtn" type="button">Print sheet</button>
+        <p class="sheet-note">Your stopwatch times are saved with your answers, so the sheet prints with your name, answers and post-lab figures.</p>
+      </div>
+    </div>
+    <p class="name-error" id="nameError" role="alert" hidden>Enter your name first — this sheet is handed in.</p>
+
+    <div class="print-head">
+      <p class="print-title">Physics Experiment Simulation: Moment of Inertia on an Incline</p>
+      <p class="print-name"><span>Name:</span> <strong data-print-name></strong></p>
+    <p class="print-apparatus"></p>
+      <p class="print-warn">Name required — write your name before handing this sheet in.</p>
+    </div>
+
+    <div class="plots-head">
+      <div>
+        <h2 id="prelabTitle">Pre-lab assignment</h2>
+        <p>Answer these before you run the experiment. Each worked answer stays closed until you open it.</p>
+      </div>
+    </div>
+
+    <article class="panel assign-card">
+      <ol class="qlist">
+        <li class="q">
+          <p class="q-text">A disk rolls without slipping down an incline. Show where a = g sin θ · m r₀²/(m r₀² + I) comes from, and explain why <em>a</em> is always less than <em>g</em> sin θ.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="pre1" rows="3" aria-label="Your answer to pre-lab question 1" placeholder="Type your answer…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-formula">mg sin θ − f = ma &nbsp;·&nbsp; f r₀ = I α = I a / r₀</p>
+            <p class="q-body">Eliminating the friction force gives <em>a</em>(<em>m</em> + <em>I</em>/<em>r</em>₀²) = <em>mg</em> sin θ, which rearranges to the quoted form. The factor is below 1 because part of the work gravity does goes into spinning the disk rather than into speeding it along the board.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text">The steel balls are clamped into the disk rather than free to spin in their holders. Why does each ball then contribute m<sub>b</sub> r² and not ⅖ m<sub>b</sub> r<sub>b</sub>²?</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="pre2" rows="3" aria-label="Your answer to pre-lab question 2" placeholder="Type your answer…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-body">A clamped ball turns with the disk about the axle, so its moment of inertia about that axle is <em>m</em><sub>b</sub><em>r</em>², where <em>r</em> is its distance from the centre. It does not rotate relative to the disk, so there is no extra spin term — the ⅖ expression would apply to a ball rolling freely on its own.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text">Two arrangements use the same four balls, so the same total mass, but at different radii. Which one reaches the bottom first, and why does the mass not decide it?</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="pre3" rows="3" aria-label="Your answer to pre-lab question 3" placeholder="Type your answer…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-formula">t = √(2d / a) &nbsp;·&nbsp; a = g sin θ · m r₀² / (m r₀² + I)</p>
+            <p class="q-body">The arrangement with the balls nearer the axle has the smaller <em>I</em>, so the fraction is larger, <em>a</em> is larger and <em>t</em> is shorter. Total mass appears in both the numerator and the denominator and cancels — only the distribution of that mass about the axle matters.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text">Why measure a fixed distance d and compute a = 2d/t² rather than timing a speed at the end of the run?</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="pre4" rows="3" aria-label="Your answer to pre-lab question 4" placeholder="Type your answer…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-body">One stopwatch and one marked distance are enough, and the run is deliberately slow — about 1.6 s over 0.600 m — so that the hand-timed interval is long compared with reaction time. That is the same reason Galileo rolled objects down ramps instead of dropping them: stretch the event into the range a person can time.</p>
+          </details>
+        </li>
+      </ol>
+    </article>
+  </section>
+
+  <section class="assignment" aria-labelledby="postlabTitle">
+    <div class="print-head">
+      <p class="print-title">Physics Experiment Simulation: Moment of Inertia on an Incline</p>
+      <p class="print-name"><span>Name:</span> <strong data-print-name></strong></p>
+    <p class="print-apparatus"></p>
+      <p class="print-warn">Name required — write your name before handing this sheet in.</p>
+    </div>
+
+    <div class="plots-head">
+      <div>
+        <h2 id="postlabTitle">Post-lab analysis</h2>
+        <p>The tables fill in from your own recorded data as you take it.</p>
+      </div>
+    </div>
+
+    <article class="panel assign-card">
+      <ol class="qlist">
+        <li class="q">
+          <p class="q-text">Determine the average linear velocity for the rotating disk and for each case of the steel ball arrangements.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post1" rows="3" aria-label="Your answer to post-lab question 1" placeholder="Your answer…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-formula">v̄ = d / t̄ &nbsp;·&nbsp; v<sub>f</sub> = 2d / t̄</p>
+            <p class="q-body">The marked distance is 0.600 m, so each arrangement’s average speed is 0.600 m ÷ its mean stopwatch time: a t̄ of 1.57 s for the disk alone gives v̄ = <strong>0.382 m/s</strong>. Because the disk starts from rest and accelerates uniformly, its speed at the finish is twice the average, 0.764 m/s — the time measures both the average and, through it, the final speed.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text">Moment of inertia. (a) From the rotating disk alone, the moment of inertia of the disk; (b) from case 1, the moment of inertia of each steel ball on the outer rim; (c) from case 2, of each ball on the inner rim; (d) the moment of inertia of each ball in cases 3 and 4; (e) the total moment of inertia of cases 1 to 4.</p>
+          <div class="q-live" id="workDisk"></div>
+          <div class="q-live" id="workBalls"></div>
+          <div class="q-live" id="workCases"></div>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post2" rows="3" aria-label="Your answer to post-lab question 2" placeholder="Your moments of inertia…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-formula">a = 2d / t² &nbsp;·&nbsp; I = m r₀² (g sin θ / a − 1) &nbsp;·&nbsp; sin θ = h / d = 0.045 / 0.600 = 0.075</p>
+            <p class="q-body">(a) The disk alone gives ½ m₀ r₀² = ½ × 0.350 × 0.060² = <strong>6.30 × 10⁻⁴ kg·m²</strong>, which the measured run should match to a few percent. (b) Subtracting the disk and dividing by four gives m<sub>b</sub> r₁² = 0.050 × 0.055² = <strong>1.51 × 10⁻⁴ kg·m²</strong> per ball. (c) The inner rim gives 0.050 × 0.025² = <strong>3.13 × 10⁻⁵ kg·m²</strong>. (d) Cases 3 and 4 hold two balls of each kind, so each ball is still one of those two values. (e) Adding the balls to the disk gives 1.24 × 10⁻³, 7.55 × 10⁻⁴, and 9.95 × 10⁻⁴ kg·m² for case 1, case 2 and both mixed cases.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text">Angular velocity. (a) From the disk-alone data, the angular velocity of the disk; (b) in case 1, the angular velocity of the disk and of each steel ball; (c) to (e) the same for cases 2, 3 and 4.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post3" rows="3" aria-label="Your answer to post-lab question 3" placeholder="Your answer…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-formula">ω̄ = v̄ / r₀ &nbsp;·&nbsp; ω<sub>f</sub> = 2ω̄</p>
+            <p class="q-body">Dividing the average linear speed by the 0.060 m rolling radius gives the average angular velocity: 0.382 ÷ 0.060 = <strong>6.37 rad/s</strong> for the disk alone, and 12.7 rad/s at the finish. A clamped ball has no rotation of its own, so it turns about the axle at the disk’s ω; its centre, at radius <em>r</em>, travels at <em>ω r</em> — the outer balls move about twice as fast as the inner ones while sharing the disk’s angular velocity.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text">Angular momentum. (a) The angular momentum of the rotating disk alone; (b) for cases 1 to 4, the angular momentum of the disk and of each steel ball; (c) the total angular momentum of each case.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post4" rows="3" aria-label="Your answer to post-lab question 4" placeholder="Your answer…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-formula">L = I ω<sub>f</sub> &nbsp;·&nbsp; L<sub>ball</sub> = m<sub>b</sub> r² ω<sub>f</sub></p>
+            <p class="q-body">Every part turns at the same ω<sub>f</sub>, so the disk alone carries 6.30 × 10⁻⁴ × 12.7 = <strong>8.0 × 10⁻³ kg·m²/s</strong>, and each ball adds m<sub>b</sub> r² ω<sub>f</sub> — 1.9 × 10⁻³ for an outer ball, 4.0 × 10⁻⁴ for an inner one. The total for a case is simply its total <em>I</em> times ω<sub>f</sub>, and the totals rank in the same order as the moments of inertia.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text">Determine the potential energies of the rotating disk alone, and of each case from 1 to 4, at the starting point.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post5" rows="3" aria-label="Your answer to question 5" placeholder="Your answer…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-formula">U = m<sub>total</sub> g h &nbsp;·&nbsp; h = 0.045 m</p>
+            <p class="q-body">The start is 4.5 cm above the finish, so the disk alone stores 0.350 × 9.80 × 0.045 = <strong>0.154 J</strong>. Each case carries the same four 50 g balls, 0.200 kg more, which raises the stored energy to 0.550 × 9.80 × 0.045 = <strong>0.243 J</strong> — the same height, more mass.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text">Determine the final linear kinetic energies of the rotating disk alone, and of each case from 1 to 4.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post6" rows="3" aria-label="Your answer to question 6" placeholder="Your answer…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-formula">K<sub>lin</sub> = ½ m<sub>total</sub> v<sub>f</sub>²</p>
+            <p class="q-body">Using v<sub>f</sub> = 2d/t̄, the disk alone finishes with ½ × 0.350 × 0.764² = <strong>0.102 J</strong>, and case 1 with ½ × 0.550 × 0.737² = <strong>0.149 J</strong>. Only about two thirds of the stored energy appears here; the rest is in the rotation.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text">Determine the final rotational kinetic energies of the rotating disk alone, and of each case from 1 to 4.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post7" rows="3" aria-label="Your answer to question 7" placeholder="Your answer…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-formula">K<sub>rot</sub> = ½ I ω<sub>f</sub>²</p>
+            <p class="q-body">The disk alone has ½ × 6.30 × 10⁻⁴ × 12.7² = <strong>0.051 J</strong>. A case adds its balls’ moment of inertia at the same ω<sub>f</sub>, so case 1 stores about 0.093 J of rotation — more inertia spinning at the same rate is more rotational energy.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text">Does the sum of the linear and rotational kinetic energies equal the potential energy for the rotating disk alone and for each case from 1 to 4?</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post8" rows="3" aria-label="Your answer to question 8" placeholder="Your answer…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-body">Yes, to within about a percent: 0.102 J + 0.051 J = 0.153 J against the disk’s 0.154 J stored, and the cases balance in the same way (0.149 J + 0.093 J = 0.242 J against 0.243 J). The small deficit is the stopwatch: it starts late and stops late, so t̄ reads long, v<sub>f</sub> and ω<sub>f</sub> come out low and both kinetic terms are slightly under the energy the disk really had. The friction and rolling losses the model ignores are the other, smaller, part.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text">From each of the cases in this experiment, which one has the greatest linear speed? Explain the difference or similarity in speed between the cases.</p>
+          <div class="q-live" id="workCompare"></div>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post9" rows="3" aria-label="Your answer to question 9" placeholder="Your answer…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-formula">a = g sin θ · m r₀² / (m r₀² + I) &nbsp;·&nbsp; v<sub>f</sub> = √(2 a d)</p>
+            <p class="q-body">Speed follows the fraction of the pull that goes into travelling rather than spinning. The four inner balls (case 2) add 0.200 kg of mass but only 1.25 × 10⁻⁴ kg·m² of inertia, so they have the largest fraction and the greatest speed; the disk alone and the two mixed cases sit close together, and the four outer balls are slowest, adding the same mass at four times the inertia. Cases 3 and 4 agree because <em>I</em> is built from Σ m<sub>b</sub> r² and the angle around the axle does not enter it.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text"><strong>Discussion.</strong> Comment on what you learned from this experiment.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post10" rows="4" aria-label="Your discussion answer" placeholder="What the rolling disk showed you about inertia and mass distribution…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-body">That rotational inertia is about where mass sits, not how much there is: the same four balls give a measurably different travel time depending only on radius. That a single stopwatch and one distance can yield a moment of inertia, because the rolling constraint ties translation and rotation together. And that a systematic timing lag shows up as a consistent bias in <em>I</em> rather than random scatter.</p>
+          </details>
+        </li>
+      </ol>
+    </article>
+  </section>
+
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   ChartKit — dependency-free canvas charts with PNG / SVG export
+   Exposes: window.ChartKit.create(canvas, getConfig)
+   ============================================================ */
+(function (global) {
+  'use strict';
+
+  var FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  var measureCanvas = document.createElement('canvas');
+  var measureCtx = measureCanvas.getContext('2d');
+
+  function measureText(text, size, weight) {
+    measureCtx.font = (weight || 400) + ' ' + size + 'px ' + FONT;
+    return measureCtx.measureText(String(text)).width;
+  }
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function n(v) {
+    return Math.round(v * 100) / 100;
+  }
+
+  /* ---------------- scales & ticks ---------------- */
+
+  function niceTicks(min, max, target) {
+    if (!isFinite(min) || !isFinite(max) || max <= min) return [];
+    var span = max - min;
+    var raw = span / Math.max(1, target);
+    var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var step = mag;
+    var best = Infinity;
+    [1, 2, 2.5, 5, 10].forEach(function (c) {
+      var candidate = c * mag;
+      var count = span / candidate;
+      var score = Math.abs(count - target) + (count < 2.5 ? 1.2 : 0);
+      if (score < best) { best = score; step = candidate; }
+    });
+    var out = [];
+    var start = Math.ceil(min / step - 1e-9) * step;
+    for (var v = start, i = 0; v <= max + step * 1e-6 && i < 80; v += step, i++) {
+      out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+    }
+    return out;
+  }
+
+  function tickDecimals(step) {
+    var d = 0;
+    var s = Math.abs(step);
+    while (d < 4 && Math.abs(s - Math.round(s)) > 1e-6) { s *= 10; d++; }
+    return d;
+  }
+
+  function fmt(v, decimals) {
+    var s = v.toFixed(decimals);
+    if (s === '-0' || /^-0\.0+$/.test(s)) s = s.slice(1);
+    return s;
+  }
+
+  /* ---------------- renderers ---------------- */
+
+  function CanvasRenderer(ctx) {
+    this.ctx = ctx;
+    this.type = 'canvas';
+  }
+
+  CanvasRenderer.prototype = {
+    rect: function (x, y, w, h, fill, radius) {
+      var c = this.ctx;
+      c.save();
+      c.fillStyle = fill;
+      if (radius) roundRectPath(c, x, y, w, h, radius);
+      else { c.beginPath(); c.rect(x, y, w, h); }
+      c.fill();
+      c.restore();
+    },
+    line: function (x1, y1, x2, y2, o) {
+      o = o || {};
+      var c = this.ctx;
+      c.save();
+      c.strokeStyle = o.color || '#000';
+      c.lineWidth = o.width || 1;
+      c.globalAlpha = o.opacity == null ? 1 : o.opacity;
+      c.setLineDash(o.dash || []);
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(x1, y1);
+      c.lineTo(x2, y2);
+      c.stroke();
+      c.restore();
+    },
+    polyline: function (pts, o) {
+      if (!pts || pts.length < 2) return;
+      o = o || {};
+      var c = this.ctx;
+      c.save();
+      c.strokeStyle = o.color || '#000';
+      c.lineWidth = o.width || 1.5;
+      c.globalAlpha = o.opacity == null ? 1 : o.opacity;
+      c.setLineDash(o.dash || []);
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(pts[0][0], pts[0][1]);
+      for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+      c.stroke();
+      c.restore();
+    },
+    circle: function (cx, cy, r, o) {
+      o = o || {};
+      var c = this.ctx;
+      c.save();
+      c.globalAlpha = o.opacity == null ? 1 : o.opacity;
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI * 2);
+      if (o.fill) { c.fillStyle = o.fill; c.fill(); }
+      if (o.stroke) {
+        c.strokeStyle = o.stroke;
+        c.lineWidth = o.strokeWidth || 1.4;
+        c.stroke();
+      }
+      c.restore();
+    },
+    text: function (str, x, y, o) {
+      o = o || {};
+      var c = this.ctx;
+      c.save();
+      c.font = (o.weight || 400) + ' ' + (o.size || 10) + 'px ' + FONT;
+      c.fillStyle = o.color || '#000';
+      c.textAlign = o.align || 'left';
+      c.textBaseline = o.baseline || 'alphabetic';
+      c.globalAlpha = o.opacity == null ? 1 : o.opacity;
+      if (o.rotate) {
+        c.translate(x, y);
+        c.rotate(o.rotate);
+        c.fillText(str, 0, 0);
+      } else {
+        c.fillText(str, x, y);
+      }
+      c.restore();
+    },
+    clip: function (x, y, w, h) {
+      var c = this.ctx;
+      c.save();
+      c.beginPath();
+      c.rect(x, y, w, h);
+      c.clip();
+    },
+    unclip: function () { this.ctx.restore(); }
+  };
+
+  function SvgRenderer(w, h) {
+    this.w = w;
+    this.h = h;
+    this.parts = [];
+    this.defs = [];
+    this.openGroups = 0;
+    this.clipId = 0;
+    this.type = 'svg';
+  }
+
+  SvgRenderer.prototype = {
+    rect: function (x, y, w, h, fill, radius) {
+      if (radius) {
+        this.parts.push(
+          '<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) +
+          '" rx="' + n(radius) + '" fill="' + esc(fill) + '"/>'
+        );
+      } else {
+        this.parts.push(
+          '<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) +
+          '" fill="' + esc(fill) + '"/>'
+        );
+      }
+    },
+    line: function (x1, y1, x2, y2, o) {
+      o = o || {};
+      var attrs = 'x1="' + n(x1) + '" y1="' + n(y1) + '" x2="' + n(x2) + '" y2="' + n(y2) + '"';
+      attrs += ' stroke="' + esc(o.color || '#000') + '" stroke-width="' + n(o.width || 1) + '"';
+      attrs += ' stroke-linecap="round"';
+      if (o.dash && o.dash.length) attrs += ' stroke-dasharray="' + o.dash.join(' ') + '"';
+      if (o.opacity != null && o.opacity !== 1) attrs += ' stroke-opacity="' + o.opacity + '"';
+      this.parts.push('<line ' + attrs + '/>');
+    },
+    polyline: function (pts, o) {
+      if (!pts || pts.length < 2) return;
+      o = o || {};
+      var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + n(p[0]) + ' ' + n(p[1]); }).join(' ');
+      var attrs = 'd="' + d + '" fill="none" stroke="' + esc(o.color || '#000') +
+        '" stroke-width="' + n(o.width || 1.5) + '" stroke-linecap="round" stroke-linejoin="round"';
+      if (o.dash && o.dash.length) attrs += ' stroke-dasharray="' + o.dash.join(' ') + '"';
+      if (o.opacity != null && o.opacity !== 1) attrs += ' stroke-opacity="' + o.opacity + '"';
+      this.parts.push('<path ' + attrs + '/>');
+    },
+    circle: function (cx, cy, r, o) {
+      o = o || {};
+      var attrs = 'cx="' + n(cx) + '" cy="' + n(cy) + '" r="' + n(r) + '"';
+      attrs += ' fill="' + esc(o.fill || 'none') + '"';
+      if (o.stroke) {
+        attrs += ' stroke="' + esc(o.stroke) + '" stroke-width="' + n(o.strokeWidth || 1.4) + '"';
+      }
+      if (o.opacity != null && o.opacity !== 1) attrs += ' opacity="' + o.opacity + '"';
+      this.parts.push('<circle ' + attrs + '/>');
+    },
+    text: function (str, x, y, o) {
+      o = o || {};
+      var attrs = 'x="' + n(x) + '" y="' + n(y) + '"';
+      attrs += ' fill="' + esc(o.color || '#000') + '"';
+      attrs += ' font-size="' + n(o.size || 10) + '"';
+      if (o.weight) attrs += ' font-weight="' + o.weight + '"';
+      if (o.align && o.align !== 'start') attrs += ' text-anchor="' + (o.align === 'right' ? 'end' : 'middle') + '"';
+      if (o.baseline === 'middle') attrs += ' dominant-baseline="middle"';
+      else if (o.baseline === 'hanging') attrs += ' dominant-baseline="hanging"';
+      if (o.opacity != null && o.opacity !== 1) attrs += ' fill-opacity="' + o.opacity + '"';
+      if (o.rotate) attrs += ' transform="rotate(' + (o.rotate * 180 / Math.PI) + ' ' + n(x) + ' ' + n(y) + ')"';
+      this.parts.push('<text ' + attrs + '>' + esc(str) + '</text>');
+    },
+    clip: function (x, y, w, h) {
+      var id = 'clip' + (++this.clipId);
+      this.defs.push(
+        '<clipPath id="' + id + '"><rect x="' + n(x) + '" y="' + n(y) + '" width="' +
+        n(w) + '" height="' + n(h) + '"/></clipPath>'
+      );
+      this.parts.push('<g clip-path="url(#' + id + ')">');
+      this.openGroups++;
+    },
+    unclip: function () {
+      if (this.openGroups > 0) {
+        this.parts.push('</g>');
+        this.openGroups--;
+      }
+    }
+  };
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  /* ---------------- chart drawing ---------------- */
+
+  /* The axis range a config is drawn with. A config whose range is missing or
+     degenerate falls back to 0..1 — which is why a lab that derives its extent
+     from something stale ends up with an empty plot. drawChart and the audit
+     both read the range from here, so there is one rule to fix, not five. */
+  function resolveDomain(cfg) {
+    var xMin = Number(cfg.xMin);
+    var xMax = Number(cfg.xMax);
+    var yMin = Number(cfg.yMin);
+    var yMax = Number(cfg.yMax);
+    if (!isFinite(xMin) || !isFinite(xMax) || xMax <= xMin) { xMin = 0; xMax = 1; }
+    if (!isFinite(yMin) || !isFinite(yMax) || yMax <= yMin) { yMin = 0; yMax = 1; }
+    return { xMin: xMin, xMax: xMax, yMin: yMin, yMax: yMax };
+  }
+
+  function drawChart(r, W, H, cfg) {
+    var c = cfg.colors || {};
+    var series = (cfg.series || []).filter(function (s) { return s && s.points && s.points.length; });
+
+    // Accept both [x, y] pairs and { x, y, yerr } objects.
+    series = series.map(function (s) {
+      var pts = s.points.map(function (p) {
+        if (Object.prototype.toString.call(p) === '[object Array]') return p;
+        var a = [p.x, p.y];
+        a.yerr = p.yerr || 0;
+        return a;
+      });
+      var copy = {};
+      for (var k in s) {
+        if (Object.prototype.hasOwnProperty.call(s, k)) copy[k] = s[k];
+      }
+      copy.points = pts;
+      return copy;
+    });
+
+    var pad = { l: 54, r: 20, t: 16, b: 46 };
+    if (W < 380) pad.l = 46;
+
+    // ---- legend ----
+    var legendItems = series.filter(function (s) { return s.label; });
+    var legendAt = [];
+    var legendBottom = 0;
+    if (legendItems.length) {
+      var lx = pad.l;
+      var ly = 15;
+      for (var i = 0; i < legendItems.length; i++) {
+        var it = legendItems[i];
+        var tw = measureText(it.label, 9.5, 500);
+        var iw = 16 + 5 + tw + 15;
+        if (lx + iw > W - pad.r && lx > pad.l) { lx = pad.l; ly += 16; }
+        legendAt.push({ item: it, x: lx, y: ly });
+        lx += iw;
+        legendBottom = Math.max(legendBottom, ly);
+      }
+      pad.t = legendBottom + 18;
+    }
+
+    var plot = {
+      x: pad.l,
+      y: pad.t,
+      w: Math.max(10, W - pad.l - pad.r),
+      h: Math.max(10, H - pad.t - pad.b)
+    };
+
+    var domain = resolveDomain(cfg);
+    var xMin = domain.xMin;
+    var xMax = domain.xMax;
+    var yMin = domain.yMin;
+    var yMax = domain.yMax;
+
+    var sx = function (v) { return plot.x + (v - xMin) / (xMax - xMin) * plot.w; };
+    var sy = function (v) { return plot.y + plot.h - (v - yMin) / (yMax - yMin) * plot.h; };
+
+    // ---- grid ----
+    var xTicks = niceTicks(xMin, xMax, Math.max(3, Math.min(7, Math.round(plot.w / 74))));
+    var yTicks = niceTicks(yMin, yMax, Math.max(3, Math.min(6, Math.round(plot.h / 52))));
+    var xStep = xTicks.length > 1 ? xTicks[1] - xTicks[0] : (xMax - xMin);
+    var yStep = yTicks.length > 1 ? yTicks[1] - yTicks[0] : (yMax - yMin);
+    var xDec = tickDecimals(xStep);
+    var yDec = tickDecimals(yStep);
+
+    xTicks.forEach(function (t) {
+      var px = sx(t);
+      if (px < plot.x - 0.5 || px > plot.x + plot.w + 0.5) return;
+      r.line(px, plot.y, px, plot.y + plot.h, { color: c.grid, width: 1 });
+      r.text(fmt(t, xDec), px, plot.y + plot.h + 16, {
+        color: c.muted, size: 9.5, align: 'center', weight: 450
+      });
+    });
+
+    yTicks.forEach(function (t) {
+      var py = sy(t);
+      if (py < plot.y - 0.5 || py > plot.y + plot.h + 0.5) return;
+      r.line(plot.x, py, plot.x + plot.w, py, { color: c.grid, width: 1 });
+      r.text(fmt(t, yDec), plot.x - 9, py, {
+        color: c.muted, size: 9.5, align: 'right', baseline: 'middle', weight: 450
+      });
+    });
+
+    // ---- axes ----
+    r.line(plot.x, plot.y, plot.x, plot.y + plot.h, { color: c.axis, width: 1.2 });
+    r.line(plot.x, plot.y + plot.h, plot.x + plot.w, plot.y + plot.h, { color: c.axis, width: 1.2 });
+
+    // ---- axis labels ----
+    if (cfg.xLabel) {
+      r.text(cfg.xLabel, plot.x + plot.w / 2, H - 10, {
+        color: c.muted, size: 10.5, align: 'center', weight: 500
+      });
+    }
+    if (cfg.yLabel) {
+      r.text(cfg.yLabel, 13, plot.y + plot.h / 2, {
+        color: c.muted, size: 10.5, align: 'center', baseline: 'middle', weight: 500, rotate: -Math.PI / 2
+      });
+    }
+
+    var hasData = series.some(function (s) { return s.points.length > 0; });
+
+    if (!hasData && cfg.emptyText) {
+      // A quiet plate behind the message keeps it legible over a busy scene.
+      var etw = measureText(cfg.emptyText, 10.5, 450);
+      r.rect(plot.x + plot.w / 2 - etw / 2 - 9, plot.y + plot.h / 2 - 9, etw + 18, 18,
+        c.panel || 'transparent', 9);
+      r.text(cfg.emptyText, plot.x + plot.w / 2, plot.y + plot.h / 2, {
+        color: c.faint, size: 10.5, align: 'center', baseline: 'middle', weight: 450
+      });
+      drawLegend(r, legendAt, c);
+      return;
+    }
+
+    // ---- series ----
+    r.clip(plot.x, plot.y, plot.w, plot.h);
+    series.forEach(function (s) {
+      var color = s.color || c.accent;
+
+      if (s.type === 'line') {
+        var line = s.points.map(function (p) { return [sx(p[0]), sy(p[1])]; });
+        r.polyline(line, { color: color, width: s.width || 2, dash: s.dash, opacity: s.opacity });
+        return;
+      }
+
+      if (s.type === 'error') {
+        s.points.forEach(function (p) {
+          var px = sx(p[0]);
+          var py = sy(p[1]);
+          var err = p.yerr || 0;
+          if (err > 0) {
+            var hi = sy(p[1] + err);
+            var lo = sy(p[1] - err);
+            r.line(px, hi, px, lo, { color: color, width: s.width || 1.3, opacity: 0.9 });
+            r.line(px - 3.5, hi, px + 3.5, hi, { color: color, width: s.width || 1.3, opacity: 0.9 });
+            r.line(px - 3.5, lo, px + 3.5, lo, { color: color, width: s.width || 1.3, opacity: 0.9 });
+          }
+          r.circle(px, py, s.radius || 4, {
+            fill: s.fill || c.panel,
+            stroke: color,
+            strokeWidth: 1.8,
+            opacity: s.opacity == null ? 1 : s.opacity
+          });
+        });
+        return;
+      }
+
+      // points
+      var radius = s.radius || 2.6;
+      var hollow = !!s.hollow;
+      s.points.forEach(function (p) {
+        r.circle(sx(p[0]), sy(p[1]), radius, {
+          fill: hollow ? (s.fill || c.panel) : color,
+          stroke: hollow ? color : undefined,
+          strokeWidth: 1.8,
+          opacity: s.opacity == null ? 1 : s.opacity
+        });
+      });
+    });
+    r.unclip();
+
+    if (cfg.inset) drawInset(r, cfg.inset, plot, c);
+
+    // ---- annotations ----
+    (cfg.annotations || []).forEach(function (a) {
+      r.text(a.text, sx(a.x) + (a.dx || 0), sy(a.y) + (a.dy || 0), {
+        color: a.color || c.text,
+        size: a.size || 10.5,
+        align: a.align || 'left',
+        baseline: a.baseline || 'alphabetic',
+        weight: a.weight || 550
+      });
+    });
+
+    drawLegend(r, legendAt, c);
+  }
+
+  function drawInset(r, inset, plot, c) {
+    var w = Math.min(inset.width || 196, Math.max(120, plot.w * 0.4));
+    var h = inset.height || 116;
+    var x = plot.x + 14;
+    var y = plot.y + 14;
+    var ix = x + 34;
+    var iy = y + 24;
+    var iw = w - 46;
+    var ih = h - 46;
+
+    r.rect(x, y, w, h, c.panel, 7);
+    r.line(x, y, x + w, y, { color: c.axis, width: 1 });
+    r.line(x, y + h, x + w, y + h, { color: c.axis, width: 1 });
+    r.line(x, y, x, y + h, { color: c.axis, width: 1 });
+    r.line(x + w, y, x + w, y + h, { color: c.axis, width: 1 });
+
+    r.text(inset.title || 'data close-up', x + 9, y + 13, {
+      color: c.muted, size: 8, weight: 650
+    });
+
+    var xMin = inset.xMin, xMax = inset.xMax, yMin = inset.yMin, yMax = inset.yMax;
+    var px = function (v) { return ix + (v - xMin) / (xMax - xMin) * iw; };
+    var py = function (v) { return iy + ih - (v - yMin) / (yMax - yMin) * ih; };
+
+    var xt = niceTicks(xMin, xMax, 2);
+    var yt = niceTicks(yMin, yMax, 2);
+    var xd = xt.length > 1 ? tickDecimals(xt[1] - xt[0]) : 2;
+    var yd = yt.length > 1 ? tickDecimals(yt[1] - yt[0]) : 1;
+
+    yt.forEach(function (t) {
+      r.line(ix, py(t), ix + iw, py(t), { color: c.grid, width: 0.8 });
+      r.text(fmt(t, yd), ix - 5, py(t), {
+        color: c.faint, size: 7.5, align: 'right', baseline: 'middle'
+      });
+    });
+    xt.forEach(function (t) {
+      r.text(fmt(t, xd), px(t), iy + ih + 10, {
+        color: c.faint, size: 7.5, align: 'center'
+      });
+    });
+    r.line(ix, iy, ix, iy + ih, { color: c.axis, width: 1 });
+    r.line(ix, iy + ih, ix + iw, iy + ih, { color: c.axis, width: 1 });
+
+    r.clip(ix, iy, iw, ih);
+    (inset.series || []).forEach(function (s) {
+      var color = s.color || c.accent;
+      if (s.type === 'line') {
+        r.polyline(s.points.map(function (p) { return [px(p[0]), py(p[1])]; }), {
+          color: color, width: s.width || 1.4, dash: s.dash
+        });
+        return;
+      }
+      s.points.forEach(function (p) {
+        if (p.yerr > 0) {
+          r.line(px(p.x), py(p.y - p.yerr), px(p.x), py(p.y + p.yerr), { color: color, width: 1 });
+        }
+        r.circle(px(p.x), py(p.y), s.radius || 3, {
+          fill: c.panel, stroke: color, strokeWidth: 1.6
+        });
+      });
+    });
+    r.unclip();
+  }
+
+  function drawLegend(r, legendAt, c) {
+    legendAt.forEach(function (entry) {
+      var it = entry.item;
+      var color = it.color || c.accent;
+      var y = entry.y;
+      if (it.type === 'line') {
+        r.line(entry.x, y - 3, entry.x + 14, y - 3, { color: color, width: 2, dash: it.dash });
+      } else if (it.type === 'error') {
+        r.circle(entry.x + 7, y - 3, 3.2, { fill: it.fill || c.panel, stroke: color, strokeWidth: 1.6 });
+      } else {
+        r.circle(entry.x + 7, y - 3, 3, { fill: color, opacity: it.opacity == null ? 1 : it.opacity });
+      }
+      r.text(it.label, entry.x + 20, y, { color: c.muted, size: 9.5, weight: 500 });
+    });
+  }
+
+  /* ---------------- downloads ---------------- */
+
+  /* An exported graph carries the student's name in a band under the axes, so a
+     plot pasted into a report or printed on its own still says whose work it is.
+     The band is added to the export only; the on-screen chart is unchanged. */
+  var SIGN_BAND = 24;
+
+  /* An export is handed in or dropped into a slide, so it leaves the page theme
+     behind: white paper, dark ink and a wide 16:9 frame, whatever the app looks
+     like while the student clicks. Colours the config carries in from the
+     palette — series, fills, annotations — are remapped through the same table,
+     so a chart exported in dark mode does not come out pale on white. */
+  var EXPORT_W = 1600;
+  var EXPORT_H = 900;
+  /* The frame is 1600x900, but the chart is laid out at 800x450 and scaled 2x
+     into it. The renderer's 9.5-10.5 px labels were sized for a ~700 px chart,
+     so drawing them straight onto a 1600 px frame left the type looking tiny;
+     at the design size they read as roughly 19 px in the exported image. */
+  var DESIGN_W = 800;
+  var DESIGN_H = 450;
+  var EXPORT_COLORS = {
+    panel: '#ffffff',
+    text: '#111827',
+    muted: '#4b5563',
+    faint: '#9ca3af',
+    grid: '#e5e7eb',
+    axis: '#9ca3af',
+    accent: '#1d4ed8',
+    accent2: '#b45309'
+  };
+
+  function exportConfig(cfg) {
+    var src = cfg.colors || {};
+    var map = {};
+    Object.keys(EXPORT_COLORS).forEach(function (key) {
+      if (src[key]) map[String(src[key]).trim().toLowerCase()] = EXPORT_COLORS[key];
+    });
+
+    function ink(color) {
+      return color == null ? color : (map[String(color).trim().toLowerCase()] || color);
+    }
+
+    function copyShape(shape) {
+      var out = {};
+      for (var k in shape) {
+        if (Object.prototype.hasOwnProperty.call(shape, k)) out[k] = shape[k];
+      }
+      if (out.color) out.color = ink(out.color);
+      if (out.fill) out.fill = ink(out.fill);
+      return out;
+    }
+
+    var copy = {};
+    for (var key in cfg) {
+      if (!Object.prototype.hasOwnProperty.call(cfg, key)) continue;
+      if (key === 'colors') {
+        var colors = {};
+        for (var ck in src) {
+          if (Object.prototype.hasOwnProperty.call(src, ck)) colors[ck] = src[ck];
+        }
+        for (var ek in EXPORT_COLORS) colors[ek] = EXPORT_COLORS[ek];
+        copy.colors = colors;
+      } else if (key === 'series') {
+        copy.series = (cfg.series || []).map(copyShape);
+      } else if (key === 'annotations') {
+        copy.annotations = (cfg.annotations || []).map(copyShape);
+      } else if (key === 'inset' && cfg.inset) {
+        var inset = copyShape(cfg.inset);
+        if (cfg.inset.series) inset.series = cfg.inset.series.map(copyShape);
+        copy.inset = inset;
+      } else {
+        copy[key] = cfg[key];
+      }
+    }
+    return copy;
+  }
+
+  function cleanName(name) {
+    return String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+  }
+
+  function drawSignature(r, w, h, name, colors) {
+    var c = colors || {};
+    r.line(14, h + 1, w - 14, h + 1, { color: c.grid || '#ddd', width: 1 });
+    r.text('Name: ' + name, w - 14, h + 16, {
+      color: c.muted || '#666', size: 10, align: 'right', weight: 500
+    });
+  }
+
+  function saveBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  /* ---------------- readable values ----------------
+     A canvas is one anonymous image to a screen reader, and nothing in it can be
+     reached with a keyboard, so every chart carries the same numbers again as a
+     real table: a button next to the plot opens it, and it is filled from the
+     config the plot was drawn from, so the two cannot disagree. The table is
+     hidden when the page is printed — the hand-in sheet has its own tables. */
+
+  var DATA_CSS = [
+    '.chart-data { margin-top: 6px; }',
+    '.chart-data-btn { font: inherit; font-size: 11px; color: var(--muted, #4b5563);',
+    '  background: transparent; border: 1px solid currentColor; border-radius: 6px;',
+    '  padding: 2px 8px; cursor: pointer; }',
+    '.chart-data-btn:hover { color: var(--accent, #1d4ed8); }',
+    '.chart-data-btn:focus-visible { outline: 2px solid var(--accent, #1d4ed8); outline-offset: 2px; }',
+    '.chart-data-table { margin-top: 6px; width: 100%; border-collapse: collapse;',
+    '  font-size: 11.5px; font-variant-numeric: tabular-nums; }',
+    '.chart-data-table caption { text-align: left; font-size: 11px; padding-bottom: 3px;',
+    '  color: var(--muted, #4b5563); }',
+    '.chart-data-table th, .chart-data-table td { text-align: right; padding: 2px 6px;',
+    '  border-bottom: 1px solid rgba(127, 127, 127, 0.28); }',
+    '.chart-data-table th:first-child, .chart-data-table td:first-child { text-align: left; }',
+    '@media print { .chart-data { display: none !important; } }'
+  ].join('\n');
+
+  function installDataCSS() {
+    if (document.getElementById('chartkit-data-css')) return;
+    var style = document.createElement('style');
+    style.id = 'chartkit-data-css';
+    style.textContent = DATA_CSS;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  /* Below this, a figure drawn from these units (N, cm, s, kg·m²) is arithmetic
+     left over from a fit, not a measurement: a fit through two points leaves
+     residuals around 1e-17, and String() prints those as "4.163e-17", which a
+     screen reader spells out letter by letter. Say zero instead. */
+  var ZERO = 1e-6;
+
+  function num(v) {
+    if (!isFinite(v)) return String(v);
+    if (Math.abs(v) < ZERO) return '0';
+    return String(+Number(v).toPrecision(4));
+  }
+
+  function toPoint(p) {
+    return Object.prototype.toString.call(p) === '[object Array]'
+      ? { x: p[0], y: p[1], yerr: 0 }
+      : { x: p.x, y: p.y, yerr: p.yerr || 0 };
+  }
+
+  /* A least-squares fit is the line the app labels as one; the other two-point
+     lines in these labs are guides (perfect agreement, a limit), which must not be
+     reported as a fit. The series itself comes back, so its points are skipped by
+     identity rather than by testing the label a second time. */
+  function fitSeries(series) {
+    var found = null;
+    (series || []).forEach(function (s) {
+      if (found || !s || !s.points || s.points.length !== 2) return;
+      if (s.type === 'line' && /fit/i.test(s.label || '')) found = s;
+    });
+    return found;
+  }
+
+  /* The unit an axis label carries, from its trailing parenthesis, split into a
+     scale factor and the unit itself: "Weight added F (N)" is newtons, and
+     "Moment of inertia I (10\u207b\u2074 kg\u00b7m\u00b2)" is values of 10\u207b\u2074 kg\u00b7m\u00b2, which has
+     to be said as such or a number reads as if it carried the scale twice. */
+  function axisUnit(label) {
+    var m = /\(([^()]*)\)\s*$/.exec(label || '');
+    if (!m) return { scale: '', base: '' };
+    var unit = m[1].trim();
+    var scaled = /^(10[\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079]+|\d+\s*[\u00d7x]\s*10[\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079]+|10\^[-\u2212]?\d+)\s+(\S.*)$/.exec(unit);
+    return scaled ? { scale: scaled[1], base: scaled[2] } : { scale: '', base: unit };
+  }
+
+  /* How a unit is spoken after a number: " N", " × 10\u207b\u2074 kg\u00b7m\u00b2". */
+  function unitText(scale, base) {
+    if (!base) return scale ? ' × ' + scale : '';
+    return (scale ? ' × ' + scale + ' ' : ' ') + base;
+  }
+
+  /* A slope's unit is the y unit per x unit: "m/s" over "s" is m/s², and two axes
+     in the same unit divide to a plain number. */
+  function slopeUnitOf(xU, yU) {
+    if (!yU) return xU ? 'per ' + xU : '';
+    if (yU === xU) return '';
+    if (!xU) return yU + ' per unit of x';
+    if (yU.slice(-(xU.length + 1)) === '/' + xU) return yU + '\u00b2';
+    return yU + '/' + xU;
+  }
+
+  function dataRows(cfg) {
+    var rows = [];
+    function add(series, prefix) {
+      (series || []).forEach(function (s, si) {
+        if (!s || !s.points) return;
+        var label = prefix + (s.label || ('series ' + (si + 1)));
+        s.points.forEach(function (p) {
+          var q = toPoint(p);
+          rows.push({ label: label, x: q.x, y: q.y, yerr: q.yerr });
+        });
+      });
+    }
+    add(cfg.series, '');
+    if (cfg.inset && cfg.inset.series) add(cfg.inset.series, 'inset: ');
+    return rows;
+  }
+
+  function mountDataTable(canvas, getConfig) {
+    var host = canvas.parentElement;
+    if (!host || !host.parentElement) return null;
+    installDataCSS();
+
+    // Several plots sit on one page, so each button says which one it opens:
+    // the card's own heading is the name a reader can see.
+    var card = canvas.closest ? canvas.closest('.chart-card') : null;
+    var head = card && card.querySelector('.chart-head h3, h3, h2');
+    var name = (head ? head.textContent.replace(/\s+/g, ' ').trim() : '')
+      || canvas.getAttribute('aria-label') || canvas.id || 'this plot';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'chart-data';
+    var tableId = (canvas.id || 'chart') + '-data';
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chart-data-btn';
+    btn.textContent = 'Data table';
+    btn.setAttribute('aria-label', 'Data table: ' + name);
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', tableId);
+
+    var table = document.createElement('table');
+    table.className = 'chart-data-table';
+    table.id = tableId;
+    table.hidden = true;
+    if (canvas.id) table.setAttribute('data-chart', canvas.id);
+    var caption = document.createElement('caption');
+    caption.textContent = (canvas.getAttribute('aria-label') || canvas.id || 'plot')
+      + ' - plotted values';
+    var thead = document.createElement('thead');
+    var body = document.createElement('tbody');
+    table.appendChild(caption);
+    table.appendChild(thead);
+    table.appendChild(body);
+
+    /* The text alternative is the finding, not the values: what the plot shows,
+       and for a fit its slope, its intercept and how far the points sit from it. */
+    function describe(cfg) {
+      var fitLine = fitSeries(cfg.series);
+      var fit = fitLine ? fitLine.points.map(toPoint) : null;
+      var points = [];
+      (cfg.series || []).forEach(function (s) {
+        if (!s || !s.points || s === fitLine) return;
+        points = points.concat(s.points.map(toPoint));
+      });
+      if (!points.length && !fit) return name + '. No values plotted yet.';
+
+      var xAxis = axisUnit(cfg.xLabel);
+      var yAxis = axisUnit(cfg.yLabel);
+      var yWith = unitText(yAxis.scale, yAxis.base);
+      var slopeWith = unitText(yAxis.scale, slopeUnitOf(xAxis.base, yAxis.base));
+
+      var all = fit ? points.concat(fit) : points;
+      var xs = all.map(function (q) { return q.x; });
+      var ys = all.map(function (q) { return q.y; });
+      var text = name + '. ' + points.length + ' point' + (points.length === 1 ? '' : 's')
+        + ' from x ' + num(Math.min.apply(null, xs)) + ' to ' + num(Math.max.apply(null, xs))
+        + unitText(xAxis.scale, xAxis.base) + ', y ' + num(Math.min.apply(null, ys))
+        + ' to ' + num(Math.max.apply(null, ys)) + yWith + '.';
+
+      if (fit && fit[1].x !== fit[0].x) {
+        var slope = (fit[1].y - fit[0].y) / (fit[1].x - fit[0].x);
+        var intercept = fit[0].y - slope * fit[0].x;
+        var gaps = points.map(function (q) {
+          return Math.abs(q.y - (slope * q.x + intercept));
+        });
+        var worst = gaps.reduce(function (a, v) { return Math.max(a, v); }, 0);
+        var rms = gaps.length
+          ? Math.sqrt(gaps.reduce(function (a, v) { return a + v * v; }, 0) / gaps.length) : 0;
+        /* A fit through two points has no residual to report, and "scatter about
+           it by up to 0 s² (rms 0 s²)" is noise read aloud; say what it means. */
+        text += ' Fit slope ' + num(slope) + slopeWith + ', intercept ' + num(intercept)
+          + yWith + (worst < ZERO
+            ? '; the points lie on the fit line.'
+            : '; the points scatter about it by up to ' + num(worst) + yWith
+              + ' (rms ' + num(rms) + yWith + ').');
+      } else if (points.length > 1) {
+        var n = points.length;
+        var mx = points.reduce(function (a, q) { return a + q.x; }, 0) / n;
+        var my = points.reduce(function (a, q) { return a + q.y; }, 0) / n;
+        var den = points.reduce(function (a, q) { return a + (q.x - mx) * (q.x - mx); }, 0);
+        var cov = points.reduce(function (a, q) { return a + (q.x - mx) * (q.y - my); }, 0);
+        text += ' Trend slope ' + num(den ? cov / den : 0) + slopeWith + '.';
+      }
+      return text;
+    }
+
+    function fill(cfg) {
+      cfg = cfg || {};
+      canvas.setAttribute('aria-label', describe(cfg));
+      var rows = dataRows(cfg);
+      var hasErr = rows.some(function (row) { return row.yerr > 0; });
+      thead.innerHTML = '<tr><th scope="col">Series</th><th scope="col">'
+        + esc(cfg.xLabel || 'x') + '</th><th scope="col">' + esc(cfg.yLabel || 'y')
+        + '</th>' + (hasErr ? '<th scope="col">error</th>' : '') + '</tr>';
+      body.innerHTML = rows.map(function (row) {
+        return '<tr><th scope="row">' + esc(row.label) + '</th><td>' + num(row.x)
+          + '</td><td>' + num(row.y) + '</td>'
+          + (hasErr ? '<td>' + (row.yerr > 0 ? num(row.yerr) : '') + '</td>' : '') + '</tr>';
+      }).join('');
+    }
+
+    btn.addEventListener('click', function () {
+      var opening = table.hidden;
+      table.hidden = !opening;
+      btn.setAttribute('aria-expanded', String(opening));
+      btn.textContent = opening ? 'Hide data table' : 'Data table';
+      btn.setAttribute('aria-label', (opening ? 'Hide data table: ' : 'Data table: ') + name);
+      if (opening) fill(getConfig());
+    });
+
+    wrap.appendChild(btn);
+    wrap.appendChild(table);
+    host.parentElement.insertBefore(wrap, host.nextSibling);
+    return { fill: fill };
+  }
+
+  /* ---------------- public API ---------------- */
+
+  function create(canvas, getConfig) {
+    var lastCfg = null;
+    var lastW = 0;
+    var lastH = 0;
+    var raf = 0;
+    var data = null;      // the readable table, built once the canvas is in the page
+    var filled = 0;       // when it was last filled, so a live trace cannot flood it
+    var pendingFill = 0;  // a trailing fill, so the table ends up holding the last draw
+
+    function draw() {
+      var cfg = getConfig();
+      if (!cfg) return;
+      var parent = canvas.parentElement;
+      var rect = parent ? parent.getBoundingClientRect() : canvas.getBoundingClientRect();
+      var w = Math.max(240, Math.round(rect.width));
+      var h = Math.max(150, Math.round(rect.height));
+      var dpr = Math.min(global.devicePixelRatio || 1, 2);
+
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+
+      var ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      drawChart(new CanvasRenderer(ctx), w, h, cfg);
+
+      // The table is filled from the config the plot was last drawn from, not from
+      // a fresh call: getConfig() may legitimately have nothing to draw yet, and the
+      // table must keep matching the picture that is on screen.
+      if (!data) data = mountDataTable(canvas, function () { return lastCfg; });
+      var now = Date.now();
+      if (data && (!filled || now - filled > 400)) {
+        data.fill(cfg);
+        filled = now;
+      } else if (data && !pendingFill) {
+        // Throttled, but never left behind: the last draw reaches the table too.
+        pendingFill = global.setTimeout(function () {
+          pendingFill = 0;
+          data.fill(lastCfg);
+          filled = Date.now();
+        }, 420);
+      }
+
+      lastCfg = cfg;
+      lastW = w;
+      lastH = h;
+    }
+
+    function schedule() {
+      if (raf) return;
+      raf = global.requestAnimationFrame(function () { raf = 0; draw(); });
+    }
+
+    function exportPNG(baseName, studentName) {
+      if (!lastCfg) draw();
+      if (!lastCfg) return;
+      var cfg = exportConfig(lastCfg);
+      var who = cleanName(studentName);
+      var band = who ? SIGN_BAND : 0;
+      var w = DESIGN_W;
+      var h = DESIGN_H - band;
+      var scale = (EXPORT_W * 2) / DESIGN_W;
+      var out = document.createElement('canvas');
+      out.width = Math.round(w * scale);
+      out.height = Math.round((h + band) * scale);
+      var ctx = out.getContext('2d');
+      ctx.scale(scale, scale);
+      ctx.fillStyle = cfg.colors.panel;
+      ctx.fillRect(0, 0, w, h + band);
+      drawChart(new CanvasRenderer(ctx), w, h, cfg);
+      if (who) drawSignature(new CanvasRenderer(ctx), w, h, who, cfg.colors);
+      var name = (baseName || 'plot') + '.png';
+      if (out.toBlob) {
+        out.toBlob(function (blob) { if (blob) saveBlob(blob, name); }, 'image/png');
+      } else {
+        var link = document.createElement('a');
+        link.href = out.toDataURL('image/png');
+        link.download = name;
+        link.click();
+      }
+    }
+
+    function svgString(studentName) {
+      if (!lastCfg) draw();
+      if (!lastCfg) return '';
+      var cfg = exportConfig(lastCfg);
+      var who = cleanName(studentName);
+      var band = who ? SIGN_BAND : 0;
+      var w = DESIGN_W;
+      var h = DESIGN_H - band;
+      var r = new SvgRenderer(w, h);
+      drawChart(r, w, h, cfg);
+      while (r.openGroups > 0) r.parts.push('</g>'), r.openGroups--;
+      if (who) drawSignature(r, w, h, who, cfg.colors);
+      return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="' + EXPORT_W + '" height="' + EXPORT_H +
+        '" viewBox="0 0 ' + w + ' ' + (h + band) + '" font-family="' + esc(FONT) + '">\n' +
+        '<rect width="' + w + '" height="' + (h + band) + '" fill="' + esc(cfg.colors.panel) + '"/>\n' +
+        (r.defs.length ? '<defs>' + r.defs.join('') + '</defs>\n' : '') +
+        r.parts.join('\n') + '\n</svg>\n'
+      );
+    }
+
+    function exportSVG(baseName, studentName) {
+      var svg = svgString(studentName);
+      if (!svg) return;
+      saveBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), (baseName || 'plot') + '.svg');
+    }
+
+    if (global.ResizeObserver && canvas.parentElement) {
+      new ResizeObserver(schedule).observe(canvas.parentElement);
+    } else {
+      global.addEventListener('resize', schedule);
+    }
+    global.addEventListener('orientationchange', schedule);
+    schedule();
+
+    return {
+      draw: draw,
+      schedule: schedule,
+      exportPNG: exportPNG,
+      exportSVG: exportSVG,
+      svgString: svgString,
+      // Both take an optional student name; without one the export is unsigned.
+      getConfig: function () { return lastCfg; }
+    };
+  }
+
+  global.ChartKit = { create: create, domain: resolveDomain };
+})(window);
+
+</script>
+<script>
+/* ============================================================
+   Moment of Inertia on an Incline — Physics Experiment Simulation
+   Simulation, stopwatch analysis, plots and exports
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ---------------- constants ---------------- */
+
+  var G_ACC = 9.80;               // accepted free-fall acceleration, m/s²
+  var DISK_MASS = 0.350;          // m₀: mass of the rotating disk, kg
+  var DISK_RADIUS = 0.060;        // r₀: disk radius (rolling radius), m
+  var BALL_MASS = 0.050;          // m_b: mass of one steel ball, kg
+  var BALL_RADIUS = 0.010;        // drawn radius of a steel ball, m
+  var R_OUTER = 0.055;            // r₁: outer placeholder radius, m
+  var R_INNER = 0.025;            // r₂: inner placeholder radius, m
+  var LAB = {                     // the apparatus the lab ships with
+    diskMass: DISK_MASS, diskRadius: DISK_RADIUS, ballMass: BALL_MASS,
+    rOuter: R_OUTER, ballRadius: BALL_RADIUS
+  };
+  var INCLINE_H = 0.045;          // h: height of the raised end, m
+  var TRAVEL_D = 0.600;           // d: marked travel distance along the board, m
+  var MAX_TRIALS = 3;
+  // The lag is the lab's lesson - the stopwatch starts late and stops late, so I
+  // lands a little high every time. The scatter cannot be a hand's 12 ms: I is a
+  // difference of near-equal terms, so 1 ms of timing is 0.4% of I, and three
+  // hand-timed trials would put the page's few percent barely a sigma away.
+  var STOPWATCH_SIGMA = 0.0025;   // random reaction scatter of the stopwatch, s
+  var STOPWATCH_BIAS = 0.004;     // reaction lag, fraction of the run time
+  var SAMPLE_RATE = 30;           // motion samples logged per second, Hz
+  var MAX_SAMPLES = 3000;
+  var FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+  /* ---------------- ball arrangements ---------------- */
+
+  var CONFIGS = [
+    {
+      id: 'disk', label: 'Disk only', short: 'disk', name: 'Disk alone',
+      hint: 'no steel balls', balls: []
+    },
+    {
+      id: 'outer', label: '4 outer', short: '4 outer', name: 'Case 1 · four balls on the outer rim',
+      hint: 'r₁ = 5.5 cm', balls: [[0, 'outer'], [90, 'outer'], [180, 'outer'], [270, 'outer']]
+    },
+    {
+      id: 'inner', label: '4 inner', short: '4 inner', name: 'Case 2 · four balls on the inner rim',
+      hint: 'r₂ = 2.5 cm', balls: [[0, 'inner'], [90, 'inner'], [180, 'inner'], [270, 'inner']]
+    },
+    {
+      id: 'inline', label: 'Inline 2+2', short: 'inline', name: 'Case 3 · two inner and two outer balls in line',
+      hint: 'one diameter', balls: [[0, 'inner'], [0, 'outer'], [180, 'inner'], [180, 'outer']]
+    },
+    {
+      id: 'alternating', label: 'Alternating', short: 'alt.', name: 'Case 4 · two inner and two outer balls, alternating',
+      hint: '90° apart', balls: [[0, 'outer'], [90, 'inner'], [180, 'outer'], [270, 'inner']]
+    }
+  ];
+
+  /* ---------------- helpers ---------------- */
+
+  function $(id) { return document.getElementById(id); }
+
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  function mean(arr) {
+    if (!arr.length) return 0;
+    var s = 0;
+    for (var i = 0; i < arr.length; i++) s += arr[i];
+    return s / arr.length;
+  }
+
+  function stdev(arr) {
+    if (arr.length < 2) return 0;
+    var m = mean(arr);
+    var s = 0;
+    for (var i = 0; i < arr.length; i++) s += (arr[i] - m) * (arr[i] - m);
+    return Math.sqrt(s / (arr.length - 1));
+  }
+
+  function randn() {
+    var u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  var SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+
+  function sup(n) {
+    return String(n).split('').map(function (ch) { return SUP[ch] || ch; }).join('');
+  }
+
+  function sci(v, digits) {
+    if (v == null || !isFinite(v)) return '—';
+    if (v === 0) return '0';
+    var e = Math.floor(Math.log10(Math.abs(v)));
+    var m = v / Math.pow(10, e);
+    if (Math.abs(m) >= 9.995) { m /= 10; e += 1; }
+    return m.toFixed(digits == null ? 2 : digits) + ' × 10' + sup(e);
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function rr(ctx, x, y, w, h, r) {
+    if (ctx.roundRect) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+    } else {
+      roundRectPath(ctx, x, y, w, h, r);
+    }
+  }
+
+  /* ---------------- configuration geometry ---------------- */
+
+  function ballRadius(where) { return where === 'outer' ? R_OUTER : R_INNER; }
+
+  function configById(id) {
+    for (var i = 0; i < CONFIGS.length; i++) if (CONFIGS[i].id === id) return CONFIGS[i];
+    return CONFIGS[0];
+  }
+
+  function meanBallRadius(cfg) {
+    if (!cfg || !cfg.balls.length) return 0;
+    var s = 0;
+    for (var i = 0; i < cfg.balls.length; i++) s += ballRadius(cfg.balls[i][1]);
+    return s / cfg.balls.length;
+  }
+
+  /**
+   * Everything the run needs for one arrangement: the geometry, the total
+   * moment of inertia about the axis, and the resulting acceleration and time.
+   * A body rolling without slipping has a = g sin θ · m r₀² / (m r₀² + I).
+   */
+  function setupFor(id) {
+    var cfg = configById(id);
+    var sin = INCLINE_H / TRAVEL_D;
+    var theta = Math.asin(clamp(sin, 0, 1));
+
+    var iDisk = 0.5 * DISK_MASS * DISK_RADIUS * DISK_RADIUS;
+    var iBalls = 0;
+    for (var i = 0; i < cfg.balls.length; i++) {
+      var r = ballRadius(cfg.balls[i][1]);
+      iBalls += BALL_MASS * r * r;          // balls are clamped in place, so no spin term
+    }
+
+    var nBalls = cfg.balls.length;
+    var mass = DISK_MASS + nBalls * BALL_MASS;
+    var mrr = mass * DISK_RADIUS * DISK_RADIUS;
+    var iTotal = iDisk + iBalls;
+    var accel = G_ACC * sin * mrr / (mrr + iTotal);
+    var tTrue = Math.sqrt(2 * TRAVEL_D / accel);
+
+    return {
+      id: cfg.id,
+      cfg: cfg,
+      h: INCLINE_H,
+      d: TRAVEL_D,
+      sin: sin,
+      thetaDeg: theta * 180 / Math.PI,
+      nBalls: nBalls,
+      mass: mass,
+      iDisk: iDisk,
+      iBalls: iBalls,
+      iTotal: iTotal,
+      accel: accel,
+      tTrue: tTrue,
+      vEnd: accel * tTrue,
+      omegaEnd: accel * tTrue / DISK_RADIUS
+    };
+  }
+
+  /* ---------------- state ---------------- */
+
+  var state = {
+    caseId: 'disk',
+    speed: 1,
+    trials: {},
+    lastRun: null,
+    auto: false
+  };
+  CONFIGS.forEach(function (cfg) { state.trials[cfg.id] = []; });
+
+  var sim = {
+    running: false,
+    t: 0,
+    s: 0,
+    v: 0,
+    phi: 0,
+    setup: setupFor('disk'),
+    duration: 0,
+    speed: 1,
+    samples: [],
+    nextIndex: 0,
+    pendingId: 'disk',
+    resolve: null
+  };
+
+  /* ---------------- dom ---------------- */
+
+  var themeToggle = $('themeToggle');
+  var canvasWrap = $('canvasWrap');
+  var sceneCanvas = $('scene');
+  var caseOptions = $('caseOptions');
+  var runBtn = $('runBtn');
+  var runBtnLabel = $('runBtnLabel');
+  var autoBtn = $('autoBtn');
+  var clearBtn = $('clearBtn');
+  var statusLine = $('statusLine');
+  var trialPill = $('trialPill');
+  var resultPill = $('resultPill');
+  var dataBody = $('dataBody');
+  var dataCount = $('dataCount');
+  var chartXT = $('chartXT');
+  var chartVT = $('chartVT');
+  var chartCASE = $('chartCASE');
+  var statCase = $('statCase');
+  var statTheta = $('statTheta');
+  var statSin = $('statSin');
+  var statD = $('statD');
+  var statAccel = $('statAccel');
+  var statTime = $('statTime');
+  var statSpeed = $('statSpeed');
+  var statOmega = $('statOmega');
+  var statI = $('statI');
+  var exploreToggle = $('exploreToggle');
+  var explorePanel = $('explorePanel');
+  var exploreDiskMass = $('exploreDiskMass');
+  var exploreDiskRadius = $('exploreDiskRadius');
+  var exploreBallMass = $('exploreBallMass');
+  var exploreBallRadius = $('exploreBallRadius');
+  var exploreHint = $('exploreHint');
+  var exploreApply = $('exploreApply');
+  var exploreReset = $('exploreReset');
+
+  var sceneW = 0, sceneH = 0, sceneDpr = 1;
+  var charts = {};
+  var paletteCache = null;
+
+  /* ---------------- theme palette ---------------- */
+
+  function palette() {
+    if (paletteCache) return paletteCache;
+    var css = getComputedStyle(document.documentElement);
+    function v(name) { return css.getPropertyValue(name).trim(); }
+    paletteCache = {
+      panel: v('--panel'),
+      panel2: v('--panel-2'),
+      border: v('--border'),
+      text: v('--text'),
+      muted: v('--muted'),
+      faint: v('--faint'),
+      grid: v('--grid'),
+      axis: v('--axis'),
+      accent: v('--accent'),
+      accent2: v('--accent-2'),
+      good: v('--good'),
+      sceneTop: v('--scene-top'),
+      sceneBottom: v('--scene-bottom'),
+      sceneFloor: v('--scene-floor'),
+      track: v('--viz-track'),
+      trackEdge: v('--viz-track-edge'),
+      trackHi: v('--viz-track-hi'),
+      block: v('--viz-block'),
+      blockEdge: v('--viz-block-edge'),
+      disk: v('--viz-disk'),
+      diskHi: v('--viz-disk-hi'),
+      diskEdge: v('--viz-disk-edge'),
+      diskHub: v('--viz-disk-hub'),
+      ball: v('--viz-ball'),
+      ballHi: v('--viz-ball-hi'),
+      mark: v('--viz-mark')
+    };
+    return paletteCache;
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('moi-theme', theme); } catch (e) {}
+    themeToggle.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    paletteCache = null;
+    drawScene();
+    drawCharts();
+  }
+
+  themeToggle.addEventListener('click', function () {
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ---------------- measurement + analysis ---------------- */
+
+  /** I from a measured travel time: a = 2d/t², then I = m r₀² (g sin θ / a − 1). */
+  function inertiaFromTime(st, t) {
+    if (!t || t <= 0) return 0;
+    var a = 2 * TRAVEL_D / (t * t);
+    var ratio = (G_ACC * st.sin) / a;
+    var i = st.mass * DISK_RADIUS * DISK_RADIUS * (ratio - 1);
+    return isFinite(i) && i > 0 ? i : 0;
+  }
+
+  function analyze(id, tMeas) {
+    var st = setupFor(id);
+    var a = 2 * TRAVEL_D / (tMeas * tMeas);
+    var vAvg = TRAVEL_D / tMeas;
+    return {
+      id: id,
+      cfg: st.cfg,
+      setup: st,
+      tMeas: tMeas,
+      tTrue: st.tTrue,
+      accel: a,
+      vAvg: vAvg,
+      omegaAvg: vAvg / DISK_RADIUS,
+      iMeas: inertiaFromTime(st, tMeas)
+    };
+  }
+
+  function computeResults() {
+    var rows = [];
+    CONFIGS.forEach(function (cfg) {
+      var arr = state.trials[cfg.id] || [];
+      if (!arr.length) return;
+      var st = setupFor(cfg.id);
+      var tMean = mean(arr);
+      var vAvg = TRAVEL_D / tMean;
+      rows.push({
+        cfg: cfg,
+        st: st,
+        n: arr.length,
+        t: tMean,
+        tSd: stdev(arr),
+        a: 2 * TRAVEL_D / (tMean * tMean),
+        v: vAvg,
+        omega: vAvg / DISK_RADIUS,
+        i: inertiaFromTime(st, tMean)
+      });
+    });
+
+    var diskRow = null;
+    rows.forEach(function (r) { if (r.cfg.id === 'disk') diskRow = r; });
+    var iDiskMeas = diskRow ? diskRow.i : null;
+    var iDiskTheory = 0.5 * DISK_MASS * DISK_RADIUS * DISK_RADIUS;
+
+    rows.forEach(function (r) {
+      r.iEach = (r.cfg.id !== 'disk' && iDiskMeas != null && r.st.nBalls)
+        ? (r.i - iDiskMeas) / r.st.nBalls
+        : null;
+    });
+
+    return {
+      rows: rows,
+      iDiskMeas: iDiskMeas,
+      iDiskTheory: iDiskTheory,
+      diffPct: iDiskMeas != null ? (iDiskMeas - iDiskTheory) / iDiskTheory * 100 : null
+    };
+  }
+
+  /* ---------------- status + stats ---------------- */
+
+  function setBadge(kind, text) {
+    var el = $('runBadge');
+    el.dataset.state = kind;
+    el.textContent = text;
+  }
+
+  function setStatus(msg) {
+    statusLine.textContent = msg;
+  }
+
+  function updateRunUI() {
+    var busy = sim.running || state.auto;
+    runBtn.disabled = busy;
+    autoBtn.disabled = busy;
+    clearBtn.disabled = busy;
+    exploreApply.disabled = busy;
+    exploreReset.disabled = busy;
+    var btns = caseOptions.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) btns[i].disabled = busy;
+
+    var n = (state.trials[state.caseId] || []).length;
+    runBtnLabel.textContent = busy
+      ? 'Timing…'
+      : (n >= MAX_TRIALS ? 'Retake trial ' + MAX_TRIALS : 'Release disk');
+
+    trialPill.textContent = n ? n + ' / ' + MAX_TRIALS + ' trials' : 'No run yet';
+    trialPill.dataset.tone = n >= MAX_TRIALS ? 'good' : '';
+  }
+
+  function updateCaseUI() {
+    var btns = caseOptions.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      var active = btns[i].dataset.caseId === state.caseId;
+      btns[i].classList.toggle('is-active', active);
+      btns[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    $('caseHint').textContent = configById(state.caseId).hint;
+  }
+
+  function updateHud() {
+    var st = sim.setup;
+    $('hudTime').textContent = sim.t.toFixed(2);
+    $('hudVel').textContent = sim.v.toFixed(2);
+    $('hudOmega').textContent = (sim.v / DISK_RADIUS).toFixed(1);
+    $('hudTheta').textContent = st.thetaDeg.toFixed(1) + '°';
+    $('hudSin').textContent = st.sin.toFixed(3);
+    $('hudI').textContent = sci(st.iTotal, 2);
+  }
+
+  function updateStats() {
+    var run = state.lastRun;
+    var st = run ? run.setup : sim.setup;
+    statCase.textContent = (run ? run.cfg : configById(state.caseId)).label;
+    statTheta.textContent = st.thetaDeg.toFixed(1) + '°';
+    statSin.textContent = st.sin.toFixed(3);
+    statD.textContent = TRAVEL_D.toFixed(3) + ' m';
+    statTime.textContent = run ? run.tMeas.toFixed(2) + ' s' : '—';
+    statSpeed.textContent = run ? run.vAvg.toFixed(3) + ' m/s' : '—';
+    statOmega.textContent = run ? run.omegaAvg.toFixed(2) + ' rad/s' : '—';
+    statAccel.textContent = run ? run.accel.toFixed(3) + ' m/s²' : '—';
+    statI.textContent = run ? sci(run.iMeas, 2) + ' kg·m²' : '—';
+  }
+
+  /* ---------------- table + results ---------------- */
+
+  function renderTable() {
+    var html = '';
+    var total = 0;
+    CONFIGS.forEach(function (cfg) {
+      var arr = state.trials[cfg.id] || [];
+      total += arr.length;
+      var st = setupFor(cfg.id);
+      var cells = '';
+      for (var i = 0; i < MAX_TRIALS; i++) {
+        cells += '<td' + (arr[i] == null ? ' class="empty"' : '') + '>' +
+          (arr[i] != null ? arr[i].toFixed(2) : '—') + '</td>';
+      }
+      var tMean = arr.length ? mean(arr) : null;
+      html += '<tr data-case-id="' + cfg.id + '"' + (cfg.id === state.caseId ? ' class="is-current"' : '') + '>' +
+        '<td class="case-name">' + cfg.label + '</td>' + cells +
+        '<td class="avg">' + (tMean != null ? tMean.toFixed(2) : '—') + '</td>' +
+        '<td>' + (tMean != null ? (TRAVEL_D / tMean).toFixed(3) : '—') + '</td>' +
+        '<td>' + (tMean != null ? sci(inertiaFromTime(st, tMean), 1) : '—') + '</td>' +
+        '</tr>';
+    });
+    dataBody.innerHTML = html;
+    dataCount.textContent = total + (total === 1 ? ' trial' : ' trials');
+  }
+
+  function renderResults() {
+    var res = computeResults();
+    var deltaEl = $('resultDelta');
+    var noteEl = $('resultNote');
+    var heroEl = $('resultI');
+
+    if (res.iDiskMeas == null) {
+      heroEl.textContent = '—';
+      deltaEl.hidden = true;
+    } else {
+      heroEl.textContent = sci(res.iDiskMeas, 2);
+      deltaEl.hidden = false;
+      deltaEl.textContent = (res.diffPct >= 0 ? '+' : '') + res.diffPct.toFixed(1) + '%';
+      // the few percent the page asks for: amber means outside the band
+      deltaEl.dataset.tone = Math.abs(res.diffPct) <= 5 ? '' : 'warn';
+    }
+
+    $('resultTheory').textContent = sci(res.iDiskTheory, 2) + ' kg·m²';
+    $('resultBallTheory').textContent = sci(BALL_MASS * R_OUTER * R_OUTER, 2) + ' kg·m²';
+
+    var recorded = res.rows.length;
+    $('resultN').textContent = recorded + ' / ' + CONFIGS.length;
+    resultPill.textContent = recorded ? recorded + ' recorded' : 'No data';
+    resultPill.dataset.tone = recorded >= CONFIGS.length ? 'good' : (recorded ? 'accent' : '');
+
+    var html = '';
+    res.rows.forEach(function (r) {
+      if (r.cfg.id === 'disk') return;
+      html += '<div><dt>' + r.cfg.short + ' · I total</dt><dd>' + sci(r.i, 2) + '</dd></div>';
+      html += '<div><dt>' + r.cfg.short + ' · each ball</dt><dd>' +
+        (r.iEach != null ? sci(r.iEach, 2) : '—') + '</dd></div>';
+    });
+    $('caseList').innerHTML = html;
+
+    if (!recorded) {
+      noteEl.textContent = 'Time the disk alone three times, then repeat each ball arrangement.';
+    } else if (res.iDiskMeas == null) {
+      noteEl.textContent = 'Record the disk alone to get its moment of inertia before adding the steel balls.';
+    } else {
+      var ballRows = res.rows.filter(function (r) { return r.cfg.id !== 'disk'; });
+      if (!ballRows.length) {
+        noteEl.textContent = 'Disk inertia measured. Add a ball arrangement to separate the balls from the disk.';
+      } else {
+        var fastest = ballRows.slice().sort(function (a, b) { return a.t - b.t; })[0];
+        noteEl.textContent = 'I = m r₀² (g sin θ / a − 1) with a = 2d / t². ' + fastest.cfg.name +
+          ' was fastest (' + fastest.t.toFixed(2) + ' s) because it carries the smallest moment of inertia.';
+      }
+    }
+  }
+
+  function updateMeta() {
+    var run = state.lastRun;
+    $('xtMeta').textContent = run
+      ? run.cfg.short + ' · stopwatch ' + run.tMeas.toFixed(2) + ' s'
+      : 'No run recorded yet';
+    $('vtMeta').textContent = run
+      ? run.cfg.short + ' · v̄ = ' + run.vAvg.toFixed(3) + ' m/s'
+      : 'No run recorded yet';
+    var res = computeResults();
+    $('caseMeta').textContent = res.rows.length
+      ? res.rows.length + ' of ' + CONFIGS.length + ' arrangements'
+      : 'Record a run to plot moment of inertia';
+  }
+
+  function renderAll() {
+    updateRunUI();
+    updateStats();
+    renderTable();
+    renderResults();
+    updateMeta();
+    drawCharts();
+    renderAssignmentWork();
+  }
+
+  /* ---------------- scene ---------------- */
+
+  function resizeScene() {
+    var rect = canvasWrap.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    sceneW = Math.max(240, Math.round(rect.width));
+    sceneH = Math.max(200, Math.round(rect.height));
+    sceneDpr = dpr;
+    sceneCanvas.width = Math.round(sceneW * dpr);
+    sceneCanvas.height = Math.round(sceneH * dpr);
+    drawScene();
+  }
+
+  function geometry() {
+    var padT = 62, padB = 52, padL = 34, padR = 34;
+    var x0 = padL + 30;
+    var x1 = Math.max(x0 + 140, sceneW - padR - 12);
+    var span = x1 - x0;
+    var drop = span * 0.30;                    // drawn slope is exaggerated for clarity
+    var y1 = sceneH - padB - 42;
+    var y0 = y1 - drop;
+    if (y0 < padT + 16) {
+      y0 = padT + 16;
+      y1 = y0 + drop;
+    }
+    var dx = x1 - x0, dy = y1 - y0;
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var ux = dx / len, uy = dy / len;
+    return {
+      x0: x0, y0: y0, x1: x1, y1: y1,
+      ux: ux, uy: uy,
+      nx: uy, ny: -ux,                          // normal pointing up, out of the board
+      len: len,
+      radiusPx: clamp(span * 0.088, 20, 64)
+    };
+  }
+
+  function pointAt(g, f) {
+    return { x: g.x0 + (g.x1 - g.x0) * f, y: g.y0 + (g.y1 - g.y0) * f };
+  }
+
+  function arrow(c, x, y, dx, dy, color) {
+    var len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 5) return;
+    var ux = dx / len, uy = dy / len;
+    var head = Math.min(10, len * 0.45);
+    c.save();
+    c.strokeStyle = color;
+    c.fillStyle = color;
+    c.lineWidth = 2.2;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + dx - ux * head * 0.8, y + dy - uy * head * 0.8);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(x + dx, y + dy);
+    c.lineTo(x + dx - ux * head - uy * head * 0.55, y + dy - uy * head + ux * head * 0.55);
+    c.lineTo(x + dx - ux * head + uy * head * 0.55, y + dy - uy * head - ux * head * 0.55);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
+  function drawMark(c, g, f, label, P) {
+    var p = pointAt(g, f);
+    var out = 14;
+    c.save();
+    c.strokeStyle = P.mark;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(p.x + g.nx * 2, p.y + g.ny * 2);
+    c.lineTo(p.x + g.nx * out, p.y + g.ny * out);
+    c.stroke();
+    c.fillStyle = P.mark;
+    c.font = '600 9.5px ' + FONT;
+    c.textAlign = label === 'stop' ? 'right' : 'left';
+    c.fillText(label, p.x + g.nx * (out + 5) + (label === 'stop' ? 4 : -2), p.y + g.ny * (out + 12));
+    c.restore();
+  }
+
+  function drawDisk(c, cx, cy, R, phi, cfg, P) {
+    c.save();
+
+    c.globalAlpha = 0.16;
+    c.fillStyle = '#000';
+    c.beginPath();
+    c.ellipse(cx, cy + R * 0.94, R * 0.92, R * 0.14, 0, 0, Math.PI * 2);
+    c.fill();
+    c.globalAlpha = 1;
+
+    var body = c.createRadialGradient(cx - R * 0.36, cy - R * 0.42, R * 0.12, cx, cy, R * 1.05);
+    body.addColorStop(0, P.diskHi);
+    body.addColorStop(1, P.disk);
+    c.beginPath();
+    c.arc(cx, cy, R, 0, Math.PI * 2);
+    c.fillStyle = body;
+    c.fill();
+    c.lineWidth = Math.max(1.5, R * 0.05);
+    c.strokeStyle = P.diskEdge;
+    c.stroke();
+
+    // empty placeholders on both rims
+    c.strokeStyle = P.diskHub;
+    c.lineWidth = 1;
+    c.globalAlpha = 0.45;
+    [[R_OUTER, 0], [R_OUTER, 90], [R_OUTER, 180], [R_OUTER, 270],
+      [R_INNER, 0], [R_INNER, 90], [R_INNER, 180], [R_INNER, 270]].forEach(function (ph) {
+      var a = ph[1] * Math.PI / 180 + phi;
+      var rad = ph[0] / DISK_RADIUS * R;
+      c.beginPath();
+      c.arc(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, Math.max(2.5, R * 0.075), 0, Math.PI * 2);
+      c.stroke();
+    });
+    c.globalAlpha = 1;
+
+    // hub
+    c.beginPath();
+    c.arc(cx, cy, R * 0.15, 0, Math.PI * 2);
+    c.fillStyle = P.diskHub;
+    c.fill();
+
+    // steel balls
+    var br = Math.max(3, BALL_RADIUS / DISK_RADIUS * R);
+    cfg.balls.forEach(function (b) {
+      var a = b[0] * Math.PI / 180 + phi;
+      var rad = ballRadius(b[1]) / DISK_RADIUS * R;
+      var bx = cx + Math.cos(a) * rad;
+      var by = cy + Math.sin(a) * rad;
+      var ball = c.createRadialGradient(bx - br * 0.4, by - br * 0.42, br * 0.15, bx, by, br);
+      ball.addColorStop(0, P.ballHi);
+      ball.addColorStop(1, P.ball);
+      c.beginPath();
+      c.arc(bx, by, br, 0, Math.PI * 2);
+      c.fillStyle = ball;
+      c.fill();
+      c.lineWidth = 0.8;
+      c.strokeStyle = P.diskEdge;
+      c.stroke();
+    });
+
+    c.restore();
+  }
+
+  function drawScene() {
+    if (!sceneW || !sceneH) return;
+    var c = sceneCanvas.getContext('2d');
+    var P = palette();
+    c.setTransform(sceneDpr, 0, 0, sceneDpr, 0, 0);
+    c.clearRect(0, 0, sceneW, sceneH);
+
+    var bg = c.createLinearGradient(0, 0, 0, sceneH);
+    bg.addColorStop(0, P.sceneTop);
+    bg.addColorStop(1, P.sceneBottom);
+    c.fillStyle = bg;
+    c.fillRect(0, 0, sceneW, sceneH);
+
+    var g = geometry();
+    var st = sim.setup;
+    var yTable = g.y1 + 30;
+
+    // table
+    c.strokeStyle = P.sceneFloor;
+    c.lineWidth = 3;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(18, yTable);
+    c.lineTo(sceneW - 18, yTable);
+    c.stroke();
+
+    // riser block under the raised end
+    var bw = Math.max(20, g.radiusPx * 0.5);
+    rr(c, g.x0 - bw / 2, g.y0 + 2, bw, Math.max(8, yTable - g.y0 - 2), 4);
+    c.fillStyle = P.block;
+    c.fill();
+    c.strokeStyle = P.blockEdge;
+    c.lineWidth = 1.2;
+    c.stroke();
+
+    // board
+    c.save();
+    c.lineCap = 'round';
+    c.strokeStyle = P.trackEdge;
+    c.lineWidth = 12;
+    c.beginPath();
+    c.moveTo(g.x0 - 10, g.y0 - 2);
+    c.lineTo(g.x1 + 10, g.y1 + 2);
+    c.stroke();
+    c.strokeStyle = P.track;
+    c.lineWidth = 8.5;
+    c.beginPath();
+    c.moveTo(g.x0 - 10, g.y0 - 2);
+    c.lineTo(g.x1 + 10, g.y1 + 2);
+    c.stroke();
+    c.globalAlpha = 0.65;
+    c.strokeStyle = P.trackHi;
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(g.x0 - 8, g.y0 - 5);
+    c.lineTo(g.x1 + 8, g.y1 - 1);
+    c.stroke();
+    c.restore();
+
+    // start and stop marks
+    drawMark(c, g, 0, 'start', P);
+    drawMark(c, g, 1, 'stop', P);
+
+    // distance label along the board
+    c.save();
+    var mid = pointAt(g, 0.5);
+    c.translate(mid.x, mid.y + g.ny * (g.radiusPx * 1.55));
+    c.rotate(Math.atan2(g.uy, g.ux));
+    c.fillStyle = P.muted;
+    c.font = '600 10.5px ' + FONT;
+    c.textAlign = 'center';
+    c.fillText('d = ' + TRAVEL_D.toFixed(2) + ' m', 0, 0);
+    c.restore();
+
+    // incline angle at the low end
+    var thetaDraw = Math.atan2(g.uy, g.ux);
+    var arcR = clamp(g.radiusPx * 0.85, 26, 48);
+    c.save();
+    c.strokeStyle = P.axis;
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.arc(g.x1, g.y1, arcR, Math.PI, Math.PI + thetaDraw, false);
+    c.stroke();
+    c.fillStyle = P.muted;
+    c.font = '600 10px ' + FONT;
+    c.textAlign = 'left';
+    c.fillText('θ = ' + st.thetaDeg.toFixed(1) + '°',
+      g.x1 - arcR - 4, g.y1 - arcR * 0.42 - 4);
+    c.restore();
+
+    // riser height dimension
+    var dimX = Math.max(14, g.x0 - bw / 2 - 16);
+    c.save();
+    c.strokeStyle = P.axis;
+    c.lineWidth = 1.1;
+    c.setLineDash([4, 3]);
+    c.beginPath();
+    c.moveTo(dimX, yTable);
+    c.lineTo(dimX, g.y0);
+    c.stroke();
+    c.setLineDash([]);
+    c.beginPath();
+    c.moveTo(dimX - 4, g.y0);
+    c.lineTo(dimX + 4, g.y0);
+    c.moveTo(dimX - 4, yTable);
+    c.lineTo(dimX + 4, yTable);
+    c.stroke();
+    c.translate(dimX - 7, (yTable + g.y0) / 2);
+    c.rotate(-Math.PI / 2);
+    c.fillStyle = P.muted;
+    c.font = '600 9.5px ' + FONT;
+    c.textAlign = 'center';
+    c.fillText('h = ' + (INCLINE_H * 100).toFixed(1) + ' cm', 0, 0);
+    c.restore();
+
+    // disk
+    var f = clamp(sim.s / TRAVEL_D, 0, 1);
+    var p = pointAt(g, f);
+    var R = g.radiusPx;
+    var cx = p.x + g.nx * R;
+    var cy = p.y + g.ny * R;
+    drawDisk(c, cx, cy, R, sim.phi, configById(state.caseId), P);
+
+    // velocity arrow while running
+    if (sim.running && sim.v > 0.02) {
+      var grow = 16 + 54 * clamp(sim.v / (st.vEnd || 1), 0, 1);
+      arrow(c, cx + g.ux * (R * 1.1), cy + g.uy * (R * 1.1), g.ux * grow, g.uy * grow, P.accent);
+    }
+  }
+
+  /* ---------------- simulation ---------------- */
+
+  function sampleAt(tt) {
+    var st = sim.setup;
+    var s = Math.min(TRAVEL_D, 0.5 * st.accel * tt * tt);
+    var v = Math.min(st.vEnd, st.accel * tt);
+    return { t: tt, s: s, v: v, w: v / DISK_RADIUS };
+  }
+
+  function startRun(id, speed) {
+    var st = setupFor(id);
+    state.caseId = id;
+    sim.setup = st;
+    sim.pendingId = id;
+    sim.t = 0;
+    sim.s = 0;
+    sim.v = 0;
+    sim.phi = 0;
+    sim.samples = [sampleAt(0)];
+    sim.nextIndex = 1;
+    sim.duration = st.tTrue;
+    sim.speed = speed || state.speed;
+    sim.running = true;
+
+    setBadge('running', 'Timing');
+    setStatus('Disk released — stop the watch at the lower mark.');
+    updateCaseUI();
+    updateHud();
+    updateRunUI();
+    drawScene();
+
+    return new Promise(function (resolve) { sim.resolve = resolve; });
+  }
+
+  function advanceSim(dt) {
+    var st = sim.setup;
+    sim.t += dt;
+
+    if (sim.t >= sim.duration) {
+      sim.t = sim.duration;
+      sim.s = TRAVEL_D;
+      sim.v = st.vEnd;
+      sim.phi = TRAVEL_D / DISK_RADIUS;
+      while (sim.nextIndex / SAMPLE_RATE <= sim.duration && sim.samples.length < MAX_SAMPLES) {
+        sim.samples.push(sampleAt(sim.nextIndex / SAMPLE_RATE));
+        sim.nextIndex++;
+      }
+      finishRun();
+      return;
+    }
+
+    sim.s = 0.5 * st.accel * sim.t * sim.t;
+    sim.v = st.accel * sim.t;
+    sim.phi = sim.s / DISK_RADIUS;
+    while (sim.nextIndex / SAMPLE_RATE <= sim.t && sim.samples.length < MAX_SAMPLES) {
+      sim.samples.push(sampleAt(sim.nextIndex / SAMPLE_RATE));
+      sim.nextIndex++;
+    }
+  }
+
+  function recordTrial(id, t) {
+    var arr = state.trials[id] || (state.trials[id] = []);
+    if (arr.length < MAX_TRIALS) arr.push(t);
+    else arr[MAX_TRIALS - 1] = t;
+    saveTrials();
+  }
+
+  function finishRun() {
+    var id = sim.pendingId;
+    sim.running = false;
+
+    // the stopwatch is a person: a small lag plus reaction scatter
+    var measured = sim.setup.tTrue * (1 + STOPWATCH_BIAS) + randn() * STOPWATCH_SIGMA;
+    measured = Math.max(0.2, measured);
+
+    var run = analyze(id, measured);
+    run.samples = sim.samples.slice();
+    state.lastRun = run;
+    recordTrial(id, measured);
+
+    setBadge('done', 'Recorded');
+    setStatus(run.cfg.name + ' — t = ' + measured.toFixed(2) + ' s, a = ' +
+      run.accel.toFixed(3) + ' m/s², I = ' + sci(run.iMeas, 2) + ' kg·m².');
+    updateHud();
+    renderAll();
+    drawScene();
+
+    if (sim.resolve) {
+      var done = sim.resolve;
+      sim.resolve = null;
+      done(run);
+    }
+  }
+
+  async function autoRun() {
+    if (sim.running || state.auto) return;
+    state.auto = true;
+    setBadge('auto', 'Auto-run');
+    setStatus('Collecting three stopwatch trials for every arrangement…');
+    updateRunUI();
+
+    try {
+      for (var i = 0; i < CONFIGS.length; i++) {
+        var cfg = CONFIGS[i];
+        if (cfg.id !== state.caseId) {
+          state.caseId = cfg.id;
+          state.lastRun = null;
+          sim.setup = setupFor(cfg.id);
+          sim.duration = sim.setup.tTrue;
+          sim.t = 0;
+          sim.s = 0;
+          sim.v = 0;
+          sim.phi = 0;
+          updateCaseUI();
+          renderTable();
+          updateHud();
+          drawScene();
+        }
+        while ((state.trials[cfg.id] || []).length < MAX_TRIALS && state.auto) {
+          await startRun(cfg.id, 8);
+          await sleep(130);
+        }
+      }
+    } finally {
+      state.auto = false;
+      sim.running = false;
+      renderAll();
+      drawScene();
+      var res = computeResults();
+      setBadge('done', 'Complete');
+      setStatus(res.iDiskMeas != null
+        ? 'Auto-run finished — disk inertia I = ' + sci(res.iDiskMeas, 2) + ' kg·m².'
+        : 'Auto-run finished.');
+    }
+  }
+
+  /* ---------------- arrangement + buttons ---------------- */
+
+  function buildCaseButtons() {
+    CONFIGS.forEach(function (cfg) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'block-btn' + (cfg.id === state.caseId ? ' is-active' : '');
+      b.dataset.caseId = cfg.id;
+      b.setAttribute('aria-pressed', cfg.id === state.caseId ? 'true' : 'false');
+      b.title = cfg.name;
+      b.textContent = cfg.label;
+      caseOptions.appendChild(b);
+    });
+  }
+
+  function selectCase(id) {
+    if (sim.running || state.auto || id === state.caseId) return;
+    state.caseId = id;
+    state.lastRun = null;
+    sim.setup = setupFor(id);
+    sim.t = 0;
+    sim.s = 0;
+    sim.v = 0;
+    sim.phi = 0;
+    sim.duration = sim.setup.tTrue;
+    sim.samples = [];
+    sim.nextIndex = 0;
+
+    updateCaseUI();
+    setBadge('idle', 'Idle');
+    setStatus(configById(id).name + ' — I = ' + sci(sim.setup.iTotal, 2) +
+      ' kg·m². Stop the watch at the lower mark.');
+    updateHud();
+    renderAll();
+    drawScene();
+  }
+
+  caseOptions.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-case-id]');
+    if (btn) selectCase(btn.dataset.caseId);
+  });
+
+  dataBody.addEventListener('click', function (e) {
+    var tr = e.target.closest('tr[data-case-id]');
+    if (tr) selectCase(tr.dataset.caseId);
+  });
+
+  runBtn.addEventListener('click', function () {
+    if (sim.running || state.auto) return;
+    startRun(state.caseId, state.speed);
+  });
+
+  autoBtn.addEventListener('click', function () {
+    if (sim.running || state.auto) return;
+    autoRun();
+  });
+
+  // One erase path for the clear button and for explore mode: recorded times belong
+  // to the apparatus they were taken on, so a new apparatus cannot keep them.
+  function clearData(statusMsg) {
+    CONFIGS.forEach(function (cfg) { state.trials[cfg.id] = []; });
+    saveTrials();
+    state.lastRun = null;
+    sim.t = 0;
+    sim.s = 0;
+    sim.v = 0;
+    sim.phi = 0;
+    sim.samples = [];
+    sim.nextIndex = 0;
+    sim.setup = setupFor(state.caseId);
+    sim.duration = sim.setup.tTrue;
+    setBadge('idle', 'Idle');
+    setStatus(statusMsg);
+    updateHud();
+    renderAll();
+    drawScene();
+  }
+
+  clearBtn.addEventListener('click', function () {
+    if (sim.running || state.auto) return;
+    clearData('Data cleared. Pick an arrangement and release the disk.');
+  });
+
+  /* ---------------- explore mode ---------------- */
+
+  // The arrangements keep their geometry; only the apparatus they are clamped to is
+  // replaced. The "outer" chip states r₁, and the constants table states all four, so
+  // both are rewritten from the values in force rather than left quoting the lab's.
+  function refreshCaseHints() {
+    for (var i = 0; i < CONFIGS.length; i++) {
+      if (CONFIGS[i].id === 'outer') CONFIGS[i].hint = 'r₁ = ' + (R_OUTER * 100).toFixed(2) + ' cm';
+    }
+  }
+
+  function apparatusText() {
+    var custom = Math.abs(DISK_MASS - LAB.diskMass) > 1e-9 ||
+      Math.abs(DISK_RADIUS - LAB.diskRadius) > 1e-9 ||
+      Math.abs(BALL_MASS - LAB.ballMass) > 1e-9 ||
+      Math.abs(R_OUTER - LAB.rOuter) > 1e-9;
+    return (custom ? 'Explore mode — ' : 'Shipped apparatus — ') +
+      'disk ' + DISK_MASS.toFixed(3) + ' kg at ' + (DISK_RADIUS * 100).toFixed(1) +
+      ' cm, ball ' + (BALL_MASS * 1000).toFixed(0) + ' g at r\u2081 = ' +
+      (R_OUTER * 100).toFixed(1) + ' cm';
+  }
+
+  function refreshApparatus() {
+    var text = 'Apparatus used: ' + apparatusText();
+    document.querySelectorAll('.print-apparatus').forEach(function (el) {
+      el.textContent = text;
+    });
+  }
+
+  function showApparatus() {
+    $('constDiskMass').textContent = DISK_MASS.toFixed(3) + ' kg';
+    $('constDiskRadius').textContent = (DISK_RADIUS * 100).toFixed(2) + ' cm';
+    $('constBallMass').textContent = (BALL_MASS * 1000).toFixed(1) + ' g';
+    $('constOuter').textContent = (R_OUTER * 100).toFixed(2) + ' cm';
+    refreshApparatus();
+  }
+
+  var APPARATUS_KEY = 'moi-apparatus';
+
+  // The recorded times are measurements of the apparatus, so the apparatus has to
+  // come back with them: a reload must not pair stored times with the lab's disk.
+  function saveApparatus() {
+    try {
+      localStorage.setItem(APPARATUS_KEY, JSON.stringify({
+        diskMass: DISK_MASS, diskRadius: DISK_RADIUS, ballMass: BALL_MASS, rOuter: R_OUTER
+      }));
+    } catch (e) {}
+  }
+
+  function restoreApparatus() {
+    try {
+      var a = JSON.parse(localStorage.getItem(APPARATUS_KEY) || 'null');
+      if (!a || typeof a !== 'object') return;
+      if (isFinite(a.diskMass)) DISK_MASS = clamp(a.diskMass, 0.200, 0.600);
+      if (isFinite(a.diskRadius)) DISK_RADIUS = clamp(a.diskRadius, 0.040, 0.090);
+      if (isFinite(a.ballMass)) BALL_MASS = clamp(a.ballMass, 0.020, 0.100);
+      if (isFinite(a.rOuter)) R_OUTER = Math.min(clamp(a.rOuter, 0.030, 0.080), DISK_RADIUS - 0.002);
+      BALL_RADIUS = LAB.ballRadius * Math.cbrt(BALL_MASS / LAB.ballMass);
+      exploreDiskMass.value = DISK_MASS.toFixed(3);
+      exploreDiskRadius.value = (DISK_RADIUS * 100).toFixed(1);
+      exploreBallMass.value = (BALL_MASS * 1000).toFixed(0);
+      exploreBallRadius.value = (R_OUTER * 100).toFixed(1);
+    } catch (e) {}
+  }
+
+  function applyExplore() {
+    var dm = parseFloat(exploreDiskMass.value);
+    var dr = parseFloat(exploreDiskRadius.value);
+    var bm = parseFloat(exploreBallMass.value);
+    var ro = parseFloat(exploreBallRadius.value);
+    if (!isFinite(dm) || !isFinite(dr) || !isFinite(bm) || !isFinite(ro)) {
+      exploreHint.textContent = 'Enter a number in every field.';
+      return;
+    }
+    if (sim.running || state.auto) {
+      exploreHint.textContent = 'Wait for the run to finish before changing the apparatus.';
+      return;
+    }
+    DISK_MASS = clamp(dm, 0.200, 0.600);
+    DISK_RADIUS = clamp(dr, 4.0, 9.0) / 100;
+    BALL_MASS = clamp(bm, 20, 100) / 1000;
+    // r₁ is a rim on the disk, so it cannot sit outside the disk it is clamped to
+    R_OUTER = Math.min(clamp(ro, 3.0, 8.0), DISK_RADIUS * 100 - 0.2) / 100;
+    BALL_RADIUS = LAB.ballRadius * Math.cbrt(BALL_MASS / LAB.ballMass);
+    exploreDiskMass.value = DISK_MASS.toFixed(3);
+    exploreDiskRadius.value = (DISK_RADIUS * 100).toFixed(1);
+    exploreBallMass.value = (BALL_MASS * 1000).toFixed(0);
+    exploreBallRadius.value = (R_OUTER * 100).toFixed(1);
+    refreshCaseHints();
+    showApparatus();
+    saveApparatus();
+    clearData('New apparatus applied — recorded times cleared.');
+    updateCaseUI();
+    exploreHint.textContent = 'Applied: m₀ = ' + DISK_MASS.toFixed(3) + ' kg, r₀ = ' +
+      (DISK_RADIUS * 100).toFixed(1) + ' cm, m_b = ' + (BALL_MASS * 1000).toFixed(0) +
+      ' g, r₁ = ' + (R_OUTER * 100).toFixed(1) + ' cm.';
+  }
+
+  function resetExplore() {
+    exploreDiskMass.value = LAB.diskMass.toFixed(3);
+    exploreDiskRadius.value = (LAB.diskRadius * 100).toFixed(1);
+    exploreBallMass.value = (LAB.ballMass * 1000).toFixed(0);
+    exploreBallRadius.value = (LAB.rOuter * 100).toFixed(1);
+    applyExplore();
+    exploreHint.textContent = 'Back to the lab apparatus: m₀ = ' + LAB.diskMass.toFixed(3) +
+      ' kg, r₀ = ' + (LAB.diskRadius * 100).toFixed(1) + ' cm, m_b = ' +
+      (LAB.ballMass * 1000).toFixed(0) + ' g, r₁ = ' + (LAB.rOuter * 100).toFixed(1) + ' cm.';
+  }
+
+  exploreToggle.addEventListener('click', function () {
+    var open = explorePanel.hidden;
+    explorePanel.hidden = !open;
+    exploreToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  exploreApply.addEventListener('click', applyExplore);
+  exploreReset.addEventListener('click', resetExplore);
+
+  document.querySelectorAll('.speed button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.speed = Number(btn.dataset.speed) || 1;
+      document.querySelectorAll('.speed button').forEach(function (b) {
+        b.classList.toggle('is-active', b === btn);
+      });
+      if (sim.running) sim.speed = state.speed;
+    });
+  });
+
+  /* ---------------- csv + downloads ---------------- */
+
+  function csvCell(v) {
+    var s = v == null ? '' : String(v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function csvText(rows) {
+    return rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+  }
+
+  function downloadText(text, filename, mime) {
+    var blob = new Blob([text], { type: mime || 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  function buildTableCSV() {
+    var st0 = setupFor(state.caseId);
+    var rows = [];
+    rows.push(['Physics Experiment Simulation: Moment of Inertia on an Incline']);
+    rows.push(['Exported', new Date().toLocaleString()]);
+    rows.push(['Apparatus used', apparatusText()]);
+    rows.push([]);
+    rows.push(['Disk mass m0 (kg)', DISK_MASS.toFixed(3)]);
+    rows.push(['Disk radius r0 (m)', DISK_RADIUS.toFixed(4)]);
+    rows.push(['Steel ball mass mb (kg)', BALL_MASS.toFixed(4)]);
+    rows.push(['Outer rim radius r1 (m)', R_OUTER.toFixed(4)]);
+    rows.push(['Inner rim radius r2 (m)', R_INNER.toFixed(4)]);
+    rows.push(['Incline height h (m)', INCLINE_H.toFixed(4)]);
+    rows.push(['Travel distance d (m)', TRAVEL_D.toFixed(3)]);
+    rows.push(['sin(theta) = h / d', st0.sin.toFixed(4)]);
+    rows.push(['Angle theta (deg)', st0.thetaDeg.toFixed(3)]);
+    rows.push(['Stopwatch scatter sigma (s)', STOPWATCH_SIGMA.toFixed(3)]);
+    rows.push([]);
+    rows.push([
+      'Arrangement', 'Balls', 'Trial 1 t (s)', 'Trial 2 t (s)', 'Trial 3 t (s)',
+      'Average t (s)', 'Average speed (m/s)', 'Acceleration (m/s^2)',
+      'Total I (kg m^2)', 'I per ball (kg m^2)'
+    ]);
+
+    var res = computeResults();
+    CONFIGS.forEach(function (cfg) {
+      var arr = state.trials[cfg.id] || [];
+      var st = setupFor(cfg.id);
+      var tMean = arr.length ? mean(arr) : null;
+      var row = res.rows.filter(function (r) { return r.cfg.id === cfg.id; })[0];
+      rows.push([
+        cfg.name,
+        cfg.balls.length ? cfg.balls.map(function (b) { return b[1][0] + ':' + ballRadius(b[1]).toFixed(3); }).join(' ') : 'none',
+        arr[0] != null ? arr[0].toFixed(3) : '',
+        arr[1] != null ? arr[1].toFixed(3) : '',
+        arr[2] != null ? arr[2].toFixed(3) : '',
+        tMean != null ? tMean.toFixed(3) : '',
+        tMean != null ? (TRAVEL_D / tMean).toFixed(4) : '',
+        tMean != null ? (2 * TRAVEL_D / (tMean * tMean)).toFixed(4) : '',
+        tMean != null ? inertiaFromTime(st, tMean).toExponential(4) : '',
+        row && row.iEach != null ? row.iEach.toExponential(4) : ''
+      ]);
+    });
+
+    rows.push([]);
+    rows.push(['Disk moment of inertia measured (kg m^2)',
+      res.iDiskMeas != null ? res.iDiskMeas.toExponential(4) : '']);
+    rows.push(['Disk moment of inertia accepted, m0 r0^2 / 2 (kg m^2)', res.iDiskTheory.toExponential(4)]);
+    rows.push(['Difference (%)', res.diffPct != null ? res.diffPct.toFixed(2) : '']);
+    rows.push(['Single ball at r1, mb r1^2 (kg m^2)', (BALL_MASS * R_OUTER * R_OUTER).toExponential(4)]);
+    rows.push(['Single ball at r2, mb r2^2 (kg m^2)', (BALL_MASS * R_INNER * R_INNER).toExponential(4)]);
+    return csvText(rows);
+  }
+
+  function buildRunCSV(run) {
+    var rows = [];
+    rows.push(['Run summary - Moment of Inertia on an Incline']);
+    rows.push(['Apparatus used', apparatusText()]);
+    rows.push(['Arrangement', run.cfg.name]);
+    rows.push(['Balls', run.cfg.balls.length]);
+    rows.push(['Incline height h (m)', INCLINE_H.toFixed(4)]);
+    rows.push(['Travel distance d (m)', TRAVEL_D.toFixed(3)]);
+    rows.push(['sin(theta)', run.setup.sin.toFixed(4)]);
+    rows.push(['Angle theta (deg)', run.setup.thetaDeg.toFixed(3)]);
+    rows.push(['Stopwatch time (s)', run.tMeas.toFixed(3)]);
+    rows.push(['Average speed (m/s)', run.vAvg.toFixed(4)]);
+    rows.push(['Average angular speed (rad/s)', run.omegaAvg.toFixed(3)]);
+    rows.push(['Acceleration (m/s^2)', run.accel.toFixed(4)]);
+    rows.push(['Total moment of inertia (kg m^2)', run.iMeas.toExponential(4)]);
+    rows.push(['Model moment of inertia (kg m^2)', run.setup.iTotal.toExponential(4)]);
+    rows.push([]);
+    rows.push(['Time (s)', 'Distance along incline (m)', 'Speed (m/s)', 'Angular speed (rad/s)']);
+    run.samples.forEach(function (s) {
+      rows.push([s.t.toFixed(4), s.s.toFixed(4), s.v.toFixed(4), s.w.toFixed(4)]);
+    });
+    return csvText(rows);
+  }
+
+  $('exportTableBtn').addEventListener('click', function () {
+    downloadText(buildTableCSV(), 'moment-of-inertia-data.csv');
+    toast('Data table exported as CSV');
+  });
+
+  $('exportRunBtn').addEventListener('click', function () {
+    if (!state.lastRun) { toast('Release the disk first'); return; }
+    downloadText(buildRunCSV(state.lastRun), 'moment-of-inertia-run.csv');
+    toast('Run samples exported as CSV');
+  });
+
+  var CHART_NAMES = {
+    xt: 'moment-of-inertia-distance-time',
+    vt: 'moment-of-inertia-speed-time',
+    case: 'moment-of-inertia-vs-ball-radius'
+  };
+
+  document.querySelectorAll('.export-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var chart = charts[btn.dataset.chart];
+      if (!chart) return;
+      var base = CHART_NAMES[btn.dataset.chart] || 'moment-of-inertia-plot';
+      // The name goes on the graph, so the export asks for it before it saves.
+      var who = window.prompt('Your name, to print on the exported graph:',
+        ($('studentName') || { value: '' }).value.trim());
+      if (who == null) return;
+      who = who.replace(/\s+/g, ' ').trim();
+      if (!who) { toast('Type your name so the graph says whose it is'); return; }
+      if (btn.dataset.format === 'png') {
+        chart.exportPNG(base, who);
+        toast('Plot exported as PNG with your name');
+      } else {
+        chart.exportSVG(base, who);
+        toast('Plot exported as SVG with your name');
+      }
+    });
+  });
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('is-visible'); }, 2300);
+  }
+
+  /* ---------------- charts ---------------- */
+
+  function activeSetup() {
+    var run = state.lastRun;
+    return sim.running ? sim.setup : (run ? run.setup : sim.setup);
+  }
+
+  /* A plot is the summary of a finished data set, not a progress bar. */
+  function waitingChart(xLabel, yLabel, text) {
+    return {
+      colors: palette(),
+      xMin: 0,
+      xMax: 1,
+      yMin: 0,
+      yMax: 1,
+      xLabel: xLabel,
+      yLabel: yLabel,
+      series: [],
+      emptyText: text
+    };
+  }
+
+  function everyRunTaken() {
+    return CONFIGS.every(function (c) {
+      return (state.trials[c.id] || []).length >= MAX_TRIALS;
+    });
+  }
+
+  function cfgXT() {
+    if (!everyRunTaken() || sim.running || !state.lastRun) {
+      return waitingChart('Time (s)', 'Distance along incline (m)',
+        'The plot appears once every arrangement has its three trials.');
+    }
+    var P = palette();
+    var run = state.lastRun;
+    var st = activeSetup();
+    var tEnd = st.tTrue;
+    var tMax = Math.max(tEnd, run ? run.tMeas : 0);
+
+    var curve = [];
+    for (var i = 0; i <= 64; i++) {
+      var tt = tEnd * i / 64;
+      curve.push([tt, 0.5 * st.accel * tt * tt]);
+    }
+
+    var series = [{ type: 'line', label: 's = ½ a t²', color: P.accent, width: 2, points: curve }];
+    if (run) {
+      series.push({
+        type: 'error', label: 'stopwatch stop', color: P.accent2,
+        radius: 4.5, fill: P.panel, points: [[run.tMeas, TRAVEL_D]]
+      });
+    }
+
+    return {
+      colors: P,
+      xLabel: 'Time (s)',
+      yLabel: 'Distance along incline (m)',
+      xMin: 0,
+      xMax: Math.max(0.25, tMax * 1.12),
+      yMin: 0,
+      yMax: TRAVEL_D * 1.12,
+      series: series,
+      emptyText: 'Release the disk to trace its descent.',
+      annotations: run ? [{
+        x: run.tMeas, y: TRAVEL_D, dx: -8, dy: -13, align: 'right',
+        text: 't = ' + run.tMeas.toFixed(2) + ' s', color: P.accent2
+      }] : []
+    };
+  }
+
+  function cfgVT() {
+    if (!everyRunTaken() || sim.running || !state.lastRun) {
+      return waitingChart('Time (s)', 'Speed (m/s)',
+        'The plot appears once every arrangement has its three trials.');
+    }
+    var P = palette();
+    var run = state.lastRun;
+    var st = activeSetup();
+    var tEnd = st.tTrue;
+    var tMax = Math.max(tEnd, run ? run.tMeas : 0);
+    var vAvg = run ? run.vAvg : TRAVEL_D / tEnd;
+
+    var curve = [];
+    for (var i = 0; i <= 64; i++) {
+      var tt = tEnd * i / 64;
+      curve.push([tt, st.accel * tt]);
+    }
+
+    var series = [
+      { type: 'line', label: 'v = a t', color: P.accent, width: 2, points: curve },
+      {
+        type: 'line', label: 'average speed d / t', color: P.accent2, width: 1.6, dash: [5, 4],
+        points: [[0, vAvg], [tMax, vAvg]]
+      }
+    ];
+    if (run) {
+      series.push({
+        type: 'points', label: '', color: P.accent2, radius: 4,
+        hollow: true, fill: P.panel, points: [[run.tMeas, run.vAvg]]
+      });
+    }
+
+    return {
+      colors: P,
+      xLabel: 'Time (s)',
+      yLabel: 'Speed (m/s)',
+      xMin: 0,
+      xMax: Math.max(0.25, tMax * 1.12),
+      yMin: 0,
+      yMax: Math.max(0.1, st.vEnd * 1.2),
+      series: series,
+      emptyText: 'Speed appears here during a run.'
+    };
+  }
+
+  function cfgCASE() {
+    if (!everyRunTaken()) {
+      return waitingChart('Mean ball radius r (cm)', 'I (10⁻⁴ kg·m²)',
+        'The plot appears once every arrangement has its three trials.');
+    }
+    var P = palette();
+    var res = computeResults();
+    var rows = res.rows;
+
+    var points = rows.map(function (r) {
+      var err = Math.abs(r.i - inertiaFromTime(r.st, Math.max(0.2, r.t + r.tSd))) * 1e4;
+      return { x: meanBallRadius(r.cfg) * 100, y: r.i * 1e4, yerr: err };
+    });
+
+    var curve = [];
+    for (var i = 0; i <= 40; i++) {
+      var rr2 = (R_OUTER * 1.05) * i / 40;
+      var ith = 0.5 * DISK_MASS * DISK_RADIUS * DISK_RADIUS + 4 * BALL_MASS * rr2 * rr2;
+      curve.push([rr2 * 100, ith * 1e4]);
+    }
+
+    var series = [{
+      type: 'line', label: 'model · m₀ + 4 balls', color: P.faint, width: 1.6, dash: [5, 4], points: curve
+    }];
+    if (points.length) {
+      series.push({ type: 'error', label: 'measured', color: P.accent, radius: 4.5, fill: P.panel, points: points });
+    }
+
+    var annotations = rows.map(function (r) {
+      var id = r.cfg.id;
+      var dy = id === 'alternating' ? -13 : (id === 'inline' ? 13 : -11);
+      return {
+        x: meanBallRadius(r.cfg) * 100,
+        y: r.i * 1e4,
+        dx: 7, dy: dy, text: r.cfg.short, size: 9.5, color: P.muted
+      };
+    });
+
+    return {
+      colors: P,
+      xLabel: 'Mean ball radius r (cm)',
+      yLabel: 'I (10⁻⁴ kg·m²)',
+      xMin: 0,
+      xMax: R_OUTER * 100 * 1.18,
+      yMin: 0,
+      yMax: 15,
+      series: series,
+      annotations: annotations,
+      emptyText: 'Record a run to plot the measured moment of inertia.'
+    };
+  }
+
+  function drawCharts() {
+    if (charts.xt) charts.xt.schedule();
+    if (charts.vt) charts.vt.schedule();
+    if (charts.case) charts.case.schedule();
+  }
+
+  /* ---------------- render loop ---------------- */
+
+  var lastFrame = performance.now();
+  var chartClock = 0;
+
+  function frame(now) {
+    var dt = Math.min(0.25, (now - lastFrame) / 1000);
+    lastFrame = now;
+
+    if (sim.running) {
+      advanceSim(dt * sim.speed);
+      drawScene();
+      updateHud();
+      chartClock += dt;
+      if (chartClock > 0.12) {
+        chartClock = 0;
+        if (charts.xt) charts.xt.schedule();
+        if (charts.vt) charts.vt.schedule();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------------- assignment (pre-lab / post-lab) ---------------- */
+
+  var WORK_KEY = 'moi-work';
+
+  /* The name, the answers and the recorded trials are one record, so a reload
+     restores the whole sheet. The post-lab figures are computed from the trials
+     and come back blank if only the answers are kept. */
+  function readWork() {
+    var work = { name: '', answers: {}, trials: {} };
+    try {
+      var raw = localStorage.getItem(WORK_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.answers && typeof parsed.answers === 'object') work.answers = parsed.answers;
+          if (parsed.trials && typeof parsed.trials === 'object') work.trials = parsed.trials;
+          if (typeof parsed.name === 'string') work.name = parsed.name;
+        }
+      }
+    } catch (e) {}
+    return work;
+  }
+
+  function writeWork(work) {
+    try { localStorage.setItem(WORK_KEY, JSON.stringify(work)); } catch (e) {}
+  }
+
+  /* A textarea prints only the part that fits its box, so every answer is echoed
+     into a plain block that the print stylesheet shows in its place. */
+  function syncAnswerPrint(el) {
+    var echo = el.parentNode.querySelector('.answer-print');
+    if (!echo) {
+      echo = document.createElement('div');
+      echo.className = 'answer-print';
+      el.parentNode.appendChild(echo);
+    }
+    var text = el.value.trim();
+    echo.textContent = text;
+    echo.classList.toggle('is-empty', !text);
+  }
+
+  function syncPrintHead() {
+    var name = $('studentName');
+    var text = name && name.value.trim() ? name.value.trim() : '';
+    var outs = document.querySelectorAll('[data-print-name]');
+    for (var i = 0; i < outs.length; i++) outs[i].textContent = text;
+  }
+
+  /* The sheet is handed in, so a blank name gates the Print sheet button, and the
+     Ctrl+P path (which cannot be cancelled) is flagged on the sheet itself. */
+  function setNameError(on) {
+    var err = $('nameError');
+    var name = $('studentName');
+    if (err) err.hidden = !on;
+    if (name) {
+      name.classList.toggle('is-missing', on);
+      name.setAttribute('aria-invalid', on ? 'true' : 'false');
+    }
+  }
+
+  function nameFilled() {
+    var name = $('studentName');
+    return !!(name && name.value.trim());
+  }
+
+  function requireName() {
+    var ok = nameFilled();
+    setNameError(!ok);
+    if (!ok) {
+      var name = $('studentName');
+      if (name) name.focus();
+    }
+    return ok;
+  }
+
+  function setupAssignments() {
+    var work = readWork();
+
+    var name = $('studentName');
+    if (name) {
+      name.value = work.name || '';
+      name.addEventListener('input', function () {
+        var w = readWork();
+        w.name = name.value;
+        writeWork(w);
+        syncPrintHead();
+        if (name.value.trim()) setNameError(false);
+      });
+    }
+
+    var printBtn = $('printSheetBtn');
+    if (printBtn) {
+      printBtn.addEventListener('click', function () {
+        if (!requireName()) return;
+        window.print();
+      });
+    }
+
+    window.addEventListener('beforeprint', function () {
+      var ok = nameFilled();
+      setNameError(!ok);
+      document.body.classList.toggle('no-name', !ok);
+    });
+    window.addEventListener('afterprint', function () {
+      document.body.classList.remove('no-name');
+    });
+
+    var fields = document.querySelectorAll('textarea[data-answer]');
+    for (var i = 0; i < fields.length; i++) {
+      (function (el) {
+        var key = el.getAttribute('data-answer');
+        if (typeof work.answers[key] === 'string') el.value = work.answers[key];
+        syncAnswerPrint(el);
+        el.addEventListener('input', function () {
+          var w = readWork();
+          w.answers[key] = el.value;
+          writeWork(w);
+          syncAnswerPrint(el);
+        });
+      })(fields[i]);
+    }
+
+    syncPrintHead();
+  }
+
+  /* Live figures are written as plain lines so they survive into print. */
+  function assignmentLines(el, lines) {
+    el.textContent = '';
+    lines.forEach(function (text) {
+      var p = document.createElement('p');
+      p.className = 'work-line';
+      p.innerHTML = text;
+      el.appendChild(p);
+    });
+  }
+  function saveTrials() {
+    var work = readWork();
+    var trials = {};
+    CONFIGS.forEach(function (cfg) {
+      var arr = state.trials[cfg.id] || [];
+      if (arr.length) trials[cfg.id] = arr.slice(0, MAX_TRIALS);
+    });
+    work.trials = trials;
+    writeWork(work);
+  }
+
+  function restoreTrials() {
+    var saved = readWork().trials || {};
+    CONFIGS.forEach(function (cfg) {
+      var arr = saved[cfg.id];
+      if (!Array.isArray(arr)) return;
+      state.trials[cfg.id] = arr.filter(function (t) {
+        return typeof t === 'number' && isFinite(t) && t > 0;
+      }).slice(0, MAX_TRIALS);
+    });
+  }
+
+  /* The post-lab questions are about the student's own stopwatch times, so the
+     work is filled in from the same analysis the result card and plots use. */
+  function renderAssignmentWork() {
+    var res = computeResults();
+
+    var casesEl = $('workCases');
+    if (casesEl) {
+      var caseLines = [];
+      if (!res.rows.length) {
+        caseLines.push('No stopwatch times yet — pick an arrangement and release the disk.');
+      } else {
+        res.rows.forEach(function (r) {
+          caseLines.push(r.cfg.name + ': t̄ = <strong>' + r.t.toFixed(3) + ' s</strong> · a = ' +
+            r.a.toFixed(3) + ' m/s² · I = <strong>' + sci(r.i, 2) + ' kg·m²</strong> (' +
+            r.n + '/3 trials)');
+        });
+      }
+      assignmentLines(casesEl, caseLines);
+    }
+
+    var diskEl = $('workDisk');
+    if (diskEl) {
+      var diskLines = [];
+      if (res.iDiskMeas != null) {
+        var d = res.diffPct;
+        diskLines.push('I measured = <strong>' + sci(res.iDiskMeas, 3) + ' kg·m²</strong> · ½m₀r₀² = ' +
+          sci(res.iDiskTheory, 3) + ' kg·m²');
+        diskLines.push('difference = <strong>' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '%</strong>');
+      } else {
+        diskLines.push('Time the disk alone in Part 1 to get its moment of inertia.');
+      }
+      assignmentLines(diskEl, diskLines);
+    }
+
+    var ballsEl = $('workBalls');
+    if (ballsEl) {
+      var ballLines = [];
+      if (res.iDiskMeas == null) {
+        ballLines.push('The disk-alone run is needed before a ball term can be separated out.');
+      } else {
+        res.rows.forEach(function (r) {
+          if (r.cfg.id === 'disk' || !r.st.nBalls || r.iEach == null) return;
+          var rr = meanBallRadius(r.cfg);
+          var theory = BALL_MASS * rr * rr;
+          ballLines.push(r.cfg.short + ' (r = ' + (rr * 100).toFixed(2) + ' cm): I per ball = <strong>' +
+            sci(r.iEach, 2) + '</strong> · m_b r² = ' + sci(theory, 2) + ' kg·m²');
+        });
+        if (!ballLines.length) ballLines.push('No arrangement with balls recorded yet.');
+      }
+      assignmentLines(ballsEl, ballLines);
+    }
+
+    var cmpEl = $('workCompare');
+    if (cmpEl) {
+      var cmpLines = [];
+      var inlineRow = null;
+      var altRow = null;
+      res.rows.forEach(function (r) {
+        if (r.cfg.id === 'inline') inlineRow = r;
+        if (r.cfg.id === 'alternating') altRow = r;
+      });
+      if (inlineRow && altRow) {
+        var diff = (altRow.i - inlineRow.i) / inlineRow.i * 100;
+        cmpLines.push('inline I = ' + sci(inlineRow.i, 2) + ' · alternating I = ' + sci(altRow.i, 2) + ' kg·m²');
+        cmpLines.push('difference = <strong>' + (diff >= 0 ? '+' : '−') + Math.abs(diff).toFixed(1) + '%</strong>');
+      } else {
+        cmpLines.push('Record Case 3 (inline) and Case 4 (alternating) to compare them.');
+      }
+      assignmentLines(cmpEl, cmpLines);
+    }
+  }
+
+  /* ---------------- init ---------------- */
+
+  function init() {
+    restoreApparatus();
+    restoreTrials();
+    setupAssignments();
+    buildCaseButtons();
+    charts.xt = ChartKit.create(chartXT, cfgXT);
+    charts.vt = ChartKit.create(chartVT, cfgVT);
+    charts.case = ChartKit.create(chartCASE, cfgCASE);
+
+    themeToggle.setAttribute('aria-label',
+      document.documentElement.dataset.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+
+    sim.setup = setupFor(state.caseId);
+    sim.duration = sim.setup.tTrue;
+
+    resizeScene();
+    if (window.ResizeObserver) new ResizeObserver(resizeScene).observe(canvasWrap);
+    else window.addEventListener('resize', resizeScene);
+    window.addEventListener('orientationchange', function () {
+      setTimeout(resizeScene, 120);
+    });
+
+    refreshCaseHints();
+    showApparatus();
+    updateCaseUI();
+    updateHud();
+    renderAll();
+    drawScene();
+    requestAnimationFrame(frame);
+  }
+
+  init();
+})();
+
+</script>
+</body>
+</html>

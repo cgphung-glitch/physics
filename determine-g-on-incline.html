@@ -1057,11 +1057,18 @@ html[data-theme="dark"] .ico-moon { display: none; }
   .data-card { break-inside: avoid; }
   .table-wrap { overflow: visible; }
 
+  /* The finished plots are part of the hand-in: the report asks for the graph of
+     average acceleration against sin(theta) with its best-fit line, so the plots
+     print below the trials, one per line at the width of the page's column. */
+  .plots { margin: 0 0 14px; }
+  .plot-grid { display: block; }
+  .chart-card { break-inside: avoid; margin: 0 0 8px; }
+  .chart-frame, .chart-frame-tall { height: 210px; }
+
   .topbar,
   .toast,
   .intro,
   .stage,
-  .plots,
   .theme-btn,
   .btn,
   .export-btn,

@@ -1,0 +1,4980 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Physics Experiment Simulation: Specific Gravity by Archimedes’ Principle</title>
+<meta name="description" content="Interactive simulation: weigh metals in air and submerged, float wood with a sinker, and find a salt solution's specific gravity — with ±5% experimental error." />
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('sg-theme');
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  })();
+</script>
+<style>
+/* ============================================================
+   Specific Gravity by Archimedes' Principle — theme + layout
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  --bg: #eef2f9;
+  --bg-glow: #dfe9fb;
+  --panel: #ffffff;
+  --panel-2: #f6f9fe;
+  --panel-3: #eef3fb;
+  --border: #dde5f1;
+  --border-strong: #c7d4e6;
+  --text: #0e1a2c;
+  --muted: #5a6b83;
+  --faint: #8795a9;
+  --accent: #2563eb;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(37, 99, 235, 0.09);
+  --accent-2: #c2570b;
+  --accent-2-soft: rgba(194, 87, 11, 0.10);
+  --good: #0f8f6d;
+  --good-soft: rgba(15, 143, 109, 0.10);
+  --warn: #b45309;
+  --warn-soft: rgba(180, 83, 9, 0.11);
+  --grid: #e4ebf6;
+  --axis: #b3c2d6;
+  --glass: rgba(255, 255, 255, 0.78);
+  --shadow: 0 1px 2px rgba(16, 30, 54, 0.05), 0 18px 36px -26px rgba(16, 30, 54, 0.38);
+  --shadow-sm: 0 1px 2px rgba(16, 30, 54, 0.06);
+
+  --scene-top: #f8fbff;
+  --scene-bottom: #e7eefa;
+  --vis-table: #c8d4e4;
+  --vis-table-edge: #94a7bf;
+  --vis-glass: #ffffff;
+  --vis-glass-edge: #9db1c9;
+  --vis-stand: #73849b;
+  --vis-stand-dark: #495a72;
+  --vis-scale: #e4ecf7;
+  --vis-scale-hi: #ffffff;
+  --vis-scale-edge: #9fb0c7;
+  --vis-water: #5aa9e6;
+  --vis-water-hi: #b7dcf7;
+  --vis-solution: #c9a44e;
+  --vis-solution-hi: #f0dfae;
+  --vis-string: #6b7c93;
+  --vis-wood: #c9a06a;
+  --vis-wood-hi: #e3c294;
+  --vis-wood-edge: #96703f;
+  --vis-sinker: #b56b3c;
+  --vis-sinker-hi: #d99a6a;
+
+  --radius: 16px;
+  --radius-sm: 11px;
+  --page-pad: clamp(12px, 1.5vw, 22px);
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #070c15;
+  --bg-glow: #0d1728;
+  --panel: #0e1727;
+  --panel-2: #111d30;
+  --panel-3: #142238;
+  --border: #1d2c44;
+  --border-strong: #2a3d59;
+  --text: #e8f0fc;
+  --muted: #93a5bf;
+  --faint: #6c7f99;
+  --accent: #67a4ff;
+  --accent-ink: #061020;
+  --accent-soft: rgba(103, 164, 255, 0.13);
+  --accent-2: #ffb066;
+  --accent-2-soft: rgba(255, 176, 102, 0.12);
+  --good: #34d399;
+  --good-soft: rgba(52, 211, 153, 0.12);
+  --warn: #fbbf6b;
+  --warn-soft: rgba(251, 191, 107, 0.12);
+  --grid: #16243a;
+  --axis: #2b3e5b;
+  --glass: rgba(12, 21, 36, 0.72);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.025) inset, 0 24px 44px -30px rgba(0, 0, 0, 0.85);
+  --shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+
+  --scene-top: #0c1626;
+  --scene-bottom: #091120;
+  --vis-table: #24354f;
+  --vis-table-edge: #3c5372;
+  --vis-glass: #9fb6d4;
+  --vis-glass-edge: #4f698c;
+  --vis-stand: #b6c8df;
+  --vis-stand-dark: #93a8c2;
+  --vis-scale: #26374f;
+  --vis-scale-hi: #3a5071;
+  --vis-scale-edge: #4d668a;
+  --vis-water: #2f7db8;
+  --vis-water-hi: #8fc9ef;
+  --vis-solution: #a07c34;
+  --vis-solution-hi: #e2c988;
+  --vis-string: #8ca0b8;
+  --vis-wood: #8a6a42;
+  --vis-wood-hi: #b78f5d;
+  --vis-wood-edge: #5d4427;
+  --vis-sinker: #8d5330;
+  --vis-sinker-hi: #c98a5e;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  background:
+    radial-gradient(1200px 620px at 8% -12%, var(--bg-glow), transparent 62%),
+    radial-gradient(900px 500px at 100% 0%, var(--accent-soft), transparent 60%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3 { margin: 0; letter-spacing: -0.015em; }
+p { margin: 0; }
+button { font: inherit; color: inherit; }
+em { font-style: italic; }
+strong { font-weight: 650; }
+
+/* ---------------- top bar ---------------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 62px;
+  /* Vertical padding only shows once a wrapped title or kicker outgrows the bar. */
+  padding: 6px var(--page-pad);
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 74%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.brand-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px; height: 38px;
+  border-radius: 12px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 23px;
+  font-weight: 700;
+  color: var(--accent-ink);
+  background: linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 58%, var(--accent-2)));
+  box-shadow: 0 6px 16px -8px var(--accent);
+}
+
+.brand-text { min-width: 0; }
+.brand h1 {
+  font-size: clamp(15px, 1.5vw, 19px);
+  font-weight: 680;
+  white-space: normal;
+}
+.brand p {
+  font-size: 11.5px;
+  color: var(--muted);
+  letter-spacing: 0.015em;
+  white-space: normal;
+}
+.brand p .rev { opacity: 0.72; }
+
+.topbar-right { display: flex; align-items: center; gap: 10px; flex: none; }
+
+.eq-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.theme-btn {
+  display: grid;
+  place-items: center;
+  width: 38px; height: 38px;
+  padding: 0;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+.theme-btn:hover { background: var(--panel-2); border-color: var(--border-strong); }
+.theme-btn:active { transform: scale(0.96); }
+.theme-btn .ico { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+html[data-theme="light"] .ico-sun { display: none; }
+html[data-theme="dark"] .ico-moon { display: none; }
+
+/* ---------------- page grid ---------------- */
+
+.page {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 14px var(--page-pad) 44px;
+}
+
+/* Purpose and concept, above the apparatus. */
+.intro { grid-column: 1 / -1; }
+.intro p { max-width: 78ch; }
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+/* ---------------- station tabs ---------------- */
+
+.stations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.station {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+.station:hover:not(:disabled) { border-color: var(--border-strong); }
+.station:active:not(:disabled) { transform: translateY(1px); }
+.station:disabled { opacity: 0.55; cursor: not-allowed; }
+.station.is-active {
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--border));
+  background: linear-gradient(180deg, var(--accent-soft), transparent 120%), var(--panel);
+}
+
+.station-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px; height: 26px;
+  border-radius: 9px;
+  background: var(--panel-3);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.station.is-active .station-n { background: var(--accent); color: var(--accent-ink); }
+
+.station-body { min-width: 0; }
+.station-body strong { display: block; font-size: 13px; font-weight: 640; }
+.station-body small { display: block; font-size: 11px; color: var(--muted); }
+
+/* ---------------- workbench ---------------- */
+
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(302px, 0.8fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  overflow: hidden;
+}
+
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.panel-head h2 { font-size: 14.5px; font-weight: 680; }
+.sub { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.badge::before {
+  content: "";
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.65;
+}
+.badge[data-state="running"] { color: var(--accent-2); background: var(--accent-2-soft); border-color: transparent; }
+.badge[data-state="running"]::before { animation: pulse 1s ease-in-out infinite; }
+.badge[data-state="done"] { color: var(--good); background: var(--good-soft); border-color: transparent; }
+
+@keyframes pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+/* scene */
+
+.canvas-wrap {
+  position: relative;
+  height: clamp(340px, 42vh, 460px);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  overflow: hidden;
+  background: var(--scene-top);
+}
+#scene { display: block; width: 100%; height: 100%; }
+
+.canvas-caption {
+  position: absolute;
+  bottom: 10px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(8px);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 550;
+  pointer-events: none;
+}
+.canvas-caption { left: 10px; }
+
+/* controls */
+
+.stage-controls { display: grid; gap: 11px; }
+
+.field { display: grid; gap: 6px; }
+.field-label {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.field-label em {
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: 5px;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.chip:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text); }
+.chip.is-active { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.chip:disabled { opacity: 0.5; cursor: not-allowed; }
+.chip .swatch { width: 9px; height: 9px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18); }
+.chip .chip-n { font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.chip.is-full { color: var(--muted); }
+.chip.is-full .chip-n { color: var(--good); }
+
+.action-row { display: flex; flex-wrap: wrap; gap: 7px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 620;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
+}
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 8px 18px -12px var(--accent);
+}
+.btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
+
+.btn-outline { background: var(--panel); border-color: var(--border-strong); color: var(--text); }
+.btn-outline:hover:not(:disabled) { background: var(--panel-2); }
+
+.btn-ghost { background: transparent; color: var(--muted); }
+.btn-ghost:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
+
+.btn-quiet { background: var(--panel-2); border-color: var(--border); color: var(--muted); }
+.btn-quiet:hover:not(:disabled) { color: var(--text); border-color: var(--border-strong); }
+
+.btn-sm { height: 31px; padding: 0 12px; font-size: 12px; }
+
+.status {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  padding-top: 2px;
+  min-height: 18px;
+}
+
+/* ---------------- sidebar cards ---------------- */
+
+.sidebar { display: grid; gap: 12px; align-content: start; min-width: 0; }
+
+.card { padding: 13px 14px 14px; }
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.card h2 { font-size: 13.5px; font-weight: 680; }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 620;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pill[data-tone="accent"] { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.pill[data-tone="good"] { background: var(--good-soft); border-color: transparent; color: var(--good); }
+
+/* readings */
+
+.readings { list-style: none; margin: 0; padding: 0; }
+
+.reading {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.reading:last-child { border-bottom: 0; }
+
+.reading-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+.reading.is-done .reading-dot { background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
+
+.reading-label { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.reading-label em {
+  display: block;
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--faint);
+  margin-top: 1px;
+}
+.reading.is-done .reading-label { color: var(--text); }
+
+.reading-value {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.reading-value small { font-family: var(--font); font-size: 9.5px; font-weight: 500; color: var(--faint); }
+
+/* result */
+
+.result-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0 11px;
+}
+
+.result-value span {
+  display: block;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 4px;
+}
+.result-value strong {
+  display: block;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.result-value strong small {
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--muted);
+  margin-left: 5px;
+}
+
+.delta {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.delta[data-tone="good"] { background: var(--good-soft); color: var(--good); }
+.delta[data-tone="warn"] { background: var(--warn-soft); color: var(--warn); }
+
+.result-list { margin: 0; display: grid; gap: 5px; }
+.result-list div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.result-list dt { font-size: 11.5px; color: var(--muted); }
+.result-list dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* method */
+
+.formula {
+  margin: 7px 0 9px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
+.card-text { font-size: 12px; line-height: 1.55; color: var(--muted); }
+
+/* ---------------- data section ---------------- */
+
+.data-section { display: grid; gap: 11px; }
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 2px 0;
+}
+.section-head h2 { font-size: 15px; font-weight: 680; }
+.section-head p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+.table-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.table-card {
+  display: flex;
+  flex-direction: column;
+  padding-top: 12px;
+  overflow: hidden;
+}
+
+.table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 13px 9px;
+}
+.table-head h3 { font-size: 12px; font-weight: 650; }
+
+.table-req {
+  margin: 0 0 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.table-req[data-met="true"] { color: var(--good); }
+
+.table-wrap { overflow-x: auto; }
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.data-table th {
+  padding: 6px 7px;
+  text-align: right;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--faint);
+  background: var(--panel-2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.data-table th:first-child { padding-left: 13px; text-align: left; }
+.data-table td {
+  padding: 7px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+.data-table td:first-child { padding-left: 13px; text-align: left; font-family: var(--font); }
+.data-table tbody tr:last-child td { border-bottom: 1px solid var(--border); }
+.data-table tbody tr:hover td { background: var(--panel-2); }
+.data-table td.empty {
+  padding: 20px 12px;
+  text-align: center;
+  font-family: var(--font);
+  color: var(--faint);
+  white-space: normal;
+}
+.data-table .calc { font-weight: 650; }
+
+.data-table th.act,
+.data-table td.act { width: 1%; padding: 0 8px 0 2px; text-align: right; }
+
+.row-del {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
+  color: var(--faint);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.row-del { position: relative; }
+
+/* Hit area larger than the glyph without widening the column. */
+.row-del::after { content: ''; position: absolute; inset: -5px; }
+
+.row-del:hover,
+.row-del:focus-visible { border-color: var(--warn); background: var(--warn-soft); color: var(--warn); }
+.err-good { color: var(--good); }
+.err-warn { color: var(--warn); }
+
+.table-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding: 7px 13px 9px;
+  font-size: 10px;
+  color: var(--faint);
+}
+
+.mini-btn {
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.mini-btn:hover { color: var(--text); border-color: var(--border-strong); }
+
+/* ---------------- chart ---------------- */
+
+.chart-card { padding: 14px; }
+
+.chart-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.chart-head h2 { font-size: 14px; font-weight: 680; }
+.chart-head p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+.export-group { display: flex; gap: 5px; flex: none; }
+.export-btn {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.export-btn:hover { color: var(--text); border-color: var(--border-strong); }
+
+.chart-frame { height: clamp(260px, 32vh, 350px); }
+.chart-frame canvas { display: block; width: 100%; height: 100%; }
+
+.chart-note { margin-top: 8px; font-size: 11px; color: var(--faint); }
+
+.page-foot {
+  max-width: 900px;
+  padding: 2px 2px 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--faint);
+}
+
+/* ---------------- pre-lab / post-lab ---------------- */
+
+.assignment { display: grid; gap: 11px; }
+
+.assign-card { padding: 15px 16px 16px; }
+
+.qlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 13px;
+  counter-reset: q;
+}
+
+.q { position: relative; padding-left: 30px; counter-increment: q; }
+
+.q::before {
+  content: counter(q);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.q-text { font-size: 12.5px; line-height: 1.55; color: var(--text); }
+
+.q-answer { margin-top: 7px; }
+.q-answer summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--accent);
+  cursor: pointer;
+  list-style: none;
+}
+.q-answer summary::-webkit-details-marker { display: none; }
+.q-answer summary::before { content: '+'; font-weight: 700; }
+.q-answer[open] summary::before { content: '−'; }
+
+.q-body { margin-top: 6px; font-size: 12px; line-height: 1.55; color: var(--muted); }
+.q-body strong { color: var(--text); font-weight: 680; }
+
+.q-formula {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13.5px;
+  text-align: center;
+}
+
+.q-live { margin-top: 8px; display: grid; gap: 8px; }
+
+.work-group { display: grid; gap: 4px; }
+.work-group + .work-group { margin-top: 3px; padding-top: 9px; border-top: 1px dashed var(--border); }
+
+.work-group h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 680;
+}
+.work-group h4 span { font-size: 10.5px; font-weight: 600; color: var(--faint); }
+
+.work { margin: 0; padding-left: 16px; display: grid; gap: 2px; }
+.work li {
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.work strong,
+.work-line strong { color: var(--text); font-weight: 650; }
+
+.work-line {
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.q-note { margin-top: 7px; font-size: 11px; line-height: 1.5; color: var(--faint); }
+.assign-empty { font-size: 11.5px; color: var(--faint); }
+
+/* write-up answers and the report bar */
+
+.report-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding: 10px 14px;
+}
+
+.work-io { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.nudge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 2px;
+  padding: 9px 11px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.nudge p { flex: 1 1 190px; margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--text); }
+.nudge-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.report-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 620;
+  color: var(--muted);
+}
+
+.report-name input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 320px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.report-name input:focus,
+.answer-field:focus {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.q-field { margin-top: 7px; }
+
+.answer-field {
+  display: block;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.55;
+  resize: vertical;
+}
+.answer-field::placeholder { color: var(--faint); }
+
+.answer-print,
+.print-head,
+.print-warn { display: none; }
+
+.name-label em {
+  margin-left: 4px;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent-2, #c2570b);
+}
+
+.report-name input.is-missing {
+  border-color: var(--accent-2, #c2570b);
+  box-shadow: 0 0 0 3px rgba(194, 87, 11, 0.16);
+}
+
+.name-error {
+  margin: -2px 4px 2px;
+  font-size: 11.5px;
+  font-weight: 620;
+  color: var(--accent-2, #c2570b);
+}
+
+/* ---------------- responsive ---------------- */
+
+@media (max-width: 1120px) {
+  .workbench { grid-template-columns: 1fr; }
+  .sidebar { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); align-items: start; }
+}
+
+@media (max-width: 900px) {
+  .station-body small { display: none; }
+  .table-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 720px) {
+  .brand p { font-size: 10.5px; }
+  /* The build marker is developer information; on a phone it only costs a line. */
+  .brand p .rev { display: none; }
+  .eq-chip { display: none; }
+  .sidebar { grid-template-columns: 1fr; }
+  .page { padding-bottom: 28px; }
+  .section-head { align-items: flex-start; flex-direction: column; }
+  .canvas-wrap { height: 320px; }
+
+  /* Tabs stay on one row; number above the label reads cleaner than a squeezed row. */
+  .station { flex-direction: column; align-items: flex-start; gap: 7px; }
+
+  /* Keep all six columns on screen instead of scrolling the table sideways. */
+  .data-table { font-size: 10px; }
+  .data-table th { padding: 6px 4px; font-size: 8px; letter-spacing: 0.03em; white-space: normal; }
+  .data-table td { padding: 6px 4px; }
+  .data-table th:first-child,
+  .data-table td:first-child { padding-left: 12px; }
+}
+
+@media (max-width: 560px) {
+  /* Seven columns now that every row carries a remove button: tighten to keep
+     the table inside its card rather than scrolling it sideways. */
+  .data-table th,
+  .data-table td { padding: 6px 3px; }
+  .data-table th:first-child,
+  .data-table td:first-child { padding-left: 8px; }
+  .data-table th.act,
+  .data-table td.act { padding: 0; }
+  .row-del { width: 15px; height: 15px; font-size: 12px; }
+}
+
+@media (max-width: 560px) {
+  .stations { gap: 7px; }
+  .station { padding: 9px 10px; }
+  .station-n { width: 22px; height: 22px; border-radius: 7px; font-size: 11px; }
+  .station-body strong { font-size: 11.5px; line-height: 1.25; }
+
+  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .action-row .btn-primary { grid-column: 1 / -1; }
+}
+
+@media (max-width: 420px) {
+  .brand h1 { font-size: 13px; line-height: 1.2; }
+}
+
+@media (min-width: 1024px) {
+  /* Same band as the other labs once there is room for two columns. */
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+    align-items: center;
+    gap: 0 22px;
+    padding: 0 16px;
+    min-height: 84px;
+  }
+  .intro h2 { margin: 0; }
+  .intro p { margin: 0; max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
+}
+
+/* ---------------- print ---------------- */
+
+@page { size: A4; margin: 15mm 14mm; }
+
+/* Explore mode: the sample and liquid as typed numbers. */
+.explore {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.explore-panel { margin-top: 10px; }
+
+.explore-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 10px;
+  margin: 8px 0 10px;
+}
+
+.explore-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.explore-field input {
+  width: 100%;
+  padding: 7px 9px;
+  font: inherit;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.explore-field input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.explore-field small { font-size: 10.5px; font-weight: 500; color: var(--faint); }
+
+@media print {
+  html,
+  html[data-theme="dark"] {
+    --bg: #ffffff;
+    --panel: #ffffff;
+    --panel-2: #f4f6fa;
+    --border: #c6d0dd;
+    --text: #10151d;
+    --muted: #3c4859;
+    --faint: #5a6779;
+    --accent: #1d4ed8;
+    --accent-soft: rgba(37, 99, 235, 0.07);
+    --good: #0b6b52;
+    --good-soft: rgba(15, 143, 109, 0.09);
+    --warn: #92400e;
+    --warn-soft: rgba(180, 83, 9, 0.09);
+    --shadow: none;
+  }
+
+  body { background: #fff; }
+
+  /* The sheet is the graded assignment, not the workbench: plots leave as PNG or
+     SVG exports, and a chart here only pushes the pre-lab off the page that
+     carries the name. */
+  .topbar,
+  .stations,
+  .intro,
+  .stage,
+  .sidebar,
+  .report-bar,
+  .chart-card,
+  .name-error,
+  .mini-btn,
+  #clearAllBtn,
+  .section-head p,
+  .page-foot { display: none !important; }
+
+  .page { padding: 0; }
+
+  .print-head { display: block; margin: 0 0 14px; }
+  .print-head p { font-size: 11.5px; color: var(--muted); }
+  .print-head .print-title { font-size: 10pt; font-weight: 650; color: var(--text); }
+  .print-head .print-name { margin-top: 2px; font-size: 10pt; color: var(--text); }
+  .print-apparatus { margin-top: 2px; font-size: 9.5pt; white-space: pre-line; }
+  .print-meta { margin-top: 4px; }
+
+  /* Ctrl+P cannot be cancelled, so a blank name is flagged on the sheet itself. */
+  body.no-name .print-warn {
+    display: block;
+    margin-top: 4px;
+    font-size: 10pt;
+    font-weight: 650;
+    color: #8a1f11;
+  }
+  .print-name strong:empty::after { content: "________________________"; }
+
+  .panel { box-shadow: none; }
+
+  .table-grid { grid-template-columns: 1fr; }
+  .table-card { break-inside: avoid; }
+  .data-table .act { display: none; }
+  .table-wrap { overflow: visible; }
+
+  /* Content packs across pages instead of forcing each section onto a fresh
+     sheet; questions stay whole, so a break can only fall between them. */
+  /* Each assignment starts a sheet, so its print header sits at the top of one. */
+  .assignment { break-before: page; }
+  .assign-card { padding: 0; border: 0; }
+  .section-head { break-after: avoid; }
+  .q { break-inside: avoid; }
+  .q-answer:not([open]) { display: none; }
+
+  .answer-field { display: none; }
+  .answer-print {
+    display: block;
+    white-space: pre-wrap;
+    padding: 3px 0 5px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .answer-print:empty::after {
+    content: '(no answer)';
+    color: var(--faint);
+  }
+
+  .work-group { break-inside: avoid; }
+}
+
+/* Instructor build: this file carries its own styles and scripts, and the chip
+   in the top bar says which version it is. */
+.instructor-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--accent-2);
+  border-radius: 999px;
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-badge" aria-hidden="true">&rho;</div>
+    <div class="brand-text">
+      <h1>Specific Gravity by Archimedes’ Principle</h1>
+      <p>Physics Experiment Simulation · Buoyancy &amp; density <span class="rev">· rev dev</span></p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="instructor-chip" title="Instructor version: this file is the whole app">Instructor version</span>
+    <span class="eq-chip" title="Every simulated trial lands within 5% of the accepted value">±5% experimental error</span>
+    <button class="theme-btn" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Toggle light / dark theme">
+      <svg class="ico ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M18.7 5.3l-1.9 1.9M7.2 16.8l-1.9 1.9"/></svg>
+      <svg class="ico ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.4A8.4 8.4 0 0 1 9.6 4a8.6 8.6 0 1 0 10.4 10.4z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="page">
+
+  <div class="print-head">
+    <p class="print-title">Physics Experiment Simulation: Specific Gravity by Archimedes’ Principle</p>
+    <p class="print-name"><span>Name:</span> <strong data-print-name></strong></p>
+    <p class="print-apparatus"></p>
+    <p class="print-meta">Date: <span id="printDate">—</span></p>
+    <p class="print-warn">Name required — write your name before handing this sheet in.</p>
+  </div>
+
+  <section class="panel card intro" aria-labelledby="introTitle">
+    <h2 id="introTitle">Introduction</h2>
+    <p class="card-text">
+      Weighing a body in air and again under water gives its density without any volume measurement: the buoyant
+      force equals the weight of the fluid displaced, so the mass the body seems to lose is the mass of the water
+      it pushed aside, and dividing the two compares it directly with water.
+    </p>
+  </section>
+
+  <nav class="stations" aria-label="Experiment part">
+    <button class="station is-active" type="button" data-station="sink" aria-pressed="true">
+      <span class="station-n">1</span>
+      <span class="station-body">
+        <strong>Objects that sink</strong>
+        <small>Metals weighed in air &amp; water</small>
+      </span>
+    </button>
+    <button class="station" type="button" data-station="float" aria-pressed="false">
+      <span class="station-n">2</span>
+      <span class="station-body">
+        <strong>Objects that float</strong>
+        <small>Wood block tied to a sinker</small>
+      </span>
+    </button>
+    <button class="station" type="button" data-station="liquid" aria-pressed="false">
+      <span class="station-n">3</span>
+      <span class="station-body">
+        <strong>Density of a liquid</strong>
+        <small>10% salt solution vs. water</small>
+      </span>
+    </button>
+  </nav>
+
+  <div class="workbench">
+
+    <section class="panel stage" aria-labelledby="stageTitle">
+      <div class="panel-head">
+        <div>
+          <h2 id="stageTitle">Apparatus</h2>
+          <p class="sub" id="stageSub">Copper sample, water, digital balance</p>
+        </div>
+        <span class="badge" id="runBadge" data-state="idle">Idle</span>
+      </div>
+
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="scene" role="img" aria-label="Digital balance holding a copper sample above a beaker of water on a lab jack"></canvas>
+        <span class="canvas-caption" id="canvasCaption">Copper cube · distilled water</span>
+      </div>
+
+      <div class="stage-controls">
+        <div class="field" id="metalField">
+          <span class="field-label">Metal sample <em id="metalHint">Copper · SG 8.92</em></span>
+          <div class="chips" id="metalChips" role="group" aria-label="Choose a metal sample"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Weighing</span>
+          <div class="action-row">
+            <button class="btn btn-primary" id="actionBtn" type="button">Weigh in air</button>
+            <button class="btn btn-outline" id="autoBtn" type="button">Fill 3 trials</button>
+            <button class="btn btn-ghost" id="resetBtn" type="button">Reset readings</button>
+          </div>
+        </div>
+
+        <p class="status" id="statusLine" aria-live="polite">Hang the sample from the balance and read its mass in air.</p>
+
+        <div class="nudge" id="workNudge" hidden>
+          <p><strong>Your readings are saved in this browser.</strong> Download a copy of the work file if you might switch computers or clear your browsing data.</p>
+          <div class="nudge-actions">
+            <button class="btn btn-outline btn-sm" id="nudgeDownload" type="button">Download work</button>
+            <button class="btn btn-ghost btn-sm" id="nudgeDismiss" type="button">Not now</button>
+          </div>
+        </div>
+
+        <div class="explore">
+          <button class="btn btn-ghost btn-sm" id="exploreToggle" type="button"
+                  aria-expanded="false" aria-controls="explorePanel">Explore mode</button>
+          <div class="explore-panel" id="explorePanel" hidden>
+            <p class="field-hint">Type your own sample and liquid. Applying values clears this
+              station's trials, so readings of the old sample are not relabelled.</p>
+            <div class="explore-grid">
+              <label class="explore-field">Sample mass
+                <input id="exploreMass" type="number" inputmode="decimal" min="10" max="150" step="0.1" value="89.4">
+                <small>g</small>
+              </label>
+              <label class="explore-field">Sample specific gravity
+                <input id="exploreSG" type="number" inputmode="decimal" min="0.5" max="12" step="0.01" value="8.92">
+                <small>relative to water</small>
+              </label>
+              <label class="explore-field">Liquid specific gravity
+                <input id="exploreLiquid" type="number" inputmode="decimal" min="0.8" max="1.2" step="0.001" value="1.000">
+                <small>reference liquid</small>
+              </label>
+            </div>
+            <div class="action-row">
+              <button class="btn btn-primary" id="exploreApply" type="button">Apply values</button>
+              <button class="btn btn-ghost" id="exploreReset" type="button">Back to the lab sample</button>
+            </div>
+            <p class="field-hint" id="exploreHint" role="status"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar" aria-label="Readings and result">
+
+      <article class="panel card">
+        <div class="card-head">
+          <h2>Current trial</h2>
+          <span class="pill" id="trialPill">No readings</span>
+        </div>
+        <ul class="readings" id="readingsList"></ul>
+      </article>
+
+      <article class="panel card result-card">
+        <div class="card-head">
+          <h2>Result</h2>
+          <span class="pill" id="resultPill">No data</span>
+        </div>
+        <div class="result-hero">
+          <div class="result-value">
+            <span id="resultLabel">Specific gravity</span>
+            <strong id="resultSG">—</strong>
+          </div>
+          <div class="delta" id="resultDelta" hidden>—</div>
+        </div>
+        <dl class="result-list">
+          <div><dt>Accepted value</dt><dd id="resultAccepted">—</dd></div>
+          <div><dt>Percent error</dt><dd id="resultErr">—</dd></div>
+          <div><dt>Experimental tolerance</dt><dd>±5%</dd></div>
+          <div><dt>Trials recorded</dt><dd id="resultN">0</dd></div>
+        </dl>
+      </article>
+
+      <article class="panel card">
+        <h2>Method</h2>
+        <p class="formula" id="methodFormula">SG = m<sub>o</sub> / (m<sub>o</sub> − m′<sub>o</sub>)</p>
+        <p class="card-text" id="methodText"></p>
+      </article>
+
+    </aside>
+  </div>
+
+  <section class="data-section" aria-labelledby="dataTitle">
+    <div class="section-head">
+      <div>
+        <h2 id="dataTitle">Data tables</h2>
+        <p>Rows appear as you record trials. Hover a row to check the readings behind the result.</p>
+      </div>
+      <button class="btn btn-quiet btn-sm" id="clearAllBtn" type="button">Clear all data</button>
+    </div>
+
+    <div class="table-grid">
+
+      <article class="panel table-card">
+        <div class="table-head">
+          <h3>Table 1 · Objects that sink</h3>
+          <span class="pill" id="countSink">0 trials</span>
+        </div>
+        <p class="table-req" id="sinkReq" data-met="false">Two metals, 3 trials each — none recorded yet.</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Metal</th>
+                <th scope="col">Known SG</th>
+                <th scope="col">m<sub>o</sub> (g)</th>
+                <th scope="col">m′<sub>o</sub> (g)</th>
+                <th scope="col">Calc. SG</th>
+                <th scope="col">% error</th>
+                <th scope="col" class="act" aria-label="Remove a trial"></th>
+              </tr>
+            </thead>
+            <tbody id="bodySink"></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span>SG = m<sub>o</sub> ÷ (m<sub>o</sub> − m′<sub>o</sub>)</span>
+          <button class="mini-btn" type="button" data-export="sink">CSV</button>
+        </div>
+      </article>
+
+      <article class="panel table-card">
+        <div class="table-head">
+          <h3>Table 2 · Object that floats</h3>
+          <span class="pill" id="countFloat">0 trials</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Known SG</th>
+                <th scope="col">m<sub>o</sub> (g)</th>
+                <th scope="col">m<sub>1</sub> (g)</th>
+                <th scope="col">m<sub>2</sub> (g)</th>
+                <th scope="col">Calc. SG</th>
+                <th scope="col">% error</th>
+                <th scope="col" class="act" aria-label="Remove a trial"></th>
+              </tr>
+            </thead>
+            <tbody id="bodyFloat"></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span>SG = m<sub>o</sub> ÷ (m<sub>1</sub> − m<sub>2</sub>)</span>
+          <button class="mini-btn" type="button" data-export="float">CSV</button>
+        </div>
+      </article>
+
+      <article class="panel table-card">
+        <div class="table-head">
+          <h3>Table 3 · A liquid</h3>
+          <span class="pill" id="countLiquid">0 trials</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Metal</th>
+                <th scope="col">m<sub>o</sub> (g)</th>
+                <th scope="col">m<sub>W</sub> (g)</th>
+                <th scope="col">m<sub>L</sub> (g)</th>
+                <th scope="col">Calc. SG</th>
+                <th scope="col">% error</th>
+                <th scope="col" class="act" aria-label="Remove a trial"></th>
+              </tr>
+            </thead>
+            <tbody id="bodyLiquid"></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span>SG of 10% salt solution = 1.034</span>
+          <button class="mini-btn" type="button" data-export="liquid">CSV</button>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <section class="panel chart-card" aria-labelledby="chartTitle">
+    <div class="chart-head">
+      <div>
+        <h2 id="chartTitle">Measured vs. accepted specific gravity</h2>
+        <p id="chartMeta">No trials recorded yet</p>
+      </div>
+      <div class="export-group">
+        <button class="export-btn" type="button" data-format="png">PNG</button>
+        <button class="export-btn" type="button" data-format="svg">SVG</button>
+      </div>
+    </div>
+    <div class="chart-frame"><canvas id="chartSG" role="img" aria-label="Measured specific gravity plotted against the accepted value, with the one-to-one line and the plus or minus five percent limits"></canvas></div>
+    <p class="chart-note">Solid line: perfect agreement. Dashed lines: the ±5% window each trial should fall inside.</p>
+  </section>
+
+  <div class="panel report-bar">
+    <label class="report-name" for="studentName">
+      <span class="name-label">Name <em>required</em></span>
+      <input id="studentName" type="text" required autocomplete="name" spellcheck="false" placeholder="Your name on the printed sheet" aria-describedby="nameError" />
+    </label>
+    <div class="work-io">
+      <button class="btn btn-outline btn-sm" id="printSheetBtn" type="button">Print sheet</button>
+      <button class="btn btn-outline btn-sm" id="exportDataBtn" type="button" title="Save every recorded trial as one .csv file">Export data (CSV)</button>
+      <button class="btn btn-outline btn-sm" id="downloadBtn" type="button" title="Save your trials and answers to a .json file">Download work</button>
+      <button class="btn btn-outline btn-sm" id="loadBtn" type="button" title="Replace the work on this page with a saved .json file">Load work</button>
+      <input id="loadInput" type="file" accept=".json,application/json" hidden />
+    </div>
+  </div>
+  <p class="name-error" id="nameError" role="alert" hidden>Enter your name first — this sheet is handed in.</p>
+
+  <section class="assignment" aria-labelledby="prelabTitle">
+    <div class="print-head">
+      <p class="print-title">Physics Experiment Simulation: Specific Gravity by Archimedes’ Principle</p>
+      <p class="print-name"><span>Name:</span> <strong data-print-name></strong></p>
+    <p class="print-apparatus"></p>
+      <p class="print-warn">Name required — write your name before handing this sheet in.</p>
+    </div>
+
+    <div class="section-head">
+      <div>
+        <h2 id="prelabTitle">Pre-lab assignment</h2>
+        <p>Answer these before you run the experiment. Each worked answer stays closed until you open it.</p>
+      </div>
+    </div>
+
+    <article class="panel assign-card">
+      <ol class="qlist">
+        <li class="q">
+          <p class="q-text">Explain Archimedes’ Principle.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="pre1" rows="3" aria-label="Your answer to pre-lab question 1" placeholder="Type your answer…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-body">A fluid’s pressure grows with depth, so it pushes up harder on the bottom of a submerged object than it pushes down on the top. The net upward force from that pressure difference is the buoyant force, and its size equals the weight of the fluid the object displaces.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text">A 257 g object weighs 225 g after it is submerged in water. Determine its specific gravity.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="pre2" rows="2" aria-label="Your answer to pre-lab question 2" placeholder="Your specific gravity…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-formula">SG = m<sub>o</sub> / (m<sub>o</sub> − m′<sub>o</sub>)</p>
+            <p class="q-body">SG = 257 g ÷ (257 g − 225 g) = 257 ÷ 32 = <strong>8.03</strong></p>
+            <p class="q-body">The 32 g lost is the mass of the water it displaced, so the object is 8.03 times as dense as water — above 1, which is why it sinks.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text">A 16.5 g object that floats is attached to a sinker. With only the sinker submerged the balance reads 120 g; with both submerged it reads 100 g. What is the specific gravity of the object?</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="pre3" rows="2" aria-label="Your answer to pre-lab question 3" placeholder="Your specific gravity…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-formula">SG = m<sub>o</sub> / (m<sub>1</sub> − m<sub>2</sub>)</p>
+            <p class="q-body">SG = 16.5 g ÷ (120 g − 100 g) = 16.5 ÷ 20 = <strong>0.83</strong></p>
+            <p class="q-body">0.83 is below 1, so the object floats — which is why it needed a sinker to go under.</p>
+          </details>
+        </li>
+        <li class="q">
+          <p class="q-text">A 200 g mass submerged in water weighs 175 g, but weighs 180.2 g when submerged in alcohol. What is the specific gravity of the alcohol?</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="pre4" rows="2" aria-label="Your answer to pre-lab question 4" placeholder="Your specific gravity…"></textarea>
+          </div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-formula">SG = (m<sub>o</sub> − m<sub>alcohol</sub>) / (m<sub>o</sub> − m<sub>water</sub>)</p>
+            <p class="q-body">SG = (200 g − 180.2 g) ÷ (200 g − 175 g) = 19.8 ÷ 25 = <strong>0.79</strong></p>
+            <p class="q-body">Water is the reference, so the 25 g lost in water divides out. The result matches ethanol (0.789).</p>
+          </details>
+        </li>
+      </ol>
+    </article>
+  </section>
+
+  <section class="assignment" aria-labelledby="postlabTitle">
+    <div class="print-head">
+      <p class="print-title">Physics Experiment Simulation: Specific Gravity by Archimedes’ Principle</p>
+      <p class="print-name"><span>Name:</span> <strong data-print-name></strong></p>
+    <p class="print-apparatus"></p>
+      <p class="print-warn">Name required — write your name before handing this sheet in.</p>
+    </div>
+
+    <div class="section-head">
+      <div>
+        <h2 id="postlabTitle">Post-lab analysis</h2>
+        <p>Questions 7–9 fill in from your own tables as you record trials.</p>
+      </div>
+    </div>
+
+    <article class="panel assign-card">
+      <ol class="qlist">
+        <li class="q">
+          <p class="q-text">Describe the physical reason for the buoyant force in terms of pressure.</p>
+          <div class="q-field"><textarea class="answer-field" data-answer="post1" rows="3" aria-label="Your answer to question 1" placeholder="Type your answer…"></textarea></div>
+        </li>
+        <li class="q">
+          <p class="q-text">Give the conditions on densities that determine whether an object will sink or float in a fluid.</p>
+          <div class="q-field"><textarea class="answer-field" data-answer="post2" rows="3" aria-label="Your answer to question 2" placeholder="Type your answer…"></textarea></div>
+        </li>
+        <li class="q">
+          <p class="q-text">Distinguish between density and specific gravity.</p>
+          <div class="q-field"><textarea class="answer-field" data-answer="post3" rows="2" aria-label="Your answer to question 3" placeholder="Type your answer…"></textarea></div>
+        </li>
+        <li class="q">
+          <p class="q-text">Describe how the density of an object less dense than water can be determined using Archimedes’ Principle.</p>
+          <div class="q-field"><textarea class="answer-field" data-answer="post4" rows="3" aria-label="Your answer to question 4" placeholder="Type your answer…"></textarea></div>
+        </li>
+        <li class="q">
+          <p class="q-text">Describe how the density of a liquid can be determined using Archimedes’ Principle.</p>
+          <div class="q-field"><textarea class="answer-field" data-answer="post5" rows="3" aria-label="Your answer to question 5" placeholder="Type your answer…"></textarea></div>
+        </li>
+        <li class="q">
+          <p class="q-text">Why must no air bubbles adhere to the objects during the submerged weighing? How would bubbles change your result?</p>
+          <div class="q-field"><textarea class="answer-field" data-answer="post6" rows="3" aria-label="Your answer to question 6" placeholder="Type your answer…"></textarea></div>
+        </li>
+        <li class="q">
+          <p class="q-text">Use the data in Table 1 to determine the densities of two metals experimentally and calculate your percent error against the accepted densities. Show your work.</p>
+          <div class="q-live" id="workSink"></div>
+        </li>
+        <li class="q">
+          <p class="q-text">Use the data in Table 2 to determine the density of the wood experimentally. Show your work.</p>
+          <div class="q-live" id="workFloat"></div>
+        </li>
+        <li class="q">
+          <p class="q-text">Use the data in Table 3 to determine the density of the liquid experimentally and calculate your percent error.</p>
+          <div class="q-live" id="workLiquid"></div>
+          <p class="q-note">The manual’s question 9 says “ethyl alcohol”, but its procedure and Table 3 both specify a 10% salt solution. The accepted value used here is 1.034.</p>
+        </li>
+        <li class="q">
+          <p class="q-text">Explain how a submarine is made to submerge and surface without using its propeller or fins.</p>
+          <div class="q-field"><textarea class="answer-field" data-answer="post10" rows="3" aria-label="Your answer to question 10" placeholder="Type your answer…"></textarea></div>
+        </li>
+        <li class="q">
+          <p class="q-text"><strong>Discussion.</strong> Comment on what you learned from this experiment.</p>
+          <div class="q-field"><textarea class="answer-field" data-answer="post11" rows="4" aria-label="Your discussion answer" placeholder="What this experiment showed you…"></textarea></div>
+        </li>
+      </ol>
+    </article>
+  </section>
+
+  <footer class="page-foot">
+    <p>
+      Readings are generated from each sample’s true density and rounded to 0.01 g; each trial’s specific
+      gravity is drawn within ±5% of the accepted value. Water is taken as 1.00 g/cm³, so specific gravity is
+      numerically the density in g/cm³.
+    </p>
+  </footer>
+
+</main>
+
+<script>
+/* ============================================================
+   ChartKit — dependency-free canvas charts with PNG / SVG export
+   Exposes: window.ChartKit.create(canvas, getConfig)
+   ============================================================ */
+(function (global) {
+  'use strict';
+
+  var FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  var measureCanvas = document.createElement('canvas');
+  var measureCtx = measureCanvas.getContext('2d');
+
+  function measureText(text, size, weight) {
+    measureCtx.font = (weight || 400) + ' ' + size + 'px ' + FONT;
+    return measureCtx.measureText(String(text)).width;
+  }
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function n(v) {
+    return Math.round(v * 100) / 100;
+  }
+
+  /* ---------------- scales & ticks ---------------- */
+
+  function niceTicks(min, max, target) {
+    if (!isFinite(min) || !isFinite(max) || max <= min) return [];
+    var span = max - min;
+    var raw = span / Math.max(1, target);
+    var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var step = mag;
+    var best = Infinity;
+    [1, 2, 2.5, 5, 10].forEach(function (c) {
+      var candidate = c * mag;
+      var count = span / candidate;
+      var score = Math.abs(count - target) + (count < 2.5 ? 1.2 : 0);
+      if (score < best) { best = score; step = candidate; }
+    });
+    var out = [];
+    var start = Math.ceil(min / step - 1e-9) * step;
+    for (var v = start, i = 0; v <= max + step * 1e-6 && i < 80; v += step, i++) {
+      out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+    }
+    return out;
+  }
+
+  function tickDecimals(step) {
+    var d = 0;
+    var s = Math.abs(step);
+    while (d < 4 && Math.abs(s - Math.round(s)) > 1e-6) { s *= 10; d++; }
+    return d;
+  }
+
+  function fmt(v, decimals) {
+    var s = v.toFixed(decimals);
+    if (s === '-0' || /^-0\.0+$/.test(s)) s = s.slice(1);
+    return s;
+  }
+
+  /* ---------------- renderers ---------------- */
+
+  function CanvasRenderer(ctx) {
+    this.ctx = ctx;
+    this.type = 'canvas';
+  }
+
+  CanvasRenderer.prototype = {
+    rect: function (x, y, w, h, fill, radius) {
+      var c = this.ctx;
+      c.save();
+      c.fillStyle = fill;
+      if (radius) roundRectPath(c, x, y, w, h, radius);
+      else { c.beginPath(); c.rect(x, y, w, h); }
+      c.fill();
+      c.restore();
+    },
+    line: function (x1, y1, x2, y2, o) {
+      o = o || {};
+      var c = this.ctx;
+      c.save();
+      c.strokeStyle = o.color || '#000';
+      c.lineWidth = o.width || 1;
+      c.globalAlpha = o.opacity == null ? 1 : o.opacity;
+      c.setLineDash(o.dash || []);
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(x1, y1);
+      c.lineTo(x2, y2);
+      c.stroke();
+      c.restore();
+    },
+    polyline: function (pts, o) {
+      if (!pts || pts.length < 2) return;
+      o = o || {};
+      var c = this.ctx;
+      c.save();
+      c.strokeStyle = o.color || '#000';
+      c.lineWidth = o.width || 1.5;
+      c.globalAlpha = o.opacity == null ? 1 : o.opacity;
+      c.setLineDash(o.dash || []);
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(pts[0][0], pts[0][1]);
+      for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+      c.stroke();
+      c.restore();
+    },
+    circle: function (cx, cy, r, o) {
+      o = o || {};
+      var c = this.ctx;
+      c.save();
+      c.globalAlpha = o.opacity == null ? 1 : o.opacity;
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI * 2);
+      if (o.fill) { c.fillStyle = o.fill; c.fill(); }
+      if (o.stroke) {
+        c.strokeStyle = o.stroke;
+        c.lineWidth = o.strokeWidth || 1.4;
+        c.stroke();
+      }
+      c.restore();
+    },
+    text: function (str, x, y, o) {
+      o = o || {};
+      var c = this.ctx;
+      c.save();
+      c.font = (o.weight || 400) + ' ' + (o.size || 10) + 'px ' + FONT;
+      c.fillStyle = o.color || '#000';
+      c.textAlign = o.align || 'left';
+      c.textBaseline = o.baseline || 'alphabetic';
+      c.globalAlpha = o.opacity == null ? 1 : o.opacity;
+      if (o.rotate) {
+        c.translate(x, y);
+        c.rotate(o.rotate);
+        c.fillText(str, 0, 0);
+      } else {
+        c.fillText(str, x, y);
+      }
+      c.restore();
+    },
+    clip: function (x, y, w, h) {
+      var c = this.ctx;
+      c.save();
+      c.beginPath();
+      c.rect(x, y, w, h);
+      c.clip();
+    },
+    unclip: function () { this.ctx.restore(); }
+  };
+
+  function SvgRenderer(w, h) {
+    this.w = w;
+    this.h = h;
+    this.parts = [];
+    this.defs = [];
+    this.openGroups = 0;
+    this.clipId = 0;
+    this.type = 'svg';
+  }
+
+  SvgRenderer.prototype = {
+    rect: function (x, y, w, h, fill, radius) {
+      if (radius) {
+        this.parts.push(
+          '<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) +
+          '" rx="' + n(radius) + '" fill="' + esc(fill) + '"/>'
+        );
+      } else {
+        this.parts.push(
+          '<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) +
+          '" fill="' + esc(fill) + '"/>'
+        );
+      }
+    },
+    line: function (x1, y1, x2, y2, o) {
+      o = o || {};
+      var attrs = 'x1="' + n(x1) + '" y1="' + n(y1) + '" x2="' + n(x2) + '" y2="' + n(y2) + '"';
+      attrs += ' stroke="' + esc(o.color || '#000') + '" stroke-width="' + n(o.width || 1) + '"';
+      attrs += ' stroke-linecap="round"';
+      if (o.dash && o.dash.length) attrs += ' stroke-dasharray="' + o.dash.join(' ') + '"';
+      if (o.opacity != null && o.opacity !== 1) attrs += ' stroke-opacity="' + o.opacity + '"';
+      this.parts.push('<line ' + attrs + '/>');
+    },
+    polyline: function (pts, o) {
+      if (!pts || pts.length < 2) return;
+      o = o || {};
+      var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + n(p[0]) + ' ' + n(p[1]); }).join(' ');
+      var attrs = 'd="' + d + '" fill="none" stroke="' + esc(o.color || '#000') +
+        '" stroke-width="' + n(o.width || 1.5) + '" stroke-linecap="round" stroke-linejoin="round"';
+      if (o.dash && o.dash.length) attrs += ' stroke-dasharray="' + o.dash.join(' ') + '"';
+      if (o.opacity != null && o.opacity !== 1) attrs += ' stroke-opacity="' + o.opacity + '"';
+      this.parts.push('<path ' + attrs + '/>');
+    },
+    circle: function (cx, cy, r, o) {
+      o = o || {};
+      var attrs = 'cx="' + n(cx) + '" cy="' + n(cy) + '" r="' + n(r) + '"';
+      attrs += ' fill="' + esc(o.fill || 'none') + '"';
+      if (o.stroke) {
+        attrs += ' stroke="' + esc(o.stroke) + '" stroke-width="' + n(o.strokeWidth || 1.4) + '"';
+      }
+      if (o.opacity != null && o.opacity !== 1) attrs += ' opacity="' + o.opacity + '"';
+      this.parts.push('<circle ' + attrs + '/>');
+    },
+    text: function (str, x, y, o) {
+      o = o || {};
+      var attrs = 'x="' + n(x) + '" y="' + n(y) + '"';
+      attrs += ' fill="' + esc(o.color || '#000') + '"';
+      attrs += ' font-size="' + n(o.size || 10) + '"';
+      if (o.weight) attrs += ' font-weight="' + o.weight + '"';
+      if (o.align && o.align !== 'start') attrs += ' text-anchor="' + (o.align === 'right' ? 'end' : 'middle') + '"';
+      if (o.baseline === 'middle') attrs += ' dominant-baseline="middle"';
+      else if (o.baseline === 'hanging') attrs += ' dominant-baseline="hanging"';
+      if (o.opacity != null && o.opacity !== 1) attrs += ' fill-opacity="' + o.opacity + '"';
+      if (o.rotate) attrs += ' transform="rotate(' + (o.rotate * 180 / Math.PI) + ' ' + n(x) + ' ' + n(y) + ')"';
+      this.parts.push('<text ' + attrs + '>' + esc(str) + '</text>');
+    },
+    clip: function (x, y, w, h) {
+      var id = 'clip' + (++this.clipId);
+      this.defs.push(
+        '<clipPath id="' + id + '"><rect x="' + n(x) + '" y="' + n(y) + '" width="' +
+        n(w) + '" height="' + n(h) + '"/></clipPath>'
+      );
+      this.parts.push('<g clip-path="url(#' + id + ')">');
+      this.openGroups++;
+    },
+    unclip: function () {
+      if (this.openGroups > 0) {
+        this.parts.push('</g>');
+        this.openGroups--;
+      }
+    }
+  };
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  /* ---------------- chart drawing ---------------- */
+
+  /* The axis range a config is drawn with. A config whose range is missing or
+     degenerate falls back to 0..1 — which is why a lab that derives its extent
+     from something stale ends up with an empty plot. drawChart and the audit
+     both read the range from here, so there is one rule to fix, not five. */
+  function resolveDomain(cfg) {
+    var xMin = Number(cfg.xMin);
+    var xMax = Number(cfg.xMax);
+    var yMin = Number(cfg.yMin);
+    var yMax = Number(cfg.yMax);
+    if (!isFinite(xMin) || !isFinite(xMax) || xMax <= xMin) { xMin = 0; xMax = 1; }
+    if (!isFinite(yMin) || !isFinite(yMax) || yMax <= yMin) { yMin = 0; yMax = 1; }
+    return { xMin: xMin, xMax: xMax, yMin: yMin, yMax: yMax };
+  }
+
+  function drawChart(r, W, H, cfg) {
+    var c = cfg.colors || {};
+    var series = (cfg.series || []).filter(function (s) { return s && s.points && s.points.length; });
+
+    // Accept both [x, y] pairs and { x, y, yerr } objects.
+    series = series.map(function (s) {
+      var pts = s.points.map(function (p) {
+        if (Object.prototype.toString.call(p) === '[object Array]') return p;
+        var a = [p.x, p.y];
+        a.yerr = p.yerr || 0;
+        return a;
+      });
+      var copy = {};
+      for (var k in s) {
+        if (Object.prototype.hasOwnProperty.call(s, k)) copy[k] = s[k];
+      }
+      copy.points = pts;
+      return copy;
+    });
+
+    var pad = { l: 54, r: 20, t: 16, b: 46 };
+    if (W < 380) pad.l = 46;
+
+    // ---- legend ----
+    var legendItems = series.filter(function (s) { return s.label; });
+    var legendAt = [];
+    var legendBottom = 0;
+    if (legendItems.length) {
+      var lx = pad.l;
+      var ly = 15;
+      for (var i = 0; i < legendItems.length; i++) {
+        var it = legendItems[i];
+        var tw = measureText(it.label, 9.5, 500);
+        var iw = 16 + 5 + tw + 15;
+        if (lx + iw > W - pad.r && lx > pad.l) { lx = pad.l; ly += 16; }
+        legendAt.push({ item: it, x: lx, y: ly });
+        lx += iw;
+        legendBottom = Math.max(legendBottom, ly);
+      }
+      pad.t = legendBottom + 18;
+    }
+
+    var plot = {
+      x: pad.l,
+      y: pad.t,
+      w: Math.max(10, W - pad.l - pad.r),
+      h: Math.max(10, H - pad.t - pad.b)
+    };
+
+    var domain = resolveDomain(cfg);
+    var xMin = domain.xMin;
+    var xMax = domain.xMax;
+    var yMin = domain.yMin;
+    var yMax = domain.yMax;
+
+    var sx = function (v) { return plot.x + (v - xMin) / (xMax - xMin) * plot.w; };
+    var sy = function (v) { return plot.y + plot.h - (v - yMin) / (yMax - yMin) * plot.h; };
+
+    // ---- grid ----
+    var xTicks = niceTicks(xMin, xMax, Math.max(3, Math.min(7, Math.round(plot.w / 74))));
+    var yTicks = niceTicks(yMin, yMax, Math.max(3, Math.min(6, Math.round(plot.h / 52))));
+    var xStep = xTicks.length > 1 ? xTicks[1] - xTicks[0] : (xMax - xMin);
+    var yStep = yTicks.length > 1 ? yTicks[1] - yTicks[0] : (yMax - yMin);
+    var xDec = tickDecimals(xStep);
+    var yDec = tickDecimals(yStep);
+
+    xTicks.forEach(function (t) {
+      var px = sx(t);
+      if (px < plot.x - 0.5 || px > plot.x + plot.w + 0.5) return;
+      r.line(px, plot.y, px, plot.y + plot.h, { color: c.grid, width: 1 });
+      r.text(fmt(t, xDec), px, plot.y + plot.h + 16, {
+        color: c.muted, size: 9.5, align: 'center', weight: 450
+      });
+    });
+
+    yTicks.forEach(function (t) {
+      var py = sy(t);
+      if (py < plot.y - 0.5 || py > plot.y + plot.h + 0.5) return;
+      r.line(plot.x, py, plot.x + plot.w, py, { color: c.grid, width: 1 });
+      r.text(fmt(t, yDec), plot.x - 9, py, {
+        color: c.muted, size: 9.5, align: 'right', baseline: 'middle', weight: 450
+      });
+    });
+
+    // ---- axes ----
+    r.line(plot.x, plot.y, plot.x, plot.y + plot.h, { color: c.axis, width: 1.2 });
+    r.line(plot.x, plot.y + plot.h, plot.x + plot.w, plot.y + plot.h, { color: c.axis, width: 1.2 });
+
+    // ---- axis labels ----
+    if (cfg.xLabel) {
+      r.text(cfg.xLabel, plot.x + plot.w / 2, H - 10, {
+        color: c.muted, size: 10.5, align: 'center', weight: 500
+      });
+    }
+    if (cfg.yLabel) {
+      r.text(cfg.yLabel, 13, plot.y + plot.h / 2, {
+        color: c.muted, size: 10.5, align: 'center', baseline: 'middle', weight: 500, rotate: -Math.PI / 2
+      });
+    }
+
+    var hasData = series.some(function (s) { return s.points.length > 0; });
+
+    if (!hasData && cfg.emptyText) {
+      // A quiet plate behind the message keeps it legible over a busy scene.
+      var etw = measureText(cfg.emptyText, 10.5, 450);
+      r.rect(plot.x + plot.w / 2 - etw / 2 - 9, plot.y + plot.h / 2 - 9, etw + 18, 18,
+        c.panel || 'transparent', 9);
+      r.text(cfg.emptyText, plot.x + plot.w / 2, plot.y + plot.h / 2, {
+        color: c.faint, size: 10.5, align: 'center', baseline: 'middle', weight: 450
+      });
+      drawLegend(r, legendAt, c);
+      return;
+    }
+
+    // ---- series ----
+    r.clip(plot.x, plot.y, plot.w, plot.h);
+    series.forEach(function (s) {
+      var color = s.color || c.accent;
+
+      if (s.type === 'line') {
+        var line = s.points.map(function (p) { return [sx(p[0]), sy(p[1])]; });
+        r.polyline(line, { color: color, width: s.width || 2, dash: s.dash, opacity: s.opacity });
+        return;
+      }
+
+      if (s.type === 'error') {
+        s.points.forEach(function (p) {
+          var px = sx(p[0]);
+          var py = sy(p[1]);
+          var err = p.yerr || 0;
+          if (err > 0) {
+            var hi = sy(p[1] + err);
+            var lo = sy(p[1] - err);
+            r.line(px, hi, px, lo, { color: color, width: s.width || 1.3, opacity: 0.9 });
+            r.line(px - 3.5, hi, px + 3.5, hi, { color: color, width: s.width || 1.3, opacity: 0.9 });
+            r.line(px - 3.5, lo, px + 3.5, lo, { color: color, width: s.width || 1.3, opacity: 0.9 });
+          }
+          r.circle(px, py, s.radius || 4, {
+            fill: s.fill || c.panel,
+            stroke: color,
+            strokeWidth: 1.8,
+            opacity: s.opacity == null ? 1 : s.opacity
+          });
+        });
+        return;
+      }
+
+      // points
+      var radius = s.radius || 2.6;
+      var hollow = !!s.hollow;
+      s.points.forEach(function (p) {
+        r.circle(sx(p[0]), sy(p[1]), radius, {
+          fill: hollow ? (s.fill || c.panel) : color,
+          stroke: hollow ? color : undefined,
+          strokeWidth: 1.8,
+          opacity: s.opacity == null ? 1 : s.opacity
+        });
+      });
+    });
+    r.unclip();
+
+    if (cfg.inset) drawInset(r, cfg.inset, plot, c);
+
+    // ---- annotations ----
+    (cfg.annotations || []).forEach(function (a) {
+      r.text(a.text, sx(a.x) + (a.dx || 0), sy(a.y) + (a.dy || 0), {
+        color: a.color || c.text,
+        size: a.size || 10.5,
+        align: a.align || 'left',
+        baseline: a.baseline || 'alphabetic',
+        weight: a.weight || 550
+      });
+    });
+
+    drawLegend(r, legendAt, c);
+  }
+
+  function drawInset(r, inset, plot, c) {
+    var w = Math.min(inset.width || 196, Math.max(120, plot.w * 0.4));
+    var h = inset.height || 116;
+    var x = plot.x + 14;
+    var y = plot.y + 14;
+    var ix = x + 34;
+    var iy = y + 24;
+    var iw = w - 46;
+    var ih = h - 46;
+
+    r.rect(x, y, w, h, c.panel, 7);
+    r.line(x, y, x + w, y, { color: c.axis, width: 1 });
+    r.line(x, y + h, x + w, y + h, { color: c.axis, width: 1 });
+    r.line(x, y, x, y + h, { color: c.axis, width: 1 });
+    r.line(x + w, y, x + w, y + h, { color: c.axis, width: 1 });
+
+    r.text(inset.title || 'data close-up', x + 9, y + 13, {
+      color: c.muted, size: 8, weight: 650
+    });
+
+    var xMin = inset.xMin, xMax = inset.xMax, yMin = inset.yMin, yMax = inset.yMax;
+    var px = function (v) { return ix + (v - xMin) / (xMax - xMin) * iw; };
+    var py = function (v) { return iy + ih - (v - yMin) / (yMax - yMin) * ih; };
+
+    var xt = niceTicks(xMin, xMax, 2);
+    var yt = niceTicks(yMin, yMax, 2);
+    var xd = xt.length > 1 ? tickDecimals(xt[1] - xt[0]) : 2;
+    var yd = yt.length > 1 ? tickDecimals(yt[1] - yt[0]) : 1;
+
+    yt.forEach(function (t) {
+      r.line(ix, py(t), ix + iw, py(t), { color: c.grid, width: 0.8 });
+      r.text(fmt(t, yd), ix - 5, py(t), {
+        color: c.faint, size: 7.5, align: 'right', baseline: 'middle'
+      });
+    });
+    xt.forEach(function (t) {
+      r.text(fmt(t, xd), px(t), iy + ih + 10, {
+        color: c.faint, size: 7.5, align: 'center'
+      });
+    });
+    r.line(ix, iy, ix, iy + ih, { color: c.axis, width: 1 });
+    r.line(ix, iy + ih, ix + iw, iy + ih, { color: c.axis, width: 1 });
+
+    r.clip(ix, iy, iw, ih);
+    (inset.series || []).forEach(function (s) {
+      var color = s.color || c.accent;
+      if (s.type === 'line') {
+        r.polyline(s.points.map(function (p) { return [px(p[0]), py(p[1])]; }), {
+          color: color, width: s.width || 1.4, dash: s.dash
+        });
+        return;
+      }
+      s.points.forEach(function (p) {
+        if (p.yerr > 0) {
+          r.line(px(p.x), py(p.y - p.yerr), px(p.x), py(p.y + p.yerr), { color: color, width: 1 });
+        }
+        r.circle(px(p.x), py(p.y), s.radius || 3, {
+          fill: c.panel, stroke: color, strokeWidth: 1.6
+        });
+      });
+    });
+    r.unclip();
+  }
+
+  function drawLegend(r, legendAt, c) {
+    legendAt.forEach(function (entry) {
+      var it = entry.item;
+      var color = it.color || c.accent;
+      var y = entry.y;
+      if (it.type === 'line') {
+        r.line(entry.x, y - 3, entry.x + 14, y - 3, { color: color, width: 2, dash: it.dash });
+      } else if (it.type === 'error') {
+        r.circle(entry.x + 7, y - 3, 3.2, { fill: it.fill || c.panel, stroke: color, strokeWidth: 1.6 });
+      } else {
+        r.circle(entry.x + 7, y - 3, 3, { fill: color, opacity: it.opacity == null ? 1 : it.opacity });
+      }
+      r.text(it.label, entry.x + 20, y, { color: c.muted, size: 9.5, weight: 500 });
+    });
+  }
+
+  /* ---------------- downloads ---------------- */
+
+  /* An exported graph carries the student's name in a band under the axes, so a
+     plot pasted into a report or printed on its own still says whose work it is.
+     The band is added to the export only; the on-screen chart is unchanged. */
+  var SIGN_BAND = 24;
+
+  /* An export is handed in or dropped into a slide, so it leaves the page theme
+     behind: white paper, dark ink and a wide 16:9 frame, whatever the app looks
+     like while the student clicks. Colours the config carries in from the
+     palette — series, fills, annotations — are remapped through the same table,
+     so a chart exported in dark mode does not come out pale on white. */
+  var EXPORT_W = 1600;
+  var EXPORT_H = 900;
+  /* The frame is 1600x900, but the chart is laid out at 800x450 and scaled 2x
+     into it. The renderer's 9.5-10.5 px labels were sized for a ~700 px chart,
+     so drawing them straight onto a 1600 px frame left the type looking tiny;
+     at the design size they read as roughly 19 px in the exported image. */
+  var DESIGN_W = 800;
+  var DESIGN_H = 450;
+  var EXPORT_COLORS = {
+    panel: '#ffffff',
+    text: '#111827',
+    muted: '#4b5563',
+    faint: '#9ca3af',
+    grid: '#e5e7eb',
+    axis: '#9ca3af',
+    accent: '#1d4ed8',
+    accent2: '#b45309'
+  };
+
+  function exportConfig(cfg) {
+    var src = cfg.colors || {};
+    var map = {};
+    Object.keys(EXPORT_COLORS).forEach(function (key) {
+      if (src[key]) map[String(src[key]).trim().toLowerCase()] = EXPORT_COLORS[key];
+    });
+
+    function ink(color) {
+      return color == null ? color : (map[String(color).trim().toLowerCase()] || color);
+    }
+
+    function copyShape(shape) {
+      var out = {};
+      for (var k in shape) {
+        if (Object.prototype.hasOwnProperty.call(shape, k)) out[k] = shape[k];
+      }
+      if (out.color) out.color = ink(out.color);
+      if (out.fill) out.fill = ink(out.fill);
+      return out;
+    }
+
+    var copy = {};
+    for (var key in cfg) {
+      if (!Object.prototype.hasOwnProperty.call(cfg, key)) continue;
+      if (key === 'colors') {
+        var colors = {};
+        for (var ck in src) {
+          if (Object.prototype.hasOwnProperty.call(src, ck)) colors[ck] = src[ck];
+        }
+        for (var ek in EXPORT_COLORS) colors[ek] = EXPORT_COLORS[ek];
+        copy.colors = colors;
+      } else if (key === 'series') {
+        copy.series = (cfg.series || []).map(copyShape);
+      } else if (key === 'annotations') {
+        copy.annotations = (cfg.annotations || []).map(copyShape);
+      } else if (key === 'inset' && cfg.inset) {
+        var inset = copyShape(cfg.inset);
+        if (cfg.inset.series) inset.series = cfg.inset.series.map(copyShape);
+        copy.inset = inset;
+      } else {
+        copy[key] = cfg[key];
+      }
+    }
+    return copy;
+  }
+
+  function cleanName(name) {
+    return String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+  }
+
+  function drawSignature(r, w, h, name, colors) {
+    var c = colors || {};
+    r.line(14, h + 1, w - 14, h + 1, { color: c.grid || '#ddd', width: 1 });
+    r.text('Name: ' + name, w - 14, h + 16, {
+      color: c.muted || '#666', size: 10, align: 'right', weight: 500
+    });
+  }
+
+  function saveBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  /* ---------------- readable values ----------------
+     A canvas is one anonymous image to a screen reader, and nothing in it can be
+     reached with a keyboard, so every chart carries the same numbers again as a
+     real table: a button next to the plot opens it, and it is filled from the
+     config the plot was drawn from, so the two cannot disagree. The table is
+     hidden when the page is printed — the hand-in sheet has its own tables. */
+
+  var DATA_CSS = [
+    '.chart-data { margin-top: 6px; }',
+    '.chart-data-btn { font: inherit; font-size: 11px; color: var(--muted, #4b5563);',
+    '  background: transparent; border: 1px solid currentColor; border-radius: 6px;',
+    '  padding: 2px 8px; cursor: pointer; }',
+    '.chart-data-btn:hover { color: var(--accent, #1d4ed8); }',
+    '.chart-data-btn:focus-visible { outline: 2px solid var(--accent, #1d4ed8); outline-offset: 2px; }',
+    '.chart-data-table { margin-top: 6px; width: 100%; border-collapse: collapse;',
+    '  font-size: 11.5px; font-variant-numeric: tabular-nums; }',
+    '.chart-data-table caption { text-align: left; font-size: 11px; padding-bottom: 3px;',
+    '  color: var(--muted, #4b5563); }',
+    '.chart-data-table th, .chart-data-table td { text-align: right; padding: 2px 6px;',
+    '  border-bottom: 1px solid rgba(127, 127, 127, 0.28); }',
+    '.chart-data-table th:first-child, .chart-data-table td:first-child { text-align: left; }',
+    '@media print { .chart-data { display: none !important; } }'
+  ].join('\n');
+
+  function installDataCSS() {
+    if (document.getElementById('chartkit-data-css')) return;
+    var style = document.createElement('style');
+    style.id = 'chartkit-data-css';
+    style.textContent = DATA_CSS;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  /* Below this, a figure drawn from these units (N, cm, s, kg·m²) is arithmetic
+     left over from a fit, not a measurement: a fit through two points leaves
+     residuals around 1e-17, and String() prints those as "4.163e-17", which a
+     screen reader spells out letter by letter. Say zero instead. */
+  var ZERO = 1e-6;
+
+  function num(v) {
+    if (!isFinite(v)) return String(v);
+    if (Math.abs(v) < ZERO) return '0';
+    return String(+Number(v).toPrecision(4));
+  }
+
+  function toPoint(p) {
+    return Object.prototype.toString.call(p) === '[object Array]'
+      ? { x: p[0], y: p[1], yerr: 0 }
+      : { x: p.x, y: p.y, yerr: p.yerr || 0 };
+  }
+
+  /* A least-squares fit is the line the app labels as one; the other two-point
+     lines in these labs are guides (perfect agreement, a limit), which must not be
+     reported as a fit. The series itself comes back, so its points are skipped by
+     identity rather than by testing the label a second time. */
+  function fitSeries(series) {
+    var found = null;
+    (series || []).forEach(function (s) {
+      if (found || !s || !s.points || s.points.length !== 2) return;
+      if (s.type === 'line' && /fit/i.test(s.label || '')) found = s;
+    });
+    return found;
+  }
+
+  /* The unit an axis label carries, from its trailing parenthesis, split into a
+     scale factor and the unit itself: "Weight added F (N)" is newtons, and
+     "Moment of inertia I (10\u207b\u2074 kg\u00b7m\u00b2)" is values of 10\u207b\u2074 kg\u00b7m\u00b2, which has
+     to be said as such or a number reads as if it carried the scale twice. */
+  function axisUnit(label) {
+    var m = /\(([^()]*)\)\s*$/.exec(label || '');
+    if (!m) return { scale: '', base: '' };
+    var unit = m[1].trim();
+    var scaled = /^(10[\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079]+|\d+\s*[\u00d7x]\s*10[\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079]+|10\^[-\u2212]?\d+)\s+(\S.*)$/.exec(unit);
+    return scaled ? { scale: scaled[1], base: scaled[2] } : { scale: '', base: unit };
+  }
+
+  /* How a unit is spoken after a number: " N", " × 10\u207b\u2074 kg\u00b7m\u00b2". */
+  function unitText(scale, base) {
+    if (!base) return scale ? ' × ' + scale : '';
+    return (scale ? ' × ' + scale + ' ' : ' ') + base;
+  }
+
+  /* A slope's unit is the y unit per x unit: "m/s" over "s" is m/s², and two axes
+     in the same unit divide to a plain number. */
+  function slopeUnitOf(xU, yU) {
+    if (!yU) return xU ? 'per ' + xU : '';
+    if (yU === xU) return '';
+    if (!xU) return yU + ' per unit of x';
+    if (yU.slice(-(xU.length + 1)) === '/' + xU) return yU + '\u00b2';
+    return yU + '/' + xU;
+  }
+
+  function dataRows(cfg) {
+    var rows = [];
+    function add(series, prefix) {
+      (series || []).forEach(function (s, si) {
+        if (!s || !s.points) return;
+        var label = prefix + (s.label || ('series ' + (si + 1)));
+        s.points.forEach(function (p) {
+          var q = toPoint(p);
+          rows.push({ label: label, x: q.x, y: q.y, yerr: q.yerr });
+        });
+      });
+    }
+    add(cfg.series, '');
+    if (cfg.inset && cfg.inset.series) add(cfg.inset.series, 'inset: ');
+    return rows;
+  }
+
+  function mountDataTable(canvas, getConfig) {
+    var host = canvas.parentElement;
+    if (!host || !host.parentElement) return null;
+    installDataCSS();
+
+    // Several plots sit on one page, so each button says which one it opens:
+    // the card's own heading is the name a reader can see.
+    var card = canvas.closest ? canvas.closest('.chart-card') : null;
+    var head = card && card.querySelector('.chart-head h3, h3, h2');
+    var name = (head ? head.textContent.replace(/\s+/g, ' ').trim() : '')
+      || canvas.getAttribute('aria-label') || canvas.id || 'this plot';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'chart-data';
+    var tableId = (canvas.id || 'chart') + '-data';
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chart-data-btn';
+    btn.textContent = 'Data table';
+    btn.setAttribute('aria-label', 'Data table: ' + name);
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', tableId);
+
+    var table = document.createElement('table');
+    table.className = 'chart-data-table';
+    table.id = tableId;
+    table.hidden = true;
+    if (canvas.id) table.setAttribute('data-chart', canvas.id);
+    var caption = document.createElement('caption');
+    caption.textContent = (canvas.getAttribute('aria-label') || canvas.id || 'plot')
+      + ' - plotted values';
+    var thead = document.createElement('thead');
+    var body = document.createElement('tbody');
+    table.appendChild(caption);
+    table.appendChild(thead);
+    table.appendChild(body);
+
+    /* The text alternative is the finding, not the values: what the plot shows,
+       and for a fit its slope, its intercept and how far the points sit from it. */
+    function describe(cfg) {
+      var fitLine = fitSeries(cfg.series);
+      var fit = fitLine ? fitLine.points.map(toPoint) : null;
+      var points = [];
+      (cfg.series || []).forEach(function (s) {
+        if (!s || !s.points || s === fitLine) return;
+        points = points.concat(s.points.map(toPoint));
+      });
+      if (!points.length && !fit) return name + '. No values plotted yet.';
+
+      var xAxis = axisUnit(cfg.xLabel);
+      var yAxis = axisUnit(cfg.yLabel);
+      var yWith = unitText(yAxis.scale, yAxis.base);
+      var slopeWith = unitText(yAxis.scale, slopeUnitOf(xAxis.base, yAxis.base));
+
+      var all = fit ? points.concat(fit) : points;
+      var xs = all.map(function (q) { return q.x; });
+      var ys = all.map(function (q) { return q.y; });
+      var text = name + '. ' + points.length + ' point' + (points.length === 1 ? '' : 's')
+        + ' from x ' + num(Math.min.apply(null, xs)) + ' to ' + num(Math.max.apply(null, xs))
+        + unitText(xAxis.scale, xAxis.base) + ', y ' + num(Math.min.apply(null, ys))
+        + ' to ' + num(Math.max.apply(null, ys)) + yWith + '.';
+
+      if (fit && fit[1].x !== fit[0].x) {
+        var slope = (fit[1].y - fit[0].y) / (fit[1].x - fit[0].x);
+        var intercept = fit[0].y - slope * fit[0].x;
+        var gaps = points.map(function (q) {
+          return Math.abs(q.y - (slope * q.x + intercept));
+        });
+        var worst = gaps.reduce(function (a, v) { return Math.max(a, v); }, 0);
+        var rms = gaps.length
+          ? Math.sqrt(gaps.reduce(function (a, v) { return a + v * v; }, 0) / gaps.length) : 0;
+        /* A fit through two points has no residual to report, and "scatter about
+           it by up to 0 s² (rms 0 s²)" is noise read aloud; say what it means. */
+        text += ' Fit slope ' + num(slope) + slopeWith + ', intercept ' + num(intercept)
+          + yWith + (worst < ZERO
+            ? '; the points lie on the fit line.'
+            : '; the points scatter about it by up to ' + num(worst) + yWith
+              + ' (rms ' + num(rms) + yWith + ').');
+      } else if (points.length > 1) {
+        var n = points.length;
+        var mx = points.reduce(function (a, q) { return a + q.x; }, 0) / n;
+        var my = points.reduce(function (a, q) { return a + q.y; }, 0) / n;
+        var den = points.reduce(function (a, q) { return a + (q.x - mx) * (q.x - mx); }, 0);
+        var cov = points.reduce(function (a, q) { return a + (q.x - mx) * (q.y - my); }, 0);
+        text += ' Trend slope ' + num(den ? cov / den : 0) + slopeWith + '.';
+      }
+      return text;
+    }
+
+    function fill(cfg) {
+      cfg = cfg || {};
+      canvas.setAttribute('aria-label', describe(cfg));
+      var rows = dataRows(cfg);
+      var hasErr = rows.some(function (row) { return row.yerr > 0; });
+      thead.innerHTML = '<tr><th scope="col">Series</th><th scope="col">'
+        + esc(cfg.xLabel || 'x') + '</th><th scope="col">' + esc(cfg.yLabel || 'y')
+        + '</th>' + (hasErr ? '<th scope="col">error</th>' : '') + '</tr>';
+      body.innerHTML = rows.map(function (row) {
+        return '<tr><th scope="row">' + esc(row.label) + '</th><td>' + num(row.x)
+          + '</td><td>' + num(row.y) + '</td>'
+          + (hasErr ? '<td>' + (row.yerr > 0 ? num(row.yerr) : '') + '</td>' : '') + '</tr>';
+      }).join('');
+    }
+
+    btn.addEventListener('click', function () {
+      var opening = table.hidden;
+      table.hidden = !opening;
+      btn.setAttribute('aria-expanded', String(opening));
+      btn.textContent = opening ? 'Hide data table' : 'Data table';
+      btn.setAttribute('aria-label', (opening ? 'Hide data table: ' : 'Data table: ') + name);
+      if (opening) fill(getConfig());
+    });
+
+    wrap.appendChild(btn);
+    wrap.appendChild(table);
+    host.parentElement.insertBefore(wrap, host.nextSibling);
+    return { fill: fill };
+  }
+
+  /* ---------------- public API ---------------- */
+
+  function create(canvas, getConfig) {
+    var lastCfg = null;
+    var lastW = 0;
+    var lastH = 0;
+    var raf = 0;
+    var data = null;      // the readable table, built once the canvas is in the page
+    var filled = 0;       // when it was last filled, so a live trace cannot flood it
+    var pendingFill = 0;  // a trailing fill, so the table ends up holding the last draw
+
+    function draw() {
+      var cfg = getConfig();
+      if (!cfg) return;
+      var parent = canvas.parentElement;
+      var rect = parent ? parent.getBoundingClientRect() : canvas.getBoundingClientRect();
+      var w = Math.max(240, Math.round(rect.width));
+      var h = Math.max(150, Math.round(rect.height));
+      var dpr = Math.min(global.devicePixelRatio || 1, 2);
+
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+
+      var ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      drawChart(new CanvasRenderer(ctx), w, h, cfg);
+
+      // The table is filled from the config the plot was last drawn from, not from
+      // a fresh call: getConfig() may legitimately have nothing to draw yet, and the
+      // table must keep matching the picture that is on screen.
+      if (!data) data = mountDataTable(canvas, function () { return lastCfg; });
+      var now = Date.now();
+      if (data && (!filled || now - filled > 400)) {
+        data.fill(cfg);
+        filled = now;
+      } else if (data && !pendingFill) {
+        // Throttled, but never left behind: the last draw reaches the table too.
+        pendingFill = global.setTimeout(function () {
+          pendingFill = 0;
+          data.fill(lastCfg);
+          filled = Date.now();
+        }, 420);
+      }
+
+      lastCfg = cfg;
+      lastW = w;
+      lastH = h;
+    }
+
+    function schedule() {
+      if (raf) return;
+      raf = global.requestAnimationFrame(function () { raf = 0; draw(); });
+    }
+
+    function exportPNG(baseName, studentName) {
+      if (!lastCfg) draw();
+      if (!lastCfg) return;
+      var cfg = exportConfig(lastCfg);
+      var who = cleanName(studentName);
+      var band = who ? SIGN_BAND : 0;
+      var w = DESIGN_W;
+      var h = DESIGN_H - band;
+      var scale = (EXPORT_W * 2) / DESIGN_W;
+      var out = document.createElement('canvas');
+      out.width = Math.round(w * scale);
+      out.height = Math.round((h + band) * scale);
+      var ctx = out.getContext('2d');
+      ctx.scale(scale, scale);
+      ctx.fillStyle = cfg.colors.panel;
+      ctx.fillRect(0, 0, w, h + band);
+      drawChart(new CanvasRenderer(ctx), w, h, cfg);
+      if (who) drawSignature(new CanvasRenderer(ctx), w, h, who, cfg.colors);
+      var name = (baseName || 'plot') + '.png';
+      if (out.toBlob) {
+        out.toBlob(function (blob) { if (blob) saveBlob(blob, name); }, 'image/png');
+      } else {
+        var link = document.createElement('a');
+        link.href = out.toDataURL('image/png');
+        link.download = name;
+        link.click();
+      }
+    }
+
+    function svgString(studentName) {
+      if (!lastCfg) draw();
+      if (!lastCfg) return '';
+      var cfg = exportConfig(lastCfg);
+      var who = cleanName(studentName);
+      var band = who ? SIGN_BAND : 0;
+      var w = DESIGN_W;
+      var h = DESIGN_H - band;
+      var r = new SvgRenderer(w, h);
+      drawChart(r, w, h, cfg);
+      while (r.openGroups > 0) r.parts.push('</g>'), r.openGroups--;
+      if (who) drawSignature(r, w, h, who, cfg.colors);
+      return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="' + EXPORT_W + '" height="' + EXPORT_H +
+        '" viewBox="0 0 ' + w + ' ' + (h + band) + '" font-family="' + esc(FONT) + '">\n' +
+        '<rect width="' + w + '" height="' + (h + band) + '" fill="' + esc(cfg.colors.panel) + '"/>\n' +
+        (r.defs.length ? '<defs>' + r.defs.join('') + '</defs>\n' : '') +
+        r.parts.join('\n') + '\n</svg>\n'
+      );
+    }
+
+    function exportSVG(baseName, studentName) {
+      var svg = svgString(studentName);
+      if (!svg) return;
+      saveBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), (baseName || 'plot') + '.svg');
+    }
+
+    if (global.ResizeObserver && canvas.parentElement) {
+      new ResizeObserver(schedule).observe(canvas.parentElement);
+    } else {
+      global.addEventListener('resize', schedule);
+    }
+    global.addEventListener('orientationchange', schedule);
+    schedule();
+
+    return {
+      draw: draw,
+      schedule: schedule,
+      exportPNG: exportPNG,
+      exportSVG: exportSVG,
+      svgString: svgString,
+      // Both take an optional student name; without one the export is unsigned.
+      getConfig: function () { return lastCfg; }
+    };
+  }
+
+  global.ChartKit = { create: create, domain: resolveDomain };
+})(window);
+
+</script>
+<script>
+/* ============================================================
+   Specific Gravity by Archimedes' Principle — Physics Experiment Simulation
+   Simulation, apparatus drawing, data tables, chart, CSV export
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ---------------- samples & fluids ---------------- */
+
+  var WATER = { id: 'water', name: 'distilled water', sg: 1.00 };
+  var SOLUTION = { id: 'solution', name: '10% salt solution', sg: 1.034 };
+
+  var METALS = [
+    { id: 'al', name: 'Aluminum', sg: 2.70, mass: 54.20, tint: '#c3ccd6', edge: '#8d99a6' },
+    { id: 'cu', name: 'Copper', sg: 8.92, mass: 89.40, tint: '#c07a4d', edge: '#8e5227' },
+    { id: 'fe', name: 'Iron', sg: 7.87, mass: 78.80, tint: '#9097a0', edge: '#5f666e' },
+    { id: 'pb', name: 'Lead', sg: 11.34, mass: 113.50, tint: '#9aa0ad', edge: '#666c7c' },
+    { id: 'zn', name: 'Zinc', sg: 7.14, mass: 71.30, tint: '#aeb7bd', edge: '#7a848b' }
+  ];
+
+  var WOOD = { name: 'Wood block', sg: 0.62, mass: 18.60 };
+  var SINKER = { name: 'Copper sinker', sg: 8.92, mass: 89.40 };
+
+  var SG_SIGMA = 0.02;        // relative sd of each trial's error
+  var SG_CLAMP = 0.047;       // ±5% window, kept clear of rounding on the readings
+  var READING_NOISE = 0.014;  // g, balance scatter
+
+  var FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  var MONO = 'ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace';
+
+  /* ---------------- helpers ---------------- */
+
+  function $(id) { return document.getElementById(id); }
+
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  function r2(v) { return Math.round(v * 100) / 100; }
+
+  function randn() {
+    var u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  function trialDeviation() {
+    return clamp(randn() * SG_SIGMA, -SG_CLAMP, SG_CLAMP);
+  }
+
+  function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+
+  function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+  var SINK_PER_METAL = 3; /* the manual's Table 1 calls for two metals, three trials each */
+
+  function metalById(id) {
+    for (var i = 0; i < METALS.length; i++) if (METALS[i].id === id) return METALS[i];
+    return METALS[1];
+  }
+
+  function sinkMetalRows(name) {
+    return state.rows.sink.filter(function (r) { return r.metal === name; });
+  }
+
+  function sinkMetalDone(name) {
+    return sinkMetalRows(name).length >= SINK_PER_METAL;
+  }
+
+  function sinkMetalsDone() {
+    var out = [];
+    for (var i = 0; i < METALS.length; i++) {
+      if (sinkMetalDone(METALS[i].name)) out.push(METALS[i].name);
+    }
+    return out;
+  }
+
+  /* One station's table is finished when it holds every trial it is owed: Table
+     1 needs two named metals at three each, the other stations three apiece. */
+  function stationDone(key) {
+    if (key === 'sink') return sinkMetalsDone().length >= 2;
+    return (state.rows[key] || []).length >= SINK_PER_METAL;
+  }
+
+  /* The sample Table 1 should move to next: a partly finished metal first, so a
+     deleted middle trial is redone before a new sample is started. */
+  function nextSinkMetal(except) {
+    var spare = null;
+    for (var i = 0; i < METALS.length; i++) {
+      var m = METALS[i];
+      if (m.name === except) continue;
+      var n = sinkMetalRows(m.name).length;
+      if (n > 0 && n < SINK_PER_METAL) return m;
+      if (!n && !spare) spare = m;
+    }
+    return spare;
+  }
+
+  /* Why the named sample can't take another trial, or '' if it can. */
+  function sinkRefusal(name) {
+    name = name || currentMetal().name;
+    if (state.custom.sink && (!name || name === state.custom.sink.name)) {
+      return sinkMetalRows(state.custom.sink.name).length >= SINK_PER_METAL
+        ? 'Your sample already has its three trials — reset the readings to redo them.'
+        : '';
+    }
+    if (sinkMetalsDone().length >= 2) {
+      return 'Table 1 holds its two metals, three trials each — that is all the manual asks for.';
+    }
+    if (!sinkMetalDone(name)) return '';
+    var next = nextSinkMetal(name);
+    return name + ' already has its ' + SINK_PER_METAL + ' trials' +
+      (next ? ' — ' + next.name + ' is the second metal Table 1 still needs.' : ' — Table 1 is complete.');
+  }
+
+  /* Once a metal has its three trials, point the balance at the second one.
+     Returns the status line for what it did, or '' if nothing moved. */
+  function advanceSinkSelection() {
+    if (state.custom.sink) return '';
+    if (!sinkMetalDone(currentMetal().name)) return '';
+    var names = sinkMetalsDone();
+    if (names.length >= 2) return 'Table 1 complete — ' + names.join(' and ') + ', three trials each.';
+    var finished = currentMetal().name;
+    var next = nextSinkMetal(finished);
+    if (!next) return '';
+    state.metal.sink = next.id;
+    resetProgress('sink');
+    sim.display = null;
+    sim.fluid = 'water';
+    return finished + ' has its 3 trials — ' + next.name + ' selected, ' +
+      (SINK_PER_METAL - sinkMetalRows(next.name).length) + ' to go.';
+  }
+
+  function normalizeSinkSelection() {
+    if (state.custom.sink) return;
+    if (!sinkMetalDone(currentMetal().name)) return;
+    if (sinkMetalsDone().length >= 2) return;
+    var next = nextSinkMetal(currentMetal().name);
+    if (next) state.metal.sink = next.id;
+  }
+
+  function shade(hex, amt) {
+    var n = parseInt(hex.slice(1), 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    function f(v) { return Math.round(amt >= 0 ? v + (255 - v) * amt : v * (1 + amt)); }
+    return 'rgb(' + f(r) + ',' + f(g) + ',' + f(b) + ')';
+  }
+
+  function rr(c, x, y, w, h, r) {
+    r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+
+  /* ---------------- specific gravity formulas ---------------- */
+
+  function sinkSG(d) { return d.mo / (d.mo - d.msub); }
+  function floatSG(d) { return d.mo / (d.m1 - d.m2); }
+  function liquidSG(d) { return (d.mo - d.ml) / (d.mo - d.mw) * WATER.sg; }
+
+  // The sample on the bench: the chip the student picked, or the one they typed
+  // in explore mode. The float station's sample is the wood block.
+  function sampleFor(key) {
+    if (state.custom[key]) return state.custom[key];
+    if (key === 'float') return WOOD;
+    return metalById(state.metal[key]);
+  }
+
+  /* ---------------- trial generation (±5% error) ---------------- */
+
+  // Each station compares the sample with the liquid in its beaker. With the
+  // shipped values that liquid is water (SG 1.000), so the accepted value is the
+  // sample's own SG; typed in explore mode it is the ratio of the two.
+  function makeSinkTrial(metal) {
+    metal = metal || sampleFor('sink');
+    var ref = state.liquid.sink;
+    var sgTrial = metal.sg * (1 + trialDeviation());
+    var mo = r2(metal.mass + randn() * READING_NOISE);
+    var msub = r2(mo * (1 - ref / sgTrial));
+    return { metal: metal.name, known: metal.sg / ref, mo: mo, msub: msub };
+  }
+
+  function makeFloatTrial() {
+    var block = sampleFor('float');
+    var ref = state.liquid.float;
+    var sgTrial = block.sg * (1 + trialDeviation());
+    var mo = r2(block.mass + randn() * READING_NOISE);
+    var m1 = r2(SINKER.mass * (1 - ref / SINKER.sg) + randn() * 0.02);
+    var m2 = r2(m1 - mo * ref / sgTrial);
+    return { known: block.sg / ref, mo: mo, m1: m1, m2: m2 };
+  }
+
+  function makeLiquidTrial(metal) {
+    metal = metal || sampleFor('liquid');
+    var ref = state.liquid.liquid;
+    var sgTrial = ref * (1 + trialDeviation());
+    var mo = r2(metal.mass + randn() * READING_NOISE);
+    var mw = r2(mo * (1 - WATER.sg / metal.sg));
+    var ml = r2(mo - (mo - mw) * sgTrial);
+    return { metal: metal.name, known: ref, mo: mo, mw: mw, ml: ml };
+  }
+
+  /* ---------------- station definitions ---------------- */
+
+  var STATIONS = {
+    sink: {
+      id: 'sink',
+      title: 'Objects that sink',
+      stageSub: 'Metal sample weighed in air and in water',
+      metalKey: 'sink',
+      resultLabel: 'Specific gravity of the metal',
+      formula: 'SG = m<sub>o</sub> / (m<sub>o</sub> − m′<sub>o</sub>)',
+      text: 'Hang the sample from the balance, then raise the beaker until it is completely ' +
+        'submerged. The buoyant force equals the weight of the water it displaces, so the loss ' +
+        'of apparent mass is the mass of that displaced water.',
+      steps: [
+        { key: 'mo', label: 'Mass in air', symbol: 'm<sub>o</sub>', action: 'Weigh in air', lift: 0,
+          hint: 'Hang the metal sample from the balance and read its mass in air.' },
+        { key: 'msub', label: 'Apparent mass', symbol: 'm′<sub>o</sub>', action: 'Raise the beaker', lift: 1,
+          hint: 'Raise the beaker until the sample is completely submerged, then read the apparent mass.' }
+      ],
+      make: makeSinkTrial,
+      compute: sinkSG,
+      acceptedText: function () {
+        var m = sampleFor('sink');
+        return (m.sg / state.liquid.sink).toFixed(2) + ' (' + m.name.toLowerCase() + ')';
+      }
+    },
+    float: {
+      id: 'float',
+      title: 'Objects that float',
+      stageSub: 'Wood block tied to a copper sinker',
+      metalKey: null,
+      resultLabel: 'Specific gravity of the wood',
+      formula: 'SG = m<sub>o</sub> / (m<sub>1</sub> − m<sub>2</sub>)',
+      text: 'Wood is less dense than water, so it is tied to a copper sinker. With only the sinker ' +
+        'submerged the balance reads m<sub>1</sub>; with both submerged it reads m<sub>2</sub>. The ' +
+        'difference is the mass of water the block displaces, which gives its volume.',
+      steps: [
+        { key: 'mo', label: 'Block in air', symbol: 'm<sub>o</sub>', action: 'Weigh the block', lift: 0,
+          hint: 'Hang the wood block from the balance and read its mass in air.' },
+        { key: 'm1', label: 'Sinker only', symbol: 'm<sub>1</sub>', action: 'Lower the sinker', lift: 'sinker',
+          hint: 'Raise the beaker until only the copper sinker is under water.' },
+        { key: 'm2', label: 'Block + sinker', symbol: 'm<sub>2</sub>', action: 'Submerge both', lift: 1,
+          hint: 'Raise the beaker further until the block is submerged too.' }
+      ],
+      make: makeFloatTrial,
+      compute: floatSG,
+      acceptedText: function () {
+        return (sampleFor('float').sg / state.liquid.float).toFixed(2) + ' (wood)';
+      }
+    },
+    liquid: {
+      id: 'liquid',
+      title: 'Density of a liquid',
+      stageSub: 'One metal weighed in air, water and salt solution',
+      metalKey: 'liquid',
+      resultLabel: 'Specific gravity of the solution',
+      formula: 'SG = (m<sub>o</sub> − m<sub>L</sub>) / (m<sub>o</sub> − m<sub>W</sub>)',
+      text: 'Weigh the same metal in air, in water and in the salt solution. Each loss of apparent ' +
+        'mass is proportional to the density of the liquid doing the buoying, so water becomes the ' +
+        'reference and its density cancels out.',
+      steps: [
+        { key: 'mo', label: 'Mass in air', symbol: 'm<sub>o</sub>', action: 'Weigh in air', lift: 0,
+          hint: 'Hang the metal from the balance and read its mass in air.' },
+        { key: 'mw', label: 'In water', symbol: 'm<sub>W</sub>', action: 'Submerge in water', lift: 1,
+          hint: 'Raise the beaker of water until the metal is submerged.' },
+        { key: 'ml', label: 'In solution', symbol: 'm<sub>L</sub>', action: 'Swap to solution', lift: 1, swap: true,
+          hint: 'Lower the beaker, swap in the 10% salt solution, then submerge the metal again.' }
+      ],
+      make: makeLiquidTrial,
+      compute: liquidSG,
+      acceptedText: function () {
+        var ref = state.liquid.liquid;
+        var label = Math.abs(ref - SOLUTION.sg) < 1e-9 ? '10% NaCl' : 'typed solution';
+        return ref.toFixed(3) + ' (' + label + ')';
+      }
+    }
+  };
+
+  var STATION_KEYS = ['sink', 'float', 'liquid'];
+
+  /* ---------------- state ---------------- */
+
+  var state = {
+    station: 'sink',
+    metal: { sink: 'cu', liquid: 'cu' },
+    // Explore mode replaces the station's sample and reference liquid; null means
+    // the shipped apparatus (copper for the sink and liquid stations, wood for float).
+    custom: { sink: null, float: null, liquid: null },
+    liquid: { sink: WATER.sg, float: WATER.sg, liquid: SOLUTION.sg },
+    rows: { sink: [], float: [], liquid: [] },
+    answers: {},
+    name: '',
+    prog: {
+      sink: { step: 0, v: {}, lift: 0, fluid: 'water' },
+      float: { step: 0, v: {}, lift: 0, fluid: 'water' },
+      liquid: { step: 0, v: {}, lift: 0, fluid: 'water' }
+    },
+    draft: { sink: null, float: null, liquid: null },
+    busy: false
+  };
+
+  var sim = {
+    lift: 0,
+    display: null,
+    fluid: 'water',
+    anim: null,
+    timer: 0
+  };
+
+  /* ---------------- dom ---------------- */
+
+  var canvasWrap = $('canvasWrap');
+  var sceneCanvas = $('scene');
+  var sceneCtx = sceneCanvas.getContext('2d');
+  var actionBtn = $('actionBtn');
+  var autoBtn = $('autoBtn');
+  var resetBtn = $('resetBtn');
+  var clearAllBtn = $('clearAllBtn');
+  var metalField = $('metalField');
+  var metalChips = $('metalChips');
+  var metalHint = $('metalHint');
+  var readingsList = $('readingsList');
+  var trialPill = $('trialPill');
+  var resultSG = $('resultSG');
+  var resultDelta = $('resultDelta');
+  var resultAccepted = $('resultAccepted');
+  var resultErr = $('resultErr');
+  var resultN = $('resultN');
+  var resultPill = $('resultPill');
+  var resultLabel = $('resultLabel');
+  var statusLine = $('statusLine');
+  var stageSub = $('stageSub');
+  var stageTitle = $('stageTitle');
+  var badge = $('runBadge');
+  var canvasCaption = $('canvasCaption');
+  var themeToggle = $('themeToggle');
+  var studentName = $('studentName');
+  var printDate = $('printDate');
+  var printBtn = $('printSheetBtn');
+  var nameError = $('nameError');
+  var downloadBtn = $('downloadBtn');
+  var loadBtn = $('loadBtn');
+  var loadInput = $('loadInput');
+  var workNudge = $('workNudge');
+  var nudgeDownload = $('nudgeDownload');
+  var nudgeDismiss = $('nudgeDismiss');
+  var exploreToggle = $('exploreToggle');
+  var explorePanel = $('explorePanel');
+  var exploreMass = $('exploreMass');
+  var exploreSG = $('exploreSG');
+  var exploreLiquid = $('exploreLiquid');
+  var exploreApply = $('exploreApply');
+  var exploreReset = $('exploreReset');
+  var exploreHint = $('exploreHint');
+
+  var stationButtons = Array.prototype.slice.call(document.querySelectorAll('.station'));
+
+  var sceneW = 0, sceneH = 0, sceneDpr = 1;
+  var paletteCache = null;
+
+  /* ---------------- theme ---------------- */
+
+  function palette() {
+    if (paletteCache) return paletteCache;
+    var css = getComputedStyle(document.documentElement);
+    function v(name, fallback) {
+      var s = css.getPropertyValue(name).trim();
+      return s || fallback;
+    }
+    paletteCache = {
+      panel: v('--panel', '#ffffff'),
+      panel2: v('--panel-2', '#f6f9fe'),
+      border: v('--border', '#dde5f1'),
+      text: v('--text', '#0e1a2c'),
+      muted: v('--muted', '#5a6b83'),
+      faint: v('--faint', '#8795a9'),
+      grid: v('--grid', '#e4ebf6'),
+      axis: v('--axis', '#b3c2d6'),
+      accent: v('--accent', '#2563eb'),
+      accent2: v('--accent-2', '#c2570b'),
+      good: v('--good', '#0f8f6d'),
+      sceneTop: v('--scene-top', '#f8fbff'),
+      sceneBottom: v('--scene-bottom', '#e7eefa'),
+      table: v('--vis-table', '#c8d4e4'),
+      tableEdge: v('--vis-table-edge', '#94a7bf'),
+      glass: v('--vis-glass', '#ffffff'),
+      glassEdge: v('--vis-glass-edge', '#9db1c9'),
+      stand: v('--vis-stand', '#73849b'),
+      standDark: v('--vis-stand-dark', '#495a72'),
+      scale: v('--vis-scale', '#e4ecf7'),
+      scaleHi: v('--vis-scale-hi', '#ffffff'),
+      scaleEdge: v('--vis-scale-edge', '#9fb0c7'),
+      water: v('--vis-water', '#5aa9e6'),
+      waterHi: v('--vis-water-hi', '#b7dcf7'),
+      solution: v('--vis-solution', '#c9a44e'),
+      solutionHi: v('--vis-solution-hi', '#f0dfae'),
+      string: v('--vis-string', '#6b7c93'),
+      wood: v('--vis-wood', '#c9a06a'),
+      woodHi: v('--vis-wood-hi', '#e3c294'),
+      woodEdge: v('--vis-wood-edge', '#96703f'),
+      sinker: v('--vis-sinker', '#b56b3c'),
+      sinkerHi: v('--vis-sinker-hi', '#d99a6a')
+    };
+    return paletteCache;
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('sg-theme', theme); } catch (e) {}
+    themeToggle.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    paletteCache = null;
+    drawScene();
+    if (chart) chart.draw();
+  }
+
+  themeToggle.addEventListener('click', function () {
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ---------------- scene geometry ---------------- */
+
+  function currentMetal() {
+    if (state.custom[state.station]) return state.custom[state.station];
+    return metalById(state.station === 'liquid' ? state.metal.liquid : state.metal.sink);
+  }
+
+  function fluidForScene() {
+    return sim.fluid === 'solution' ? SOLUTION : WATER;
+  }
+
+  function sceneGeometry() {
+    var W = sceneW, H = sceneH;
+    var tableY = H - 46;                        // bench top, with room under it for the caption
+    var beakerW = clamp(W * 0.31, 158, 250);
+    var beakerH = clamp(H * 0.34, 112, 158);
+
+    // Stand and beaker are one group, centred in the canvas.
+    var gap = clamp(W * 0.12, 58, 88);
+    var left = Math.max(10, (W - (26 + gap + beakerW)) / 2);
+    var postX = left + 26;
+    var cx = postX + gap + beakerW / 2;
+
+    var beakerTop0 = tableY - beakerH;
+    var fluidTop0 = beakerTop0 + beakerH * 0.20;
+    var armY = clamp(H * 0.075, 22, 34);
+    var scaleW = clamp(W * 0.15, 86, 108);
+    var scaleH = clamp(H * 0.13, 44, 48);
+    var scaleY = armY + 10;
+    var hookY = scaleY + scaleH + 7;
+
+    // Stop the raised beaker below the balance, however short the canvas is.
+    var travel = Math.min(beakerH * 0.72, Math.max(30, beakerTop0 - (scaleY + scaleH + 12)));
+
+    var metalH = clamp(H * 0.105, 34, 48);
+    var metalW = metalH * 1.16;
+    var blockW = clamp(W * 0.095, 52, 72);
+    var blockH = clamp(H * 0.075, 24, 38);
+    var sinkerW = 19, sinkerH = 20;
+
+    // At rest the specimen hangs clear of the water: metal in air, block and sinker above the surface.
+    var topY = fluidTop0 - travel + 6;
+    var metalY = topY + metalH / 2;
+    var blockY = topY + blockH / 2;
+    var sinkerY = topY + blockH + 14 + sinkerH / 2;
+
+    // Sinker-only lift: raise until the sinker is under and the block still has air beneath it.
+    var liftSinker = clamp((fluidTop0 - (topY + blockH + 6)) / travel, 0.2, 0.9);
+
+    var lift = clamp(sim.lift, 0, 1);
+    var beakerTop = beakerTop0 - travel * lift;
+    var fluidTop = fluidTop0 - travel * lift;
+
+    return {
+      W: W, H: H, tableY: tableY, cx: cx,
+      beaker: { left: cx - beakerW / 2, top: beakerTop, w: beakerW, h: beakerH },
+      beakerTop0: beakerTop0,
+      fluidTop: fluidTop,
+      fluidTop0: fluidTop0,
+      travel: travel,
+      armY: armY,
+      postX: postX,
+      scale: { w: scaleW, h: scaleH, y: scaleY },
+      hookY: hookY,
+      metal: { w: metalW, h: metalH, y: metalY },
+      block: { w: blockW, h: blockH, y: blockY },
+      sinker: { w: sinkerW, h: sinkerH, y: sinkerY },
+      liftSinker: liftSinker,
+      fluid: fluidForScene()
+    };
+  }
+
+  /* ---------------- scene drawing ---------------- */
+
+  function resizeScene() {
+    sceneDpr = Math.min(window.devicePixelRatio || 1, 2);
+    sceneW = Math.max(260, canvasWrap.clientWidth);
+    sceneH = Math.max(220, canvasWrap.clientHeight);
+    sceneCanvas.width = Math.round(sceneW * sceneDpr);
+    sceneCanvas.height = Math.round(sceneH * sceneDpr);
+    drawScene();
+  }
+
+  function drawScene() {
+    if (!sceneW || !sceneH) return;
+    var c = sceneCtx;
+    var P = palette();
+    var g = sceneGeometry();
+
+    c.setTransform(sceneDpr, 0, 0, sceneDpr, 0, 0);
+    c.clearRect(0, 0, sceneW, sceneH);
+
+    var bg = c.createLinearGradient(0, 0, 0, sceneH);
+    bg.addColorStop(0, P.sceneTop);
+    bg.addColorStop(1, P.sceneBottom);
+    c.fillStyle = bg;
+    c.fillRect(0, 0, sceneW, sceneH);
+
+    c.save();
+    c.strokeStyle = P.grid;
+    c.globalAlpha = 0.6;
+    c.lineWidth = 1;
+    c.beginPath();
+    for (var gx = 18; gx < sceneW; gx += 36) { c.moveTo(gx + 0.5, 0); c.lineTo(gx + 0.5, sceneH); }
+    for (var gy = 18; gy < sceneH; gy += 36) { c.moveTo(0, gy + 0.5); c.lineTo(sceneW, gy + 0.5); }
+    c.stroke();
+    c.restore();
+
+    drawTable(c, g, P);
+    drawStand(c, g, P);
+    drawJack(c, g, P);
+    drawBeaker(c, g, P);
+    drawString(c, g, P);
+    drawSpecimen(c, g, P);
+    drawScale(c, g, P);
+    drawFluidFront(c, g, P);
+  }
+
+  function drawTable(c, g, P) {
+    var y = g.tableY;
+    var grad = c.createLinearGradient(0, y, 0, y + 40);
+    grad.addColorStop(0, P.table);
+    grad.addColorStop(1, P.sceneBottom);
+    c.fillStyle = grad;
+    c.fillRect(0, y, sceneW, sceneH - y);
+    c.strokeStyle = P.tableEdge;
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(0, y + 0.75);
+    c.lineTo(sceneW, y + 0.75);
+    c.stroke();
+  }
+
+  function drawStand(c, g, P) {
+    c.save();
+    rr(c, g.postX - 26, g.tableY - 7, 52, 8, 3);
+    c.fillStyle = P.stand;
+    c.fill();
+    c.fillStyle = P.stand;
+    c.fillRect(g.postX - 4, g.armY, 8, g.tableY - g.armY - 6);
+    rr(c, g.postX - 4, g.armY, g.cx - g.postX + 10, 7, 3.5);
+    c.fill();
+    c.fillStyle = P.standDark;
+    rr(c, g.cx - 9, g.armY - 2, 18, 11, 3);
+    c.fill();
+    c.globalAlpha = 0.35;
+    c.fillStyle = '#ffffff';
+    c.fillRect(g.postX - 2, g.armY + 2, 2, g.tableY - g.armY - 12);
+    c.restore();
+  }
+
+  function drawJack(c, g, P) {
+    var b = g.beaker;
+    var bottom = b.top + b.h;
+    var gap = g.tableY - bottom;
+    if (gap < 5) return;
+    c.save();
+    c.strokeStyle = P.stand;
+    c.lineWidth = 2;
+    c.globalAlpha = 0.75;
+    c.beginPath();
+    c.moveTo(b.left + 22, bottom + 4);
+    c.lineTo(b.left + b.w - 22, g.tableY - 2);
+    c.moveTo(b.left + b.w - 22, bottom + 4);
+    c.lineTo(b.left + 22, g.tableY - 2);
+    c.stroke();
+    c.globalAlpha = 1;
+    rr(c, b.left - 4, bottom, b.w + 8, 7, 3);
+    c.fillStyle = P.scale;
+    c.fill();
+    c.strokeStyle = P.scaleEdge;
+    c.lineWidth = 1;
+    c.stroke();
+    rr(c, b.left + 8, g.tableY - 6, b.w - 16, 6, 3);
+    c.fillStyle = P.stand;
+    c.fill();
+    c.restore();
+  }
+
+  function drawBeaker(c, g, P) {
+    var b = g.beaker;
+    c.save();
+
+    rr(c, b.left, b.top, b.w, b.h, 12);
+    c.fillStyle = P.glass;
+    c.globalAlpha = 0.42;
+    c.fill();
+    c.globalAlpha = 1;
+
+    c.save();
+    rr(c, b.left + 3, b.top + 3, b.w - 6, b.h - 6, 10);
+    c.clip();
+    var fg = c.createLinearGradient(0, g.fluidTop, 0, b.top + b.h);
+    fg.addColorStop(0, g.fluid === SOLUTION ? P.solutionHi : P.waterHi);
+    fg.addColorStop(1, g.fluid === SOLUTION ? P.solution : P.water);
+    c.globalAlpha = 0.5;
+    c.fillStyle = fg;
+    c.fillRect(b.left, g.fluidTop, b.w, b.h);
+    c.globalAlpha = 1;
+    c.restore();
+
+    c.strokeStyle = P.glassEdge;
+    c.globalAlpha = 0.45;
+    c.lineWidth = 1;
+    c.beginPath();
+    var inner = b.h - (g.fluidTop - b.top);
+    for (var i = 1; i <= 4; i++) {
+      var y = g.fluidTop + inner * i / 5;
+      if (y > b.top + b.h - 9) continue;
+      c.moveTo(b.left + 8, y);
+      c.lineTo(b.left + (i % 2 ? 19 : 25), y);
+    }
+    c.stroke();
+    c.globalAlpha = 1;
+
+    c.strokeStyle = P.glassEdge;
+    c.lineWidth = 1.8;
+    rr(c, b.left, b.top, b.w, b.h, 12);
+    c.stroke();
+
+    c.strokeStyle = '#ffffff';
+    c.globalAlpha = 0.55;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(b.left + 12, b.top + 2);
+    c.lineTo(b.left + b.w - 16, b.top + 2);
+    c.stroke();
+    c.restore();
+  }
+
+  function specimenSpanAtSurface(g) {
+    var ft = g.fluidTop;
+    if (STATE_FLOAT()) {
+      var bt = g.block.y - g.block.h / 2, bb = g.block.y + g.block.h / 2;
+      if (ft > bt && ft < bb) return [g.cx - g.block.w / 2 - 3, g.cx + g.block.w / 2 + 3];
+      var st = g.sinker.y - g.sinker.h / 2, sb = g.sinker.y + g.sinker.h / 2;
+      if (ft > st && ft < sb) return [g.cx - g.sinker.w / 2 - 3, g.cx + g.sinker.w / 2 + 3];
+      return null;
+    }
+    var m = g.metal;
+    if (ft > m.y - m.h / 2 && ft < m.y + m.h / 2) return [g.cx - m.w / 2 - 3, g.cx + m.w / 2 + 3];
+    return null;
+  }
+
+  function STATE_FLOAT() { return state.station === 'float'; }
+
+  function submergedDepth(g) {
+    var ft = g.fluidTop;
+    if (STATE_FLOAT()) {
+      return Math.max(0,
+        g.block.y + g.block.h / 2 - ft,
+        g.sinker.y + g.sinker.h / 2 - ft);
+    }
+    return Math.max(0, g.metal.y + g.metal.h / 2 - ft);
+  }
+
+  function drawFluidFront(c, g, P) {
+    var b = g.beaker;
+    var ft = g.fluidTop;
+    var fluidBase = g.fluid === SOLUTION ? P.solution : P.water;
+    var fluidHi = g.fluid === SOLUTION ? P.solutionHi : P.waterHi;
+
+    c.save();
+    rr(c, b.left + 3, b.top + 3, b.w - 6, b.h - 6, 10);
+    c.clip();
+    c.fillStyle = fluidBase;
+    c.globalAlpha = 0.17;
+    c.fillRect(b.left, ft, b.w, b.h);
+    c.globalAlpha = 1;
+    c.restore();
+
+    var skip = specimenSpanAtSurface(g);
+    c.save();
+    c.strokeStyle = fluidHi;
+    c.globalAlpha = 0.95;
+    c.lineWidth = 1.6;
+    c.beginPath();
+    if (skip) {
+      c.moveTo(b.left + 3, ft);
+      c.lineTo(skip[0], ft);
+      c.moveTo(skip[1], ft);
+      c.lineTo(b.left + b.w - 3, ft);
+    } else {
+      c.moveTo(b.left + 3, ft);
+      c.lineTo(b.left + b.w - 3, ft);
+    }
+    c.stroke();
+    c.globalAlpha = 0.3;
+    c.beginPath();
+    c.moveTo(b.left + 3, ft);
+    c.lineTo(b.left + 3, ft + 5);
+    c.moveTo(b.left + b.w - 3, ft);
+    c.lineTo(b.left + b.w - 3, ft + 5);
+    c.stroke();
+    c.restore();
+
+    if (submergedDepth(g) > 3) {
+      var t = performance.now() / 1000;
+      c.save();
+      c.fillStyle = fluidHi;
+      for (var i = 0; i < 6; i++) {
+        var bx = b.left + b.w * (0.28 + 0.085 * i) + Math.sin(t * 1.2 + i * 1.7) * 4;
+        var range = Math.max(24, b.h * 0.4);
+        var by = ft + 10 + ((t * 24 + i * 29) % range);
+        if (by > b.top + b.h - 14) continue;
+        c.globalAlpha = 0.4 + (i % 3) * 0.1;
+        c.beginPath();
+        c.arc(bx, by, 1.4 + (i % 3) * 0.55, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.globalAlpha = 1;
+      c.restore();
+    }
+
+    c.save();
+    var hx = b.left + 7;
+    var lg = c.createLinearGradient(hx, 0, hx + 11, 0);
+    lg.addColorStop(0, 'rgba(255,255,255,0)');
+    lg.addColorStop(0.5, 'rgba(255,255,255,0.34)');
+    lg.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = lg;
+    c.fillRect(hx, b.top + 10, 11, b.h - 24);
+    c.restore();
+  }
+
+  function drawString(c, g, P) {
+    var bottom = STATE_FLOAT() ? g.block.y - g.block.h / 2 : g.metal.y - g.metal.h / 2;
+    c.save();
+    c.strokeStyle = P.string;
+    c.lineWidth = 1.2;
+    c.globalAlpha = 0.9;
+    c.beginPath();
+    c.moveTo(g.cx, g.hookY + 4);
+    c.lineTo(g.cx, bottom);
+    c.stroke();
+    c.beginPath();
+    c.arc(g.cx, bottom, 3, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
+
+  function drawSpecimen(c, g, P) {
+    if (STATE_FLOAT()) drawFloatAssembly(c, g, P);
+    else drawMetalSample(c, g, P);
+  }
+
+  var CHUNK = [
+    [-1, 0.16], [-0.74, -0.5], [-0.16, -0.86], [0.52, -0.64],
+    [0.96, 0.02], [0.64, 0.7], [-0.12, 0.9], [-0.7, 0.6]
+  ];
+
+  function drawMetalSample(c, g, P) {
+    var m = g.metal;
+    var metal = currentMetal();
+    var x = g.cx, y = m.y;
+
+    c.save();
+    c.beginPath();
+    for (var i = 0; i < CHUNK.length; i++) {
+      var px = x + CHUNK[i][0] * m.w / 2;
+      var py = y + CHUNK[i][1] * m.h / 2;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.closePath();
+    var grad = c.createLinearGradient(x - m.w / 2, y - m.h / 2, x + m.w / 2, y + m.h / 2);
+    grad.addColorStop(0, shade(metal.tint, 0.22));
+    grad.addColorStop(0.55, metal.tint);
+    grad.addColorStop(1, metal.edge);
+    c.fillStyle = grad;
+    c.fill();
+    c.strokeStyle = metal.edge;
+    c.lineWidth = 1;
+    c.globalAlpha = 0.8;
+    c.stroke();
+    c.globalAlpha = 1;
+
+    c.beginPath();
+    c.moveTo(x - m.w * 0.3, y - m.h * 0.42);
+    c.lineTo(x + m.w * 0.04, y - m.h * 0.7);
+    c.strokeStyle = shade(metal.tint, 0.55);
+    c.globalAlpha = 0.55;
+    c.lineWidth = 1.6;
+    c.stroke();
+    c.globalAlpha = 1;
+
+    c.beginPath();
+    c.arc(x, y - m.h * 0.3, 3.2, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(0,0,0,0.3)';
+    c.fill();
+    c.restore();
+  }
+
+  function drawFloatAssembly(c, g, P) {
+    var b = g.block;
+    var s = g.sinker;
+
+    c.save();
+    c.strokeStyle = P.string;
+    c.lineWidth = 1.2;
+    c.globalAlpha = 0.9;
+    c.beginPath();
+    c.moveTo(g.cx, b.y + b.h / 2);
+    c.lineTo(g.cx, s.y - s.h / 2 + 2);
+    c.stroke();
+    c.globalAlpha = 1;
+
+    var grad = c.createLinearGradient(0, b.y - b.h / 2, 0, b.y + b.h / 2);
+    grad.addColorStop(0, P.woodHi);
+    grad.addColorStop(1, P.wood);
+    rr(c, g.cx - b.w / 2, b.y - b.h / 2, b.w, b.h, 3);
+    c.fillStyle = grad;
+    c.fill();
+    c.strokeStyle = P.woodEdge;
+    c.lineWidth = 1;
+    c.stroke();
+
+    c.strokeStyle = P.woodEdge;
+    c.globalAlpha = 0.3;
+    c.lineWidth = 1;
+    [-0.22, 0.06, 0.3].forEach(function (f) {
+      var yy = b.y + b.h * f;
+      c.beginPath();
+      c.moveTo(g.cx - b.w / 2 + 5, yy);
+      c.bezierCurveTo(g.cx - b.w * 0.1, yy - 2.4, g.cx + b.w * 0.12, yy + 2.4, g.cx + b.w / 2 - 5, yy);
+      c.stroke();
+    });
+    c.globalAlpha = 1;
+
+    var sg = c.createLinearGradient(g.cx - s.w / 2, s.y - s.h / 2, g.cx + s.w / 2, s.y + s.h / 2);
+    sg.addColorStop(0, P.sinkerHi);
+    sg.addColorStop(1, P.sinker);
+    rr(c, g.cx - s.w / 2, s.y - s.h / 2, s.w, s.h, 4);
+    c.fillStyle = sg;
+    c.fill();
+    c.strokeStyle = P.sinker;
+    c.lineWidth = 1;
+    c.stroke();
+
+    c.strokeStyle = P.string;
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.arc(g.cx, s.y - s.h / 2 + 1, 3.4, Math.PI * 1.08, Math.PI * 1.92);
+    c.stroke();
+    c.restore();
+  }
+
+  function drawScale(c, g, P) {
+    var w = g.scale.w, h = g.scale.h;
+    var x = g.cx - w / 2, y = g.scale.y;
+
+    c.save();
+
+    c.strokeStyle = P.standDark;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(g.cx, g.armY + 5);
+    c.lineTo(g.cx, y);
+    c.stroke();
+
+    var grad = c.createLinearGradient(x, y, x, y + h);
+    grad.addColorStop(0, P.scaleHi);
+    grad.addColorStop(1, P.scale);
+    rr(c, x, y, w, h, 7);
+    c.fillStyle = grad;
+    c.fill();
+    c.strokeStyle = P.scaleEdge;
+    c.lineWidth = 1.2;
+    c.stroke();
+
+    var dx = x + 9, dy = y + 8, dw = w - 18, dh = h - 22;
+    rr(c, dx, dy, dw, dh, 4);
+    c.fillStyle = '#0f1c26';
+    c.fill();
+    c.strokeStyle = 'rgba(0,0,0,0.3)';
+    c.lineWidth = 1;
+    c.stroke();
+
+    var fs = Math.round(clamp(dw * 0.16, 11, 15));
+    c.font = '600 ' + fs + 'px ' + MONO;
+    c.fillStyle = sim.display == null ? '#6f93aa' : '#7ef0c4';
+    c.textAlign = 'right';
+    c.textBaseline = 'middle';
+    c.fillText(sim.display == null ? '--.--' : sim.display.toFixed(2), dx + dw - 14, dy + dh / 2 + 1);
+
+    c.font = '600 ' + Math.round(fs * 0.6) + 'px ' + FONT;
+    c.fillStyle = sim.display == null ? '#5b7d92' : '#5cb99a';
+    c.textAlign = 'left';
+    c.fillText('g', dx + dw - 11, dy + dh / 2 + 2);
+
+    c.font = '600 7px ' + FONT;
+    c.fillStyle = P.faint;
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    c.fillText('DIGITAL BALANCE', g.cx, y + h - 5);
+
+    c.strokeStyle = P.standDark;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(g.cx, y + h + 2, 5, Math.PI * 0.06, Math.PI * 0.94);
+    c.stroke();
+
+    c.restore();
+  }
+
+  /* ---------------- chart ---------------- */
+
+  var chart = null;
+
+  /* A plot is the summary of a finished data set, not a progress bar: the manual
+     asks for Table 1's two metals, so the chart waits for that table - and then
+     plots each station only once that station's own trials are in. */
+  function waitingChart(xLabel, yLabel, text) {
+    return {
+      colors: palette(),
+      xMin: 0,
+      xMax: 3,
+      yMin: 0,
+      yMax: 3,
+      xLabel: xLabel,
+      yLabel: yLabel,
+      series: [],
+      emptyText: text
+    };
+  }
+
+  function cfgSG() {
+    if (!stationDone('sink')) {
+      return waitingChart('Accepted SG (g/cm³)', 'Measured SG (g/cm³)',
+        'The plot appears once Table 1 holds both metals, three trials each.');
+    }
+    var P = palette();
+    var groups = {
+      sink: { label: 'Metals', color: P.accent },
+      float: { label: 'Wood block', color: P.accent2 },
+      liquid: { label: 'Salt solution', color: P.good }
+    };
+
+    var pts = [];
+    STATION_KEYS.forEach(function (k) {
+      if (!stationDone(k)) return;
+      state.rows[k].forEach(function (row) {
+        pts.push({ x: row.known, y: STATIONS[k].compute(row), k: k });
+      });
+    });
+
+    if (!pts.length) {
+      return {
+        colors: P,
+        xLabel: 'Accepted SG (g/cm³)',
+        yLabel: 'Measured SG (g/cm³)',
+        xMin: 0, xMax: 3, yMin: 0, yMax: 3,
+        series: [],
+        emptyText: 'Record a trial to plot the result'
+      };
+    }
+
+    var maxV = 0;
+    pts.forEach(function (p) { maxV = Math.max(maxV, p.x, p.y); });
+    var axisMax = Math.ceil(maxV * 1.1 * 2) / 2;
+
+    var series = [
+      { type: 'line', label: 'perfect agreement', color: P.faint, width: 1.4, points: [[0, 0], [axisMax, axisMax]] },
+      // Stop where the +5% edge leaves the box: the same 45° line, but its last
+      // point stays inside the axis instead of running past the top edge.
+      { type: 'line', label: '±5% limit', color: P.axis, width: 1.2, dash: [5, 4], points: [[0, 0], [axisMax / 1.05, axisMax]] },
+      { type: 'line', color: P.axis, width: 1.2, dash: [5, 4], points: [[0, 0], [axisMax, axisMax * 0.95]] }
+    ];
+
+    STATION_KEYS.forEach(function (k) {
+      var arr = pts.filter(function (p) { return p.k === k; });
+      if (!arr.length) return;
+      series.push({
+        type: 'points',
+        label: groups[k].label,
+        color: groups[k].color,
+        radius: 3.4,
+        opacity: 0.92,
+        points: arr.map(function (p) { return [p.x, p.y]; })
+      });
+    });
+
+    return {
+      colors: P,
+      xLabel: 'Accepted SG (g/cm³)',
+      yLabel: 'Measured SG (g/cm³)',
+      xMin: 0, xMax: axisMax,
+      yMin: 0, yMax: axisMax,
+      series: series
+    };
+  }
+
+  /* ---------------- animation ---------------- */
+
+  function animate(opts) {
+    return new Promise(function (resolve) {
+      var liftTo = opts.lift == null ? sim.lift : opts.lift;
+      var hasDisplay = Object.prototype.hasOwnProperty.call(opts, 'displayTo');
+      var dispTo = hasDisplay ? opts.displayTo : sim.display;
+      var dispFrom = Object.prototype.hasOwnProperty.call(opts, 'displayFrom') ? opts.displayFrom : sim.display;
+      var dur = opts.dur == null ? 700 : opts.dur;
+
+      if (Math.abs(liftTo - sim.lift) < 1e-4 && dispFrom === dispTo && !hasDisplay) {
+        resolve();
+        return;
+      }
+
+      if (sim.anim) {
+        var prev = sim.anim;
+        sim.anim = null;
+        if (prev.resolve) prev.resolve();
+      }
+
+      sim.anim = {
+        fromLift: sim.lift,
+        liftTo: liftTo,
+        dispFrom: dispFrom,
+        dispTo: dispTo,
+        start: performance.now(),
+        dur: Math.max(120, dur),
+        resolve: resolve
+      };
+
+      // One timer, not requestAnimationFrame: the animation must finish even when
+      // the browser pauses animation frames (hidden tab, background window).
+      if (!sim.timer) {
+        sim.timer = setInterval(function () {
+          if (!sim.anim) {
+            clearInterval(sim.timer);
+            sim.timer = 0;
+            return;
+          }
+          stepFrame(performance.now());
+        }, 16);
+      }
+    });
+  }
+
+  function stepFrame(now) {
+    var a = sim.anim;
+    if (!a) return;
+    var p = clamp((now - a.start) / a.dur, 0, 1);
+    sim.lift = a.fromLift + (a.liftTo - a.fromLift) * easeInOut(p);
+
+    if (a.dispFrom != null && a.dispTo != null) {
+      var dp = clamp((p - 0.35) / 0.65, 0, 1);
+      sim.display = a.dispFrom + (a.dispTo - a.dispFrom) * easeOut(dp);
+    }
+
+    drawScene();
+
+    if (p < 1) return;
+
+    sim.lift = a.liftTo;
+    if (a.dispTo == null) sim.display = null;
+    else if (a.dispFrom != null) sim.display = a.dispTo;
+
+    sim.anim = null;
+    drawScene();
+    var done = a.resolve;
+    a.resolve = null;
+    if (done) done();
+  }
+
+  /* ---------------- trial flow ---------------- */
+
+  function ensureDraft() {
+    var key = state.station;
+    var st = STATIONS[key];
+    if (!state.draft[key]) {
+      state.draft[key] = st.make(sampleFor(key));
+    }
+    return state.draft[key];
+  }
+
+  function resetProgress(key) {
+    var p = state.prog[key];
+    p.step = 0;
+    p.v = {};
+    p.lift = 0;
+    p.fluid = 'water';
+    state.draft[key] = null;
+  }
+
+  function lastReading(key) {
+    var st = STATIONS[key];
+    var p = state.prog[key];
+    var val = null;
+    st.steps.forEach(function (s) { if (p.v[s.key] != null) val = p.v[s.key]; });
+    return val;
+  }
+
+  function currentResult() {
+    var key = state.station;
+    var st = STATIONS[key];
+    var p = state.prog[key];
+    var d = state.draft[key];
+    if (!d || p.step < st.steps.length) return null;
+    var sg = st.compute(d);
+    var known = d.known;
+    return { sg: sg, known: known, err: (sg - known) / known * 100 };
+  }
+
+  // Mean of the trials already in this station's table, so the headline number is
+  // never blank while data exists. Only trials of the metal on the bench count:
+  // copper averaged into iron's headline would compare a mixed mean with one
+  // metal's accepted value, and the delta beside it would then mean nothing.
+  function stationMean(key) {
+    var st = STATIONS[key];
+    var sample = st.metalKey ? sampleFor(key) : null;
+    var rows = (state.rows[key] || []).filter(function (r) {
+      return !sample || r.metal === sample.name;
+    });
+    if (!rows.length) return null;
+    var sum = 0;
+    rows.forEach(function (r) { sum += st.compute(r); });
+    var mean = sum / rows.length;
+    return { sg: mean, known: rows[0].known, err: (mean - rows[0].known) / rows[0].known * 100, n: rows.length };
+  }
+
+  async function performStep() {
+    var key = state.station;
+    var st = STATIONS[key];
+    var p = state.prog[key];
+    if (p.step >= st.steps.length || state.busy) return;
+
+    var step = st.steps[p.step];
+    var lift = step.lift === 'sinker' ? sceneGeometry().liftSinker : step.lift;
+    var d = ensureDraft();
+    var target = d[step.key];
+
+    state.busy = true;
+    setBusy(true);
+    setStatus(step.hint);
+    updateActionUI();
+
+    if (step.swap) {
+      await animate({ lift: 0, dur: 420 });
+      p.fluid = 'solution';
+      sim.fluid = 'solution';
+      drawScene();
+      await sleep(200);
+      await animate({ lift: lift, displayTo: target, dur: 950 });
+    } else {
+      await animate({
+        lift: lift,
+        displayTo: target,
+        displayFrom: sim.display == null ? target * (lift === 0 ? 1.035 : 1.02) : sim.display,
+        dur: lift === 0 ? 520 : 950
+      });
+    }
+
+    p.v[step.key] = target;
+    p.step += 1;
+    p.lift = sim.lift;
+    p.fluid = sim.fluid;
+
+    state.busy = false;
+    setBusy(false);
+
+    var msg = step.label + ' = ' + target.toFixed(2) + ' g';
+    if (p.step >= st.steps.length) {
+      msg += ' — SG = ' + st.compute(d).toFixed(2) + '. Record the trial.';
+    }
+    setStatus(msg);
+    renderAll();
+  }
+
+  function recordTrial() {
+    var key = state.station;
+    var st = STATIONS[key];
+    var p = state.prog[key];
+    var d = state.draft[key];
+    if (!d || p.step < st.steps.length || state.busy) return;
+
+    var refuse = key === 'sink' ? sinkRefusal() : '';
+    if (refuse) { setStatus(refuse); return; }
+
+    addRow(key, Object.assign({}, d));
+    resetProgress(key);
+    sim.display = null;
+    sim.fluid = 'water';
+
+    state.busy = true;
+    setBusy(true);
+    setBadge('running', 'Resetting');
+    renderAll();
+
+    animate({ lift: 0, displayTo: null, dur: 560 }).then(function () {
+      state.busy = false;
+      setBusy(false);
+      var n = state.rows[key].length;
+      var msg = 'Trial recorded — ' + n + ' trial' + (n === 1 ? '' : 's') + ' in this table.';
+      if (key === 'sink') msg = advanceSinkSelection() || msg;
+      setStatus(msg);
+      renderAll();
+    });
+
+    drawScene();
+  }
+
+  var TABLE_LABEL = { sink: 'Table 1', float: 'Table 2', liquid: 'Table 3' };
+
+  /* Drops one trial from a table. On the metal tables the removed sample comes
+     back to the balance, so the trial can simply be redone. */
+  function removeTrial(key, index) {
+    if (state.busy) return;
+    var rows = state.rows[key];
+    var gone = rows[index];
+    if (!gone) return;
+
+    var wasLast = index === rows.length - 1;
+    rows.splice(index, 1);
+
+    var st = STATIONS[key];
+    if (st.metalKey && gone.metal) {
+      for (var i = 0; i < METALS.length; i++) {
+        if (METALS[i].name === gone.metal) state.metal[st.metalKey] = METALS[i].id;
+      }
+    }
+
+    setStatus('Removed ' + (wasLast ? 'the last ' : '') + TABLE_LABEL[key] + ' trial' +
+      (wasLast ? '' : ' ' + (index + 1)) + (gone.metal ? ' (' + gone.metal + ')' : '') +
+      ' — ' + rows.length + ' left in this table.');
+    renderAll();
+    drawScene();
+  }
+
+  /* Keeps a metal's trials together in the table, so redoing a deleted middle
+     row lands next to its own sample instead of at the bottom. */
+  function addRow(key, trial) {
+    var rows = state.rows[key];
+    if (!trial.metal) { rows.push(trial); return; }
+    for (var i = rows.length - 1; i >= 0; i--) {
+      if (rows[i].metal === trial.metal) { rows.splice(i + 1, 0, trial); return; }
+    }
+    rows.push(trial);
+  }
+
+  function fillTrials() {
+    if (state.busy) return;
+    var key = state.station;
+    var st = STATIONS[key];
+    var count = 3;
+
+    if (key === 'sink') {
+      var refuse = sinkRefusal();
+      if (refuse) { setStatus(refuse); return; }
+      count = SINK_PER_METAL - sinkMetalRows(currentMetal().name).length;
+    }
+
+    for (var i = 0; i < count; i++) {
+      addRow(key, st.make(sampleFor(key)));
+    }
+    resetProgress(key);
+    sim.display = null;
+    sim.fluid = 'water';
+    var msg = count === 3 ? 'Three trials recorded for this table.' : count + ' more trial' + (count === 1 ? '' : 's') + ' recorded.';
+    if (key === 'sink') msg = advanceSinkSelection() || msg;
+    setStatus(msg);
+    renderAll();
+    animate({ lift: 0, dur: 480 });
+  }
+
+  async function primaryAction() {
+    if (state.busy) return;
+    var key = state.station;
+    var st = STATIONS[key];
+    var p = state.prog[key];
+    if (p.step >= st.steps.length) {
+      recordTrial();
+      return;
+    }
+    await performStep();
+  }
+
+  function resetReadings() {
+    if (state.busy) return;
+    resetProgress(state.station);
+    sim.display = null;
+    sim.fluid = 'water';
+    setStatus('Readings cleared. ' + STATIONS[state.station].steps[0].hint);
+    renderAll();
+    animate({ lift: 0, dur: 460 }).then(function () { renderAll(); });
+  }
+
+  /* ---------------- explore mode ---------------- */
+
+  // Explore mode types the sample and the liquid in place of the metal chips. A new
+  // sample invalidates the station's table, so applying values clears it rather than
+  // leaving readings of the old sample under the new accepted value.
+  function syncExploreFields() {
+    var key = state.station;
+    var s = sampleFor(key);
+    exploreMass.value = s.mass.toFixed(1);
+    exploreSG.value = s.sg.toFixed(2);
+    exploreLiquid.value = state.liquid[key].toFixed(3);
+  }
+
+  function applyExplore() {
+    if (state.busy) {
+      exploreHint.textContent = 'Wait for the measurement to finish, then apply.';
+      return;
+    }
+    var mass = parseFloat(exploreMass.value);
+    var sg = parseFloat(exploreSG.value);
+    var ref = parseFloat(exploreLiquid.value);
+    if (!isFinite(mass) || !isFinite(sg) || !isFinite(ref)) {
+      exploreHint.textContent = 'Enter a number in every field.';
+      return;
+    }
+    var key = state.station;
+    mass = clamp(mass, 10, 150);
+    sg = clamp(sg, 0.5, 12);
+    ref = clamp(ref, 0.80, 1.20);
+    // The three stations only measure a sample that can do its job in that liquid:
+    // a sinker has to be denser than the liquid, a floating block less dense, and
+    // the liquid station's sample has to sink in water before the solution means
+    // anything. Reject the impossible rather than print a negative apparent mass.
+    if (key === 'sink' && sg <= ref) {
+      exploreHint.textContent = 'A sinking sample has to be denser than the liquid — enter an SG above ' + ref.toFixed(2) + '.';
+      return;
+    }
+    if (key === 'float' && sg >= ref) {
+      exploreHint.textContent = 'A floating block has to be less dense than the liquid — enter an SG below ' + ref.toFixed(2) + '.';
+      return;
+    }
+    if (key === 'liquid' && sg <= ref) {
+      exploreHint.textContent = 'This sample has to sink in the solution — enter an SG above ' + ref.toFixed(2) + '.';
+      return;
+    }
+    if (key === 'float') {
+      var support = SINKER.mass * (1 - ref / SINKER.sg);
+      if (mass * ref / sg > support) {
+        exploreHint.textContent = 'That block is too heavy for the copper sinker — lower the mass or the specific gravity.';
+        return;
+      }
+    }
+    state.custom[key] = {
+      id: 'custom',
+      name: key === 'float' ? 'Custom block' : 'Custom sample',
+      mass: mass,
+      sg: sg,
+      tint: '#b9c6d4',
+      edge: '#7f8fa3'
+    };
+    state.liquid[key] = ref;
+    state.rows[key] = [];
+    resetProgress(key);
+    sim.lift = 0;
+    sim.display = null;
+    sim.fluid = 'water';
+    persist();
+    renderAll();
+    drawScene();
+    exploreHint.textContent = 'Applied: ' + mass.toFixed(1) + ' g at SG ' + sg.toFixed(2) +
+      ' in a liquid of SG ' + ref.toFixed(3) + '. The table was cleared.';
+    setStatus('Explore values applied — ' + STATIONS[key].steps[0].hint);
+  }
+
+  function resetExplore() {
+    if (state.busy) {
+      exploreHint.textContent = 'Wait for the measurement to finish, then reset.';
+      return;
+    }
+    var key = state.station;
+    state.custom[key] = null;
+    state.liquid[key] = key === 'liquid' ? SOLUTION.sg : WATER.sg;
+    state.rows[key] = [];
+    resetProgress(key);
+    sim.lift = 0;
+    sim.display = null;
+    sim.fluid = 'water';
+    persist();
+    renderAll();
+    drawScene();
+    var s = sampleFor(key);
+    exploreHint.textContent = 'Back to ' + s.name + ' · SG ' + s.sg.toFixed(2) + ' in ' +
+      (key === 'liquid' ? 'the 10% salt solution' : 'water') + '.';
+    setStatus('Back to the lab sample — ' + STATIONS[key].steps[0].hint);
+  }
+
+  /* ---------------- chrome ---------------- */
+
+  function setStatus(text) { statusLine.textContent = text; }
+
+  function setBadge(kind, text) {
+    badge.dataset.state = kind;
+    badge.textContent = text;
+  }
+
+  function setBusy(busy) {
+    actionBtn.disabled = busy;
+    autoBtn.disabled = busy;
+    resetBtn.disabled = busy;
+    clearAllBtn.disabled = busy;
+    var chips = metalChips.querySelectorAll('button');
+    for (var i = 0; i < chips.length; i++) chips[i].disabled = busy;
+    for (var j = 0; j < stationButtons.length; j++) stationButtons[j].disabled = busy;
+    updateActionUI();
+  }
+
+  function updateActionUI() {
+    var st = STATIONS[state.station];
+    var p = state.prog[state.station];
+    var complete = p.step >= st.steps.length;
+    actionBtn.textContent = state.busy ? 'Measuring…' : (complete ? 'Record trial' : st.steps[p.step].action);
+    actionBtn.disabled = state.busy;
+
+    var label, kind;
+    if (state.busy) { kind = 'running'; label = 'Measuring'; }
+    else if (complete) { kind = 'done'; label = 'Ready'; }
+    else if (p.step > 0) { kind = 'done'; label = 'Reading ' + p.step + '/' + st.steps.length; }
+    else { kind = 'idle'; label = 'Idle'; }
+    setBadge(kind, label);
+  }
+
+  function apparatusLine(key) {
+    var s = sampleFor(key);
+    var ref = state.liquid[key];
+    var shipped = key === 'liquid' ? SOLUTION.sg : WATER.sg;
+    var custom = !!state.custom[key] || Math.abs(ref - shipped) > 1e-9;
+    return (custom ? 'Explore mode — ' : 'Shipped apparatus — ') +
+      s.name + ' ' + s.mass.toFixed(1) + ' g at SG ' + s.sg.toFixed(2) +
+      ', liquid SG ' + ref.toFixed(3);
+  }
+
+  function apparatusText() {
+    return ['Sink: ' + apparatusLine('sink'),
+      'Float: ' + apparatusLine('float'),
+      'Liquid: ' + apparatusLine('liquid')].join('\n');
+  }
+
+  function refreshApparatus() {
+    var text = 'Apparatus used:\n' + apparatusText();
+    document.querySelectorAll('.print-apparatus').forEach(function (el) {
+      el.textContent = text;
+    });
+  }
+
+  function updateStationChrome() {
+    var st = STATIONS[state.station];
+    stageTitle.textContent = st.title;
+    stageSub.textContent = st.stageSub;
+    metalField.hidden = !st.metalKey;
+
+    $('methodFormula').innerHTML = st.formula;
+    $('methodText').textContent = st.text;
+    resultLabel.textContent = st.resultLabel;
+    resultAccepted.textContent = st.acceptedText();
+
+    sceneCanvas.setAttribute('role', 'img');
+    sceneCanvas.setAttribute('aria-label',
+      st.id === 'float'
+        ? 'Digital balance holding a ' + (state.custom.float ? 'typed block' : 'wood block') +
+          ' with a copper sinker above a beaker on a lab jack'
+        : 'Digital balance holding a ' +
+          (state.custom[st.id] ? 'typed sample' : currentMetal().name.toLowerCase() + ' sample') +
+          ' above a beaker on a lab jack');
+
+    for (var i = 0; i < stationButtons.length; i++) {
+      var on = stationButtons[i].dataset.station === state.station;
+      stationButtons[i].classList.toggle('is-active', on);
+      stationButtons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+
+    updateMetalChips();
+    syncExploreFields();
+  }
+
+  function updateMetalChips() {
+    var st = STATIONS[state.station];
+    if (!st.metalKey) return;
+    var chosen = state.metal[st.metalKey];
+    var isSink = st.id === 'sink';
+    var chips = metalChips.querySelectorAll('button[data-metal]');
+    for (var i = 0; i < chips.length; i++) {
+      var on = !state.custom[st.metalKey] && chips[i].dataset.metal === chosen;
+      var cm = metalById(chips[i].dataset.metal);
+      var n = isSink ? Math.min(sinkMetalRows(cm.name).length, SINK_PER_METAL) : 0;
+      chips[i].classList.toggle('is-active', on);
+      chips[i].classList.toggle('is-full', isSink && n >= SINK_PER_METAL);
+      chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      var tag = chips[i].querySelector('.chip-n');
+      if (tag) tag.textContent = isSink ? n + '/' + SINK_PER_METAL : '';
+    }
+    if (state.custom[st.metalKey]) {
+      var c = state.custom[st.metalKey];
+      metalHint.textContent = c.name + ' · SG ' + c.sg.toFixed(2);
+      return;
+    }
+    var m = metalById(chosen);
+    metalHint.textContent = m.name + ' · SG ' + m.sg.toFixed(2);
+  }
+
+  function updateCaption() {
+    var specimen = STATE_FLOAT()
+      ? (state.custom.float ? 'Typed block + sinker' : 'Wood block + sinker')
+      : (state.custom[state.station] ? 'Typed sample' : currentMetal().name + ' sample');
+    var fluid = sim.fluid === 'solution' ? '10% salt solution' : 'distilled water';
+    canvasCaption.textContent = specimen + ' · ' + fluid;
+  }
+
+  /* ---------------- rendering ---------------- */
+
+  function signed(pct) {
+    return (pct >= 0 ? '+' : '−') + Math.abs(pct).toFixed(2) + '%';
+  }
+
+  function errClass(pct) {
+    return Math.abs(pct) <= 2 ? 'err-good' : 'err-warn';
+  }
+
+  function renderReadings() {
+    var st = STATIONS[state.station];
+    var p = state.prog[state.station];
+    var html = '';
+    st.steps.forEach(function (step) {
+      var v = p.v[step.key];
+      html += '<li class="reading' + (v != null ? ' is-done' : '') + '">' +
+        '<span class="reading-dot" aria-hidden="true"></span>' +
+        '<span class="reading-label">' + step.label + '<em>' + step.symbol + '</em></span>' +
+        '<span class="reading-value">' + (v != null ? v.toFixed(2) + ' <small>g</small>' : '—') + '</span>' +
+        '</li>';
+    });
+    readingsList.innerHTML = html;
+
+    var taken = p.step;
+    trialPill.textContent = taken === 0 ? 'No readings' : taken + ' of ' + st.steps.length + ' readings';
+    trialPill.dataset.tone = taken === st.steps.length ? 'good' : (taken ? 'accent' : '');
+  }
+
+  function renderResult() {
+    var st = STATIONS[state.station];
+    var live = currentResult();
+    var res = live || stationMean(state.station);
+    var rows = state.rows[state.station].length;
+
+    resultLabel.textContent = (res && !live) ? st.resultLabel + ' · mean of ' + res.n : st.resultLabel;
+
+    resultN.textContent = String(rows);
+    resultPill.textContent = rows ? rows + ' trial' + (rows === 1 ? '' : 's') : 'No data';
+    resultPill.dataset.tone = rows ? 'good' : '';
+
+    if (!res) {
+      resultSG.textContent = '—';
+      resultDelta.hidden = true;
+      resultErr.textContent = '—';
+      return;
+    }
+
+    resultSG.textContent = res.sg.toFixed(2);
+    resultDelta.hidden = false;
+    resultDelta.textContent = signed(res.err) + ' vs accepted';
+    // the ±5% the page promises, the chart's limits draw and the audit allows
+    resultDelta.dataset.tone = Math.abs(res.err) <= 5 ? 'good' : 'warn';
+    resultErr.textContent = signed(res.err);
+  }
+
+  function delCell(key, index, label) {
+    return '<td class="act"><button type="button" class="row-del" data-remove="' + key + '" data-row="' + index +
+      '" title="Remove this trial" aria-label="Remove ' + label + ' ' + (index + 1) + ' from ' + TABLE_LABEL[key] +
+      '">×</button></td>';
+  }
+
+  function renderTables() {
+    var st, body, html, rows, n;
+
+    // Table 1
+    rows = state.rows.sink;
+    html = '';
+    if (!rows.length) {
+      html = '<tr><td class="empty" colspan="7">No trials yet — weigh a metal in air and under water.</td></tr>';
+    } else {
+      rows.forEach(function (r, i) {
+        var sg = STATIONS.sink.compute(r);
+        var e = (sg - r.known) / r.known * 100;
+        html += '<tr>' +
+          '<td>' + r.metal + '</td>' +
+          '<td>' + r.known.toFixed(2) + '</td>' +
+          '<td>' + r.mo.toFixed(2) + '</td>' +
+          '<td>' + r.msub.toFixed(2) + '</td>' +
+          '<td class="calc">' + sg.toFixed(2) + '</td>' +
+          '<td class="' + errClass(e) + '">' + signed(e) + '</td>' +
+          delCell('sink', i, r.metal + ' trial') +
+          '</tr>';
+      });
+    }
+    $('bodySink').innerHTML = html;
+    $('countSink').textContent = rows.length + (rows.length === 1 ? ' trial' : ' trials');
+
+    var used = METALS.filter(function (m) { return sinkMetalRows(m.name).length > 0; });
+    var bits = used.map(function (m) {
+      return m.name + ' ' + Math.min(sinkMetalRows(m.name).length, SINK_PER_METAL) + '/' + SINK_PER_METAL;
+    });
+    var customSink = state.custom.sink;
+    var met = customSink
+      ? sinkMetalRows(customSink.name).length >= SINK_PER_METAL
+      : sinkMetalsDone().length >= 2;
+    var req = $('sinkReq');
+    req.dataset.met = met ? 'true' : 'false';
+    if (customSink) req.textContent = customSink.name + ' — ' +
+      Math.min(sinkMetalRows(customSink.name).length, SINK_PER_METAL) + '/' + SINK_PER_METAL + ' trials.';
+    else if (met) req.textContent = 'Two metals recorded — ' + bits.join(' · ');
+    else if (!bits.length) req.textContent = 'Two metals, ' + SINK_PER_METAL + ' trials each — none recorded yet.';
+    else req.textContent = 'Second metal needed — ' + bits.join(' · ');
+
+    // Table 2
+    rows = state.rows.float;
+    html = '';
+    if (!rows.length) {
+      html = '<tr><td class="empty" colspan="7">No trials yet — use the sinker to weigh the floating block.</td></tr>';
+    } else {
+      rows.forEach(function (r, i) {
+        var sg = STATIONS.float.compute(r);
+        var e = (sg - r.known) / r.known * 100;
+        html += '<tr>' +
+          '<td>' + r.known.toFixed(2) + '</td>' +
+          '<td>' + r.mo.toFixed(2) + '</td>' +
+          '<td>' + r.m1.toFixed(2) + '</td>' +
+          '<td>' + r.m2.toFixed(2) + '</td>' +
+          '<td class="calc">' + sg.toFixed(2) + '</td>' +
+          '<td class="' + errClass(e) + '">' + signed(e) + '</td>' +
+          delCell('float', i, 'trial') +
+          '</tr>';
+      });
+    }
+    $('bodyFloat').innerHTML = html;
+    $('countFloat').textContent = rows.length + (rows.length === 1 ? ' trial' : ' trials');
+
+    // Table 3
+    rows = state.rows.liquid;
+    html = '';
+    if (!rows.length) {
+      html = '<tr><td class="empty" colspan="7">No trials yet — weigh one metal in air, water and solution.</td></tr>';
+    } else {
+      rows.forEach(function (r, i) {
+        var sg = STATIONS.liquid.compute(r);
+        var e = (sg - r.known) / r.known * 100;
+        html += '<tr>' +
+          '<td>' + r.metal + '</td>' +
+          '<td>' + r.mo.toFixed(2) + '</td>' +
+          '<td>' + r.mw.toFixed(2) + '</td>' +
+          '<td>' + r.ml.toFixed(2) + '</td>' +
+          '<td class="calc">' + sg.toFixed(3) + '</td>' +
+          '<td class="' + errClass(e) + '">' + signed(e) + '</td>' +
+          delCell('liquid', i, r.metal + ' trial') +
+          '</tr>';
+      });
+    }
+    $('bodyLiquid').innerHTML = html;
+    $('countLiquid').textContent = rows.length + (rows.length === 1 ? ' trial' : ' trials');
+
+    // chart meta
+    var total = state.rows.sink.length + state.rows.float.length + state.rows.liquid.length;
+    $('chartMeta').textContent = total
+      ? total + ' recorded trial' + (total === 1 ? '' : 's') + ' · every point should sit inside the ±5% window'
+      : 'No trials recorded yet';
+  }
+
+  /* ---------------- assignment (pre-lab / post-lab) ---------------- */
+
+  function meanOf(values) {
+    var sum = 0;
+    for (var i = 0; i < values.length; i++) sum += values[i];
+    return sum / values.length;
+  }
+
+  function workGroup(title, meta, items, mean, known) {
+    var err = (mean - known) / known * 100;
+    return '<div class="work-group">' +
+      '<h4>' + title + '<span>' + meta + '</span></h4>' +
+      '<ol class="work">' + items.join('') + '</ol>' +
+      '<p class="work-line">Mean SG = ' + mean.toFixed(3) + ' → density <strong>' + mean.toFixed(2) + ' g/cm³</strong></p>' +
+      '<p class="work-line">% error = (' + mean.toFixed(3) + ' − ' + known.toFixed(3) + ') ÷ ' +
+        known.toFixed(3) + ' × 100 = <strong>' + signed(err) + '</strong></p>' +
+      '</div>';
+  }
+
+  function emptyWork(table) {
+    return '<p class="assign-empty">No trials in ' + table + ' yet — record some and the worked answer fills in.</p>';
+  }
+
+  function renderWorkSink() {
+    var el = $('workSink');
+    if (!el) return;
+    var rows = state.rows.sink;
+    if (!rows.length) { el.innerHTML = emptyWork('Table 1'); return; }
+
+    var groups = [];
+    rows.forEach(function (r) {
+      var g = null;
+      for (var i = 0; i < groups.length; i++) if (groups[i].name === r.metal) g = groups[i];
+      if (!g) { g = { name: r.metal, known: r.known, rows: [] }; groups.push(g); }
+      g.rows.push(r);
+    });
+
+    var html = '<p class="q-formula">SG = m<sub>o</sub> / (m<sub>o</sub> − m′<sub>o</sub>)</p>';
+    groups.forEach(function (g) {
+      var items = g.rows.map(function (r, i) {
+        return '<li>SG<sub>' + (i + 1) + '</sub> = ' + r.mo.toFixed(2) + ' ÷ (' + r.mo.toFixed(2) +
+          ' − ' + r.msub.toFixed(2) + ') = <strong>' + sinkSG(r).toFixed(3) + '</strong></li>';
+      });
+      html += workGroup(g.name,
+        'known SG ' + g.known.toFixed(2) + ' · ' + g.rows.length + (g.rows.length === 1 ? ' trial' : ' trials'),
+        items, meanOf(g.rows.map(sinkSG)), g.known);
+    });
+    if (groups.length < 2) {
+      html += '<p class="q-note">Only one metal so far — Table 1 needs two, so weigh a second sample to finish this question.</p>';
+    }
+    el.innerHTML = html;
+  }
+
+  function renderWorkFloat() {
+    var el = $('workFloat');
+    if (!el) return;
+    var rows = state.rows.float;
+    if (!rows.length) { el.innerHTML = emptyWork('Table 2'); return; }
+
+    var items = rows.map(function (r, i) {
+      return '<li>SG<sub>' + (i + 1) + '</sub> = ' + r.mo.toFixed(2) + ' ÷ (' + r.m1.toFixed(2) +
+        ' − ' + r.m2.toFixed(2) + ') = <strong>' + floatSG(r).toFixed(3) + '</strong></li>';
+    });
+    el.innerHTML = '<p class="q-formula">SG = m<sub>o</sub> / (m<sub>1</sub> − m<sub>2</sub>)</p>' +
+      workGroup('Wood block', 'known SG ' + WOOD.sg.toFixed(2) + ' · ' + rows.length +
+        (rows.length === 1 ? ' trial' : ' trials'), items, meanOf(rows.map(floatSG)), WOOD.sg);
+  }
+
+  function renderWorkLiquid() {
+    var el = $('workLiquid');
+    if (!el) return;
+    var rows = state.rows.liquid;
+    if (!rows.length) { el.innerHTML = emptyWork('Table 3'); return; }
+
+    var items = rows.map(function (r, i) {
+      return '<li>SG<sub>' + (i + 1) + '</sub> = (' + r.mo.toFixed(2) + ' − ' + r.ml.toFixed(2) +
+        ') ÷ (' + r.mo.toFixed(2) + ' − ' + r.mw.toFixed(2) + ') = <strong>' +
+        liquidSG(r).toFixed(3) + '</strong></li>';
+    });
+    el.innerHTML = '<p class="q-formula">SG = (m<sub>o</sub> − m<sub>L</sub>) / (m<sub>o</sub> − m<sub>W</sub>)</p>' +
+      workGroup(SOLUTION.name, 'known SG ' + SOLUTION.sg.toFixed(3) + ' · ' + rows.length +
+        (rows.length === 1 ? ' trial' : ' trials'), items, meanOf(rows.map(liquidSG)), SOLUTION.sg);
+  }
+
+  function renderAssignment() {
+    renderWorkSink();
+    renderWorkFloat();
+    renderWorkLiquid();
+  }
+
+  /* ---------------- saved work ---------------- */
+
+  var STORE_KEY = 'sg-lab-v1';
+  var ROW_FIELDS = {
+    sink: ['known', 'mo', 'msub'],
+    float: ['known', 'mo', 'm1', 'm2'],
+    liquid: ['known', 'mo', 'mw', 'ml']
+  };
+
+  function validRow(key, r) {
+    if (!r || typeof r !== 'object') return false;
+    if (key !== 'float' && typeof r.metal !== 'string') return false;
+    var fields = ROW_FIELDS[key];
+    for (var i = 0; i < fields.length; i++) {
+      var v = r[fields[i]];
+      if (typeof v !== 'number' || !isFinite(v)) return false;
+    }
+    return true;
+  }
+
+  function restoreApparatus(data) {
+    if (!data || typeof data !== 'object') return;
+    STATION_KEYS.forEach(function (k) {
+      state.custom[k] = null;
+      state.liquid[k] = k === 'liquid' ? SOLUTION.sg : WATER.sg;
+    });
+    if (data.custom) {
+      STATION_KEYS.forEach(function (k) {
+        var c = data.custom[k];
+        if (!c || typeof c.mass !== 'number' || typeof c.sg !== 'number') return;
+        if (!isFinite(c.mass) || !isFinite(c.sg)) return;
+        state.custom[k] = {
+          id: 'custom',
+          name: k === 'float' ? 'Custom block' : 'Custom sample',
+          mass: clamp(c.mass, 10, 150),
+          sg: clamp(c.sg, 0.5, 12),
+          tint: '#b9c6d4',
+          edge: '#7f8fa3'
+        };
+      });
+    }
+    if (data.liquid) {
+      STATION_KEYS.forEach(function (k) {
+        var v = data.liquid[k];
+        if (typeof v === 'number' && isFinite(v)) state.liquid[k] = clamp(v, 0.80, 1.20);
+      });
+    }
+  }
+
+  function loadSaved() {
+    var data = null;
+    try { data = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { data = null; }
+    if (!data) return;
+
+    if (data.rows) {
+      STATION_KEYS.forEach(function (k) {
+        if (!Array.isArray(data.rows[k])) return;
+        state.rows[k] = data.rows[k].filter(function (r) { return validRow(k, r); }).slice(0, 60);
+      });
+    }
+    if (data.metal) {
+      // the headline mean follows the metal on the bench, so the bench has to come
+      // back with the trials it recorded
+      ['sink', 'liquid'].forEach(function (k) {
+        if (data.metal[k] && metalById(data.metal[k])) state.metal[k] = data.metal[k];
+      });
+    }
+    restoreApparatus(data);
+    if (data.answers) {
+      Object.keys(data.answers).forEach(function (k) {
+        if (typeof data.answers[k] === 'string') state.answers[k] = data.answers[k];
+      });
+    }
+    if (typeof data.name === 'string') state.name = data.name;
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        rows: state.rows,
+        answers: state.answers,
+        name: state.name,
+        metal: state.metal,
+        custom: state.custom,
+        liquid: state.liquid
+      }));
+    } catch (e) {}
+  }
+
+  /* ---------------- work file ---------------- */
+
+  function workFile() {
+    return {
+      app: 'exp09a',
+      version: 1,
+      savedAt: new Date().toISOString(),
+      name: state.name,
+      answers: state.answers,
+      rows: state.rows,
+      apparatus: { custom: state.custom, liquid: state.liquid }
+    };
+  }
+
+  function workFileName() {
+    var who = (state.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return 'exp09a-work' + (who ? '-' + who : '') + '.json';
+  }
+
+  function saveWork() {
+    downloadText(JSON.stringify(workFile(), null, 2), workFileName(), 'application/json');
+    setStatus('Work saved as ' + workFileName() + '.');
+  }
+
+  var NUDGE_KEY = 'sg-nudge-v1';
+
+  /* One offer, after the first trial, that the work can leave this browser. */
+  function maybeNudge() {
+    if (trialCount() < 1 || workNudge.hidden === false) return;
+    try {
+      if (localStorage.getItem(NUDGE_KEY) === '1') return;
+      localStorage.setItem(NUDGE_KEY, '1');
+    } catch (e) { return; }
+    workNudge.hidden = false;
+  }
+
+  function trialCount() {
+    return state.rows.sink.length + state.rows.float.length + state.rows.liquid.length;
+  }
+
+  function answerCount() {
+    var n = 0;
+    Object.keys(state.answers).forEach(function (k) { if (state.answers[k]) n++; });
+    return n;
+  }
+
+  /* Replaces the work on the page with a saved file's contents; null when the
+     file holds neither trials nor answers. */
+  function applyWork(data) {
+    if (!data || typeof data !== 'object' || !data.rows || typeof data.rows !== 'object') return null;
+
+    var next = { sink: [], float: [], liquid: [] };
+    var rows = 0;
+    STATION_KEYS.forEach(function (k) {
+      if (!Array.isArray(data.rows[k])) return;
+      next[k] = data.rows[k].filter(function (r) { return validRow(k, r); }).slice(0, 60);
+      rows += next[k].length;
+    });
+
+    var answers = {};
+    if (data.answers && typeof data.answers === 'object') {
+      Object.keys(data.answers).forEach(function (k) {
+        if (typeof data.answers[k] === 'string') answers[k] = data.answers[k];
+      });
+    }
+    var written = 0;
+    Object.keys(answers).forEach(function (k) { if (answers[k]) written++; });
+
+    if (!rows && !written) return null;
+
+    STATION_KEYS.forEach(function (k) { state.rows[k] = next[k]; });
+    state.answers = answers;
+    state.name = typeof data.name === 'string' ? data.name : '';
+    restoreApparatus(data.apparatus);
+    normalizeSinkSelection();
+    return { rows: rows, answers: written };
+  }
+
+  /* ---------------- answer fields & printing ---------------- */
+
+  /* Mirrors the saved state into the fields, the print header and the answer
+     mirrors; used on boot, before printing and after loading a file. */
+  function syncWorkUI() {
+    var fields = document.querySelectorAll('textarea[data-answer]');
+    for (var i = 0; i < fields.length; i++) {
+      var key = fields[i].getAttribute('data-answer');
+      fields[i].value = state.answers[key] || '';
+      var mirror = document.querySelector('[data-answer-print="' + key + '"]');
+      if (mirror) mirror.textContent = fields[i].value;
+    }
+    studentName.value = state.name;
+    syncPrintHead();
+  }
+
+  /* The sheet is handed in, so the name is repeated in the print header of both
+     sections and a blank one gates the Print sheet button. */
+  function syncPrintHead() {
+    var text = studentName.value.trim();
+    var outs = document.querySelectorAll('[data-print-name]');
+    for (var i = 0; i < outs.length; i++) outs[i].textContent = text;
+  }
+
+  function setNameError(on) {
+    if (nameError) nameError.hidden = !on;
+    if (studentName) {
+      studentName.classList.toggle('is-missing', on);
+      studentName.setAttribute('aria-invalid', on ? 'true' : 'false');
+    }
+  }
+
+  function requireName() {
+    var ok = !!studentName.value.trim();
+    setNameError(!ok);
+    if (!ok) studentName.focus();
+    return ok;
+  }
+
+  function setupWriteUp() {
+    var fields = document.querySelectorAll('textarea[data-answer]');
+    for (var i = 0; i < fields.length; i++) {
+      var mirror = document.createElement('div');
+      mirror.className = 'answer-print';
+      mirror.setAttribute('data-answer-print', fields[i].getAttribute('data-answer'));
+      fields[i].parentNode.insertBefore(mirror, fields[i].nextSibling);
+    }
+    syncWorkUI();
+
+    studentName.addEventListener('input', function () {
+      state.name = studentName.value;
+      syncPrintHead();
+      if (studentName.value.trim()) setNameError(false);
+      persist();
+    });
+
+    printBtn.addEventListener('click', function () {
+      if (!requireName()) return;
+      window.print();
+    });
+
+    downloadBtn.addEventListener('click', saveWork);
+    nudgeDownload.addEventListener('click', function () {
+      saveWork();
+      workNudge.hidden = true;
+    });
+    nudgeDismiss.addEventListener('click', function () { workNudge.hidden = true; });
+
+    loadBtn.addEventListener('click', function () { loadInput.click(); });
+
+    loadInput.addEventListener('change', function () {
+      var file = loadInput.files && loadInput.files[0];
+      loadInput.value = '';
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var data;
+        try { data = JSON.parse(String(reader.result)); } catch (e) { data = null; }
+        if (!data) { setStatus('That file is not readable JSON — nothing changed.'); return; }
+        if ((trialCount() || answerCount()) &&
+            !window.confirm('Replace the work on this page with ' + file.name + '?')) return;
+        var got = applyWork(data);
+        if (!got) { setStatus('No trials found in ' + file.name + ' — nothing changed.'); return; }
+        renderAll();
+        drawScene();
+        syncWorkUI();
+        setStatus('Loaded ' + got.rows + ' trial' + (got.rows === 1 ? '' : 's') + ' and ' +
+          got.answers + ' answer' + (got.answers === 1 ? '' : 's') + ' from ' + file.name + '.');
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (!el || !el.getAttribute) return;
+    var key = el.getAttribute('data-answer');
+    if (!key) return;
+    state.answers[key] = el.value;
+    var mirror = document.querySelector('[data-answer-print="' + key + '"]');
+    if (mirror) mirror.textContent = el.value;
+    persist();
+  });
+
+  /* A worked answer prints only if the student opened it, so the answer key
+     never lands on a submitted sheet by default. */
+  window.addEventListener('beforeprint', function () {
+    syncWorkUI();
+    printDate.textContent = new Date().toLocaleDateString();
+    setNameError(!studentName.value.trim());
+    document.body.classList.toggle('no-name', !studentName.value.trim());
+  });
+  window.addEventListener('afterprint', function () {
+    document.body.classList.remove('no-name');
+  });
+
+  function renderAll() {
+    updateStationChrome();
+    renderReadings();
+    renderResult();
+    renderTables();
+    renderAssignment();
+    updateActionUI();
+    updateCaption();
+    maybeNudge();
+    if (chart) chart.draw();
+    refreshApparatus();
+    persist();
+  }
+
+  /* ---------------- metal chips ---------------- */
+
+  function buildMetalChips() {
+    metalChips.innerHTML = METALS.map(function (m) {
+      return '<button type="button" class="chip" data-metal="' + m.id + '" aria-pressed="false" ' +
+        'title="' + m.name + ' · SG ' + m.sg.toFixed(2) + '">' +
+        '<span class="swatch" style="background:' + m.tint + '" aria-hidden="true"></span>' +
+        m.name + '<span class="chip-n"></span></button>';
+    }).join('');
+  }
+
+  function chooseMetal(id) {
+    var st = STATIONS[state.station];
+    if (!st.metalKey || state.busy) return;
+    if (!state.custom[st.metalKey] && state.metal[st.metalKey] === id) return;
+    if (st.id === 'sink') {
+      var refuse = sinkRefusal(metalById(id).name);
+      if (refuse) { setStatus(refuse); return; }
+    }
+    // Picking a real chip leaves explore mode: its sample and liquid go back to
+    // the shipped ones, so the chip and the accepted value cannot disagree.
+    state.custom[st.metalKey] = null;
+    state.liquid[st.metalKey] = st.id === 'liquid' ? SOLUTION.sg : WATER.sg;
+    state.metal[st.metalKey] = id;
+    resetProgress(state.station);
+    sim.lift = 0;
+    sim.display = null;
+    sim.fluid = 'water';
+    setStatus('Sample changed to ' + metalById(id).name + ' — readings cleared.');
+    renderAll();
+    drawScene();
+  }
+
+  /* ---------------- station switching ---------------- */
+
+  function setStation(key) {
+    if (!STATIONS[key] || state.busy) return;
+    state.station = key;
+    var p = state.prog[key];
+    sim.lift = p.lift || 0;
+    sim.fluid = p.fluid || 'water';
+    sim.display = lastReading(key);
+    setStatus(p.step >= STATIONS[key].steps.length
+      ? 'All readings taken — record the trial.'
+      : STATIONS[key].steps[p.step].hint);
+    renderAll();
+    drawScene();
+  }
+
+  /* ---------------- csv ---------------- */
+
+  function csvCell(v) {
+    var s = v == null ? '' : String(v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function csvText(rows) {
+    return rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+  }
+
+  function downloadText(text, filename, mime) {
+    var blob = new Blob([text], { type: mime || 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  function tableCSV(key) {
+    var rows = [];
+    rows.push(['Physics Experiment Simulation: Specific Gravity by Archimedes Principle']);
+    rows.push(['Exported', new Date().toLocaleString()]);
+    rows.push([]);
+    rows.push(['Apparatus used', apparatusLine(key)]);
+
+    if (key === 'sink') {
+      rows.push(['Table 1: Objects that sink']);
+      rows.push(['Metal', 'Known SG', 'mo (g)', "m'o (g)", 'Calc. SG', '% error']);
+      state.rows.sink.forEach(function (r) {
+        var sg = STATIONS.sink.compute(r);
+        rows.push([r.metal, r.known.toFixed(2), r.mo.toFixed(2), r.msub.toFixed(2),
+          sg.toFixed(3), ((sg - r.known) / r.known * 100).toFixed(2)]);
+      });
+    } else if (key === 'float') {
+      rows.push(['Table 2: Object that floats']);
+      rows.push(['Known SG', 'mo (g)', 'm1 (g)', 'm2 (g)', 'Calc. SG', '% error']);
+      state.rows.float.forEach(function (r) {
+        var sg = STATIONS.float.compute(r);
+        rows.push([r.known.toFixed(2), r.mo.toFixed(2), r.m1.toFixed(2), r.m2.toFixed(2),
+          sg.toFixed(3), ((sg - r.known) / r.known * 100).toFixed(2)]);
+      });
+    } else {
+      rows.push(['Table 3: A liquid']);
+      rows.push(['Metal', 'mo (g)', 'mW (g)', 'mL (g)', 'Calc. SG', '% error']);
+      state.rows.liquid.forEach(function (r) {
+        var sg = STATIONS.liquid.compute(r);
+        rows.push([r.metal, r.mo.toFixed(2), r.mw.toFixed(2), r.ml.toFixed(2),
+          sg.toFixed(3), ((sg - r.known) / r.known * 100).toFixed(2)]);
+      });
+      rows.push([]);
+      rows.push(['SG of 10% salt solution', SOLUTION.sg.toFixed(3)]);
+    }
+    return rows;
+  }
+
+  function exportTable(key) {
+    downloadText(csvText(tableCSV(key)), 'exp09a-' + key + '.csv');
+  }
+
+  /* Every table in one file, the way the other labs export their data, so a
+     student handing in a spreadsheet does not have to collect three downloads. */
+  function exportAllCSV() {
+    var recorded = STATION_KEYS.reduce(function (n, k) { return n + state.rows[k].length; }, 0);
+    if (!recorded) {
+      setStatus('Nothing to export yet — record a trial first.');
+      return;
+    }
+    var rows = [['Physics Experiment Simulation: Specific Gravity by Archimedes Principle']];
+    STATION_KEYS.forEach(function (key) {
+      rows.push([]);
+      // tableCSV opens with its own title and export timestamp; keep them once.
+      rows = rows.concat(tableCSV(key).slice(3));
+    });
+    downloadText(csvText(rows), 'exp09a-data.csv');
+  }
+
+  /* ---------------- events ---------------- */
+
+  stationButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () { setStation(btn.dataset.station); });
+  });
+
+  metalChips.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-metal]');
+    if (btn) chooseMetal(btn.dataset.metal);
+  });
+
+  actionBtn.addEventListener('click', primaryAction);
+  autoBtn.addEventListener('click', fillTrials);
+  resetBtn.addEventListener('click', resetReadings);
+
+  exploreToggle.addEventListener('click', function () {
+    var open = explorePanel.hidden;
+    explorePanel.hidden = !open;
+    exploreToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) syncExploreFields();
+  });
+  exploreApply.addEventListener('click', applyExplore);
+  exploreReset.addEventListener('click', resetExplore);
+
+  clearAllBtn.addEventListener('click', function () {
+    if (state.busy) return;
+    STATION_KEYS.forEach(function (k) {
+      state.rows[k] = [];
+      resetProgress(k);
+    });
+    sim.lift = 0;
+    sim.display = null;
+    sim.fluid = 'water';
+    setStatus('All data cleared. Pick a metal and weigh it in air.');
+    renderAll();
+    drawScene();
+  });
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('[data-remove]') : null;
+    if (btn) removeTrial(btn.dataset.remove, Number(btn.dataset.row));
+  });
+
+  document.querySelectorAll('[data-export]').forEach(function (btn) {
+    btn.addEventListener('click', function () { exportTable(btn.dataset.export); });
+  });
+
+  $('exportDataBtn').addEventListener('click', exportAllCSV);
+
+  document.querySelectorAll('.chart-card .export-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (!chart) return;
+      // The name goes on the graph, so the export asks for it before it saves.
+      var who = window.prompt('Your name, to print on the exported graph:',
+        (studentName.value || '').trim());
+      if (who == null) return;
+      who = who.replace(/\s+/g, ' ').trim();
+      if (!who) { setStatus('Type your name so the graph says whose it is.'); return; }
+      if (btn.dataset.format === 'svg') chart.exportSVG('exp09a-specific-gravity', who);
+      else chart.exportPNG('exp09a-specific-gravity', who);
+    });
+  });
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { resizeScene(); }).observe(canvasWrap);
+  } else {
+    window.addEventListener('resize', resizeScene);
+  }
+  window.addEventListener('resize', resizeScene);
+
+  /* ---------------- boot ---------------- */
+
+  loadSaved();
+  normalizeSinkSelection();
+  chart = ChartKit.create($('chartSG'), cfgSG);
+  buildMetalChips();
+  setupWriteUp();
+  themeToggle.setAttribute('aria-label',
+    document.documentElement.dataset.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+  resizeScene();
+  setStation('sink');
+  setStatus('Hang the metal sample from the balance and read its mass in air.');
+
+})();
+
+</script>
+</body>
+</html>

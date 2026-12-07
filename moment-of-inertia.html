@@ -1565,37 +1565,67 @@ html[data-theme="dark"] {
     <article class="panel assign-card">
       <ol class="qlist">
         <li class="q">
-          <p class="q-text">For every arrangement, compute the mean stopwatch time, the acceleration a = 2d/t² and the moment of inertia I = m r₀²(g sin θ/a − 1).</p>
+          <p class="q-text">Determine the average linear velocity for the rotating disk and for each case of the steel ball arrangements.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post1" rows="3" aria-label="Your answer to post-lab question 1" placeholder="Your answer…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text">Moment of inertia. (a) From the rotating disk alone, the moment of inertia of the disk; (b) from case 1, the moment of inertia of each steel ball on the outer rim; (c) from case 2, of each ball on the inner rim; (d) the moment of inertia of each ball in cases 3 and 4; (e) the total moment of inertia of cases 1 to 4.</p>
+          <div class="q-live" id="workDisk"></div>
+          <div class="q-live" id="workBalls"></div>
           <div class="q-live" id="workCases"></div>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="post1" rows="3" aria-label="Your answer to post-lab question 1" placeholder="Type your answer…"></textarea>
+            <textarea class="answer-field" data-answer="post2" rows="3" aria-label="Your answer to post-lab question 2" placeholder="Your moments of inertia…"></textarea>
           </div>
         </li>
         <li class="q">
-          <p class="q-text">Compare the disk-alone result with the accepted I = ½ m₀ r₀² for a uniform disk.</p>
-          <div class="q-live" id="workDisk"></div>
+          <p class="q-text">Angular velocity. (a) From the disk-alone data, the angular velocity of the disk; (b) in case 1, the angular velocity of the disk and of each steel ball; (c) to (e) the same for cases 2, 3 and 4.</p>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="post2" rows="3" aria-label="Your answer to post-lab question 2" placeholder="Type your answer…"></textarea>
+            <textarea class="answer-field" data-answer="post3" rows="3" aria-label="Your answer to post-lab question 3" placeholder="Your answer…"></textarea>
           </div>
         </li>
         <li class="q">
-          <p class="q-text">Subtract the disk-alone moment of inertia to get the contribution per ball, separately for the outer and inner rims, and compare with m<sub>b</sub> r².</p>
-          <div class="q-live" id="workBalls"></div>
+          <p class="q-text">Angular momentum. (a) The angular momentum of the rotating disk alone; (b) for cases 1 to 4, the angular momentum of the disk and of each steel ball; (c) the total angular momentum of each case.</p>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="post3" rows="3" aria-label="Your answer to post-lab question 3" placeholder="Type your answer…"></textarea>
+            <textarea class="answer-field" data-answer="post4" rows="3" aria-label="Your answer to post-lab question 4" placeholder="Your answer…"></textarea>
           </div>
         </li>
         <li class="q">
-          <p class="q-text">Cases 3 and 4 hold the same two inner and two outer balls, only at a different angle around the disk. Do the measured moments of inertia agree?</p>
+          <p class="q-text">Determine the potential energies of the rotating disk alone, and of each case from 1 to 4, at the starting point.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post5" rows="3" aria-label="Your answer to question 5" placeholder="Your answer…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text">Determine the final linear kinetic energies of the rotating disk alone, and of each case from 1 to 4.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post6" rows="3" aria-label="Your answer to question 6" placeholder="Your answer…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text">Determine the final rotational kinetic energies of the rotating disk alone, and of each case from 1 to 4.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post7" rows="3" aria-label="Your answer to question 7" placeholder="Your answer…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text">Does the sum of the linear and rotational kinetic energies equal the potential energy for the rotating disk alone and for each case from 1 to 4?</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post8" rows="3" aria-label="Your answer to question 8" placeholder="Your answer…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text">From each of the cases in this experiment, which one has the greatest linear speed? Explain the difference or similarity in speed between the cases.</p>
           <div class="q-live" id="workCompare"></div>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="post4" rows="3" aria-label="Your answer to post-lab question 4" placeholder="Type your answer…"></textarea>
+            <textarea class="answer-field" data-answer="post9" rows="3" aria-label="Your answer to question 9" placeholder="Your answer…"></textarea>
           </div>
         </li>
         <li class="q">
           <p class="q-text"><strong>Discussion.</strong> Comment on what you learned from this experiment.</p>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="post5" rows="4" aria-label="Your discussion answer" placeholder="What the rolling disk showed you about inertia and mass distribution…"></textarea>
+            <textarea class="answer-field" data-answer="post10" rows="4" aria-label="Your discussion answer" placeholder="What the rolling disk showed you about inertia and mass distribution…"></textarea>
           </div>
         </li>
       </ol>
@@ -2846,6 +2876,8 @@ html[data-theme="dark"] {
   var exploreBallMass = $('exploreBallMass');
   var exploreBallRadius = $('exploreBallRadius');
   var exploreHint = $('exploreHint');
+  var exploreApply = $('exploreApply');
+  var exploreReset = $('exploreReset');
 
   var sceneW = 0, sceneH = 0, sceneDpr = 1;
   var charts = {};
@@ -2986,6 +3018,8 @@ html[data-theme="dark"] {
     runBtn.disabled = busy;
     autoBtn.disabled = busy;
     clearBtn.disabled = busy;
+    exploreApply.disabled = busy;
+    exploreReset.disabled = busy;
     var btns = caseOptions.querySelectorAll('button');
     for (var i = 0; i < btns.length; i++) btns[i].disabled = busy;
 
@@ -3739,8 +3773,8 @@ html[data-theme="dark"] {
     explorePanel.hidden = !open;
     exploreToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
-  $('exploreApply').addEventListener('click', applyExplore);
-  $('exploreReset').addEventListener('click', resetExplore);
+  exploreApply.addEventListener('click', applyExplore);
+  exploreReset.addEventListener('click', resetExplore);
 
   document.querySelectorAll('.speed button').forEach(function (btn) {
     btn.addEventListener('click', function () {

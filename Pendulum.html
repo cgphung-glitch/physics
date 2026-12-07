@@ -1181,11 +1181,17 @@ html[data-theme="dark"] .ico-moon { display: none; }
   .data-card { break-inside: avoid; }
   .table-wrap { overflow: visible; }
 
+  /* The finished plots are part of the hand-in: they print below the trials, one
+     per line at the width of the page's column. */
+  .plots { margin: 0 0 14px; }
+  .plot-grid { display: block; }
+  .chart-card { break-inside: avoid; margin: 0 0 8px; }
+  .chart-frame, .chart-frame-tall { height: 210px; }
+
   .topbar,
   .toast,
   .intro,
   .stage,
-  .plots,
   .theme-btn,
   .btn,
   .export-btn,
@@ -1614,27 +1620,15 @@ html[data-theme="dark"] .ico-moon { display: none; }
     <article class="panel assign-card">
       <ol class="qlist">
         <li class="q">
-          <p class="q-text">The period of a simple pendulum is supposed to be independent of the mass of the bob. Where does the mass cancel in the derivation, and what would a mass-dependent period have looked like in Part 1?</p>
+          <p class="q-text">What is simple harmonic motion?</p>
           <div class="q-field">
             <textarea class="answer-field" data-answer="pre1" rows="3" aria-label="Your answer to pre-lab question 1" placeholder="Type your answer…"></textarea>
           </div>
         </li>
         <li class="q">
-          <p class="q-text">Why time 40 complete cycles and divide, instead of timing a single swing?</p>
+          <p class="q-text">What is the difference between period and frequency?</p>
           <div class="q-field">
             <textarea class="answer-field" data-answer="pre2" rows="3" aria-label="Your answer to pre-lab question 2" placeholder="Type your answer…"></textarea>
-          </div>
-        </li>
-        <li class="q">
-          <p class="q-text">T = 2π √(L/g) is exact only for small swings. At <em>L</em> = 0.50 m, a 20 cm release gives an amplitude of about 23°. Should that period come out above or below the small-angle prediction, and roughly by how much?</p>
-          <div class="q-field">
-            <textarea class="answer-field" data-answer="pre3" rows="3" aria-label="Your answer to pre-lab question 3" placeholder="Type your answer…"></textarea>
-          </div>
-        </li>
-        <li class="q">
-          <p class="q-text">Squaring the period formula gives T² = (4π²/g) L. What does plotting T² against L over five lengths test that a single length cannot?</p>
-          <div class="q-field">
-            <textarea class="answer-field" data-answer="pre4" rows="3" aria-label="Your answer to pre-lab question 4" placeholder="Type your answer…"></textarea>
           </div>
         </li>
       </ol>
@@ -1659,37 +1653,43 @@ html[data-theme="dark"] .ico-moon { display: none; }
     <article class="panel assign-card">
       <ol class="qlist">
         <li class="q">
-          <p class="q-text">Tabulate the mean period for each bob mass at fixed length and release distance. Does the period depend on the mass?</p>
+          <p class="q-text">According to your experimental results, what effect does the weight of the bob have on the period of a pendulum?</p>
           <div class="q-live" id="workMass"></div>
           <div class="q-field">
             <textarea class="answer-field" data-answer="post1" rows="3" aria-label="Your answer to post-lab question 1" placeholder="Type your answer…"></textarea>
           </div>
         </li>
         <li class="q">
-          <p class="q-text">Tabulate the period at each release distance and compare it with the small-angle period at that length. At about what angle does the difference reach 1%?</p>
+          <p class="q-text">According to your experimental results, what effect does the angle of swing have on the period of a pendulum?</p>
           <div class="q-live" id="workAngle"></div>
           <div class="q-field">
             <textarea class="answer-field" data-answer="post2" rows="3" aria-label="Your answer to post-lab question 2" placeholder="Type your answer…"></textarea>
           </div>
         </li>
         <li class="q">
-          <p class="q-text">Tabulate the length, mean period and period squared for the five lengths in Part 3.</p>
+          <p class="q-text">According to your experimental results, what effect does the length of string have on the period of a pendulum?</p>
           <div class="q-live" id="workL2"></div>
           <div class="q-field">
             <textarea class="answer-field" data-answer="post3" rows="3" aria-label="Your answer to post-lab question 3" placeholder="Type your answer…"></textarea>
           </div>
         </li>
         <li class="q">
-          <p class="q-text">Fit T² against L through the origin. Report the slope and your experimental g = 4π²/slope, and compare it with 9.80 m/s².</p>
+          <p class="q-text">Construct a table of each length L (m) and the square of its period T² (s²), plot T² against L, and determine the slope of the graph.</p>
           <div class="q-live" id="workG"></div>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="post4" rows="3" aria-label="Your answer to post-lab question 4" placeholder="Type your answer…"></textarea>
+            <textarea class="answer-field" data-answer="post4" rows="3" aria-label="Your answer to post-lab question 4" placeholder="Your slope…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text">The theoretical period is T = 2π√(L/g), so T² = (4π²/g) L and the slope is k = 4π²/g. Calculate k with this formula as the accepted value and compare it with your slope to find your percent of accuracy.</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post5" rows="3" aria-label="Your answer to post-lab question 5" placeholder="Your percent of accuracy…"></textarea>
           </div>
         </li>
         <li class="q">
           <p class="q-text"><strong>Discussion.</strong> Comment on what you learned from this experiment.</p>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="post5" rows="4" aria-label="Your discussion answer" placeholder="What the pendulum showed you about mass, amplitude and g…"></textarea>
+            <textarea class="answer-field" data-answer="post6" rows="4" aria-label="Your discussion answer" placeholder="What the pendulum showed you about mass, amplitude and g…"></textarea>
           </div>
         </li>
       </ol>
@@ -4572,7 +4572,6 @@ html[data-theme="dark"] .ico-moon { display: none; }
       exploreHint.textContent = 'Enter a number in every field.';
       return;
     }
-    if (sim.active) stopRun();
     base.L = clamp(Lcm, 30, 70) / 100;
     base.d = clamp(dCm, 5, 20) / 100;
     base.mass = clamp(Mg, 50, 150) / 1000;

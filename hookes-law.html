@@ -1250,11 +1250,17 @@ html[data-theme="dark"] .ico-moon { display: none; }
   .data-card { break-inside: avoid; }
   .table-wrap { overflow: visible; }
 
+  /* The finished plots are part of the hand-in: they print below the trials, one
+     per line at the width of the page's column. */
+  .plots { margin: 0 0 14px; }
+  .plot-grid { display: block; }
+  .chart-card { break-inside: avoid; margin: 0 0 8px; }
+  .chart-frame, .chart-frame-tall { height: 210px; }
+
   .topbar,
   .toast,
   .intro,
   .stage,
-  .plots,
   .theme-btn,
   .btn,
   .export-btn,
@@ -1702,27 +1708,15 @@ html[data-theme="dark"] .ico-moon { display: none; }
     <article class="panel assign-card">
       <ol class="qlist">
         <li class="q">
-          <p class="q-text">Why is ΔL measured from the initial 50 g reading rather than from the unstretched length of the spring?</p>
+          <p class="q-text">What is Hooke’s Law?</p>
           <div class="q-field">
             <textarea class="answer-field" data-answer="pre1" rows="3" aria-label="Your answer to pre-lab question 1" placeholder="Type your answer…"></textarea>
           </div>
         </li>
         <li class="q">
-          <p class="q-text">Your graph of F against ΔL has a small positive intercept instead of passing exactly through the origin. What could cause that, and does it spoil the value of k?</p>
+          <p class="q-text">Given a spring of 10.0 cm hanging vertically with a hook, when a mass of 30 g is added to the hook it stretches to 35.7 cm. Determine the force constant of the spring in N/m. (1 N = 1 kg·m/s²)</p>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="pre2" rows="3" aria-label="Your answer to pre-lab question 2" placeholder="Type your answer…"></textarea>
-          </div>
-        </li>
-        <li class="q">
-          <p class="q-text">For the oscillation method, k = 4π²m/T². Why is <em>m</em> the whole hanging mass, and why does the spring's own mass count as only about a third of itself?</p>
-          <div class="q-field">
-            <textarea class="answer-field" data-answer="pre3" rows="3" aria-label="Your answer to pre-lab question 3" placeholder="Type your answer…"></textarea>
-          </div>
-        </li>
-        <li class="q">
-          <p class="q-text">If the last two of the ten readings curve upward instead of staying on the line, what has happened and what should you do with those points?</p>
-          <div class="q-field">
-            <textarea class="answer-field" data-answer="pre4" rows="3" aria-label="Your answer to pre-lab question 4" placeholder="Type your answer…"></textarea>
+            <textarea class="answer-field" data-answer="pre2" rows="3" aria-label="Your answer to pre-lab question 2" placeholder="Your force constant…"></textarea>
           </div>
         </li>
       </ol>
@@ -1747,37 +1741,44 @@ html[data-theme="dark"] .ico-moon { display: none; }
     <article class="panel assign-card">
       <ol class="qlist">
         <li class="q">
-          <p class="q-text">Complete the elongation column and compute k = F / ΔL for every reading.</p>
+          <p class="q-text">Construct a table of weight added and ΔL (weight on the y-axis, ΔL on the x-axis), plot the graph, and determine the average slope of the plot.</p>
           <div class="q-live" id="workA"></div>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="post1" rows="3" aria-label="Your answer to post-lab question 1" placeholder="Type your answer…"></textarea>
+            <textarea class="answer-field" data-answer="post1" rows="3" aria-label="Your answer to post-lab question 1" placeholder="Your slope…"></textarea>
           </div>
         </li>
         <li class="q">
-          <p class="q-text">Fit F against ΔL: report the slope, the intercept and R², plus the mean of the individual k values with its standard deviation.</p>
+          <p class="q-text">Calculate the force constant of the spring, k, for each added weight (F<sub>g</sub>). Determine the average k and its standard deviation.</p>
           <div class="q-live" id="workFit"></div>
           <div class="q-field">
             <textarea class="answer-field" data-answer="post2" rows="3" aria-label="Your answer to post-lab question 2" placeholder="Type your answer…"></textarea>
           </div>
         </li>
         <li class="q">
-          <p class="q-text">From the oscillation trials, report the mean period and k = 4π²m/T² for each load, and k from the slope of T² against m.</p>
-          <div class="q-live" id="workOsc"></div>
+          <p class="q-text">Compare the slope with the average k by calculating the percent difference of the two values:</p>
+          <p class="q-formula">% difference = |slope − k̄| ÷ ((slope + k̄)/2) × 100%</p>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="post3" rows="3" aria-label="Your answer to post-lab question 3" placeholder="Type your answer…"></textarea>
+            <textarea class="answer-field" data-answer="post3" rows="3" aria-label="Your answer to post-lab question 3" placeholder="Your percent difference…"></textarea>
           </div>
         </li>
         <li class="q">
-          <p class="q-text">Compare the static and oscillation values of k with a percent difference. Which do you trust more, and why?</p>
+          <p class="q-text">The period of an oscillating spring is T = 2π√(m/k). Use this equation and your data in Part B to determine the spring constant, and compare it with the average k from Part A using the formula in question 3.</p>
+          <div class="q-live" id="workOsc"></div>
           <div class="q-live" id="workCompare"></div>
           <div class="q-field">
             <textarea class="answer-field" data-answer="post4" rows="3" aria-label="Your answer to post-lab question 4" placeholder="Type your answer…"></textarea>
           </div>
         </li>
         <li class="q">
+          <p class="q-text">If a mass of 200 g stretches a spring on a Hooke’s law apparatus by 0.75 cm, what is the elongation of the spring when a 500 g mass is attached?</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post5" rows="3" aria-label="Your answer to post-lab question 5" placeholder="Your elongation…"></textarea>
+          </div>
+        </li>
+        <li class="q">
           <p class="q-text"><strong>Discussion.</strong> Comment on what you learned from this experiment.</p>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="post5" rows="4" aria-label="Your discussion answer" placeholder="What this experiment showed you about springs and about two ways of measuring one constant…"></textarea>
+            <textarea class="answer-field" data-answer="post6" rows="4" aria-label="Your discussion answer" placeholder="What this experiment showed you about springs and about two ways of measuring one constant…"></textarea>
           </div>
         </li>
       </ol>
