@@ -2688,8 +2688,8 @@
   function computeSolution() {
     if (state.mode !== 'sim') return emptySolution();
     const ideal = solveCircuit(false, null);
-    if (state.realism !== 'realistic' || !ideal.ok) return ideal;
-    return solveCircuit(true, ideal);
+    if (state.realism !== 'realistic') return ideal;
+    return solveCircuit(true, ideal.ok ? ideal : null);
   }
 
   function solveCircuit(realistic, baseline) {
@@ -2773,7 +2773,7 @@
           currentSources.push(src);
           batteryRecs.push({ id: p.id, a: a, b: b, mode: 'current', src: src });
         } else {
-          const rInt = realistic ? internalResistance(p, baseline) : 0.05;
+          const rInt = realistic ? internalResistance(p, baseline) : 0;
           sol.sourceR.set(p.id, rInt);
           const src = { a: a, b: b, e: Number(p.volts) || 0, r: rInt, id: p.id };
           voltageSources.push(src);
