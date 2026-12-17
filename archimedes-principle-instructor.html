@@ -661,8 +661,12 @@ html[data-theme="dark"] .ico-moon { display: none; }
 }
 .table-head h3 { font-size: 12px; font-weight: 650; }
 
-.table-req {
+/* The line under a table's title: what the table still needs, or the accepted
+   value its sums are held to. It lines up with the title above it. */
+.table-req,
+.table-note {
   margin: 0 0 8px;
+  padding: 0 13px;
   font-size: 11px;
   line-height: 1.4;
   color: var(--muted);
@@ -736,6 +740,26 @@ html[data-theme="dark"] .ico-moon { display: none; }
 .row-del:focus-visible { border-color: var(--warn); background: var(--warn-soft); color: var(--warn); }
 .err-good { color: var(--good); }
 .err-warn { color: var(--warn); }
+
+/* The student's copy turns the table's two sums into boxes to fill in; a box that
+   does not hold the sum its readings give is marked in red. */
+.data-table input.typed-cell {
+  width: 70px;
+  padding: 3px 5px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.data-table input.typed-cell:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.data-table input.typed-cell.is-wrong {
+  border-color: #b42318;
+  background: rgba(180, 35, 24, 0.08);
+  color: #b42318;
+}
 
 .table-foot {
   display: flex;
@@ -841,6 +865,16 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
 .q-text { font-size: 12.5px; line-height: 1.55; color: var(--text); }
 
+/* the Clear answer button each answer box carries */
+.q-clear {
+  margin: 6px 0 0; padding: 6px 12px; min-height: 34px; border-radius: 999px;
+  border: 1px solid var(--line, var(--faint)); background: transparent;
+  color: var(--muted); font: inherit; font-size: 12px; font-weight: 600;
+  line-height: 1.3; cursor: pointer;
+}
+.q-clear:hover { border-color: var(--accent); color: var(--accent); }
+.q-clear:active { transform: scale(0.97); }
+@media print { .q-clear { display: none !important; } }
 .q-answer { margin-top: 7px; }
 .q-answer summary {
   display: inline-flex;
@@ -969,6 +1003,9 @@ html[data-theme="dark"] .ico-moon { display: none; }
 }
 
 .q-field { margin-top: 7px; }
+/* A question the page answers itself still needs a rule to write on when the
+   sheet is printed, and the student copy hides the page's own working. */
+.write-line { display: none; }
 
 .answer-field {
   display: block;
@@ -1158,9 +1195,9 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
   body { background: #fff; }
 
-  /* The sheet is the graded assignment, not the workbench: plots leave as PNG or
-     SVG exports, and a chart here only pushes the pre-lab off the page that
-     carries the name. */
+  /* The sheet is the graded assignment, not the workbench: the stage and the
+     sidebar stay off it. The plot comes back under the tables with the
+     `has-plot` rule below, once it has data behind it. */
   .topbar,
   .stations,
   .intro,
@@ -1223,8 +1260,43 @@ html[data-theme="dark"] .ico-moon { display: none; }
     content: '(no answer)';
     color: var(--faint);
   }
+  .write-line {
+    display: block;
+    margin-top: 4px;
+    min-height: 1.55em;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* The sheet carries the plot under the tables. The app's own page prints the
+     frame whether or not it has data, as the other labs' sheets do; the student's
+     copy prints it only once the plot has data behind it (`has-plot`). */
+  .chart-card {
+    display: block !important;
+    break-inside: avoid;
+  }
+  body.is-student:not(.has-plot) .chart-card { display: none !important; }
+  .chart-card .chart-frame { height: 260px; }
+  .chart-card .export-group { display: none !important; }
+
+  /* A box prints as the figure written in it on a ruled line, like the rest of
+     the sheet, rather than as a field. */
+  body.is-student .data-table input.typed-cell {
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: none;
+    padding: 0 2px;
+  }
 
   .work-group { break-inside: avoid; }
+
+  /* Questions 7 to 9's working prints the density and the percent error each one
+     asks for, so on paper it would stand in for the student's answer. Each stays
+     on screen, where the trials it is drawn from are; on paper the rule under the
+     question is where the student writes it. */
+  #workSink,
+  #workFloat,
+  #workLiquid { display: none !important; }
 }
 
 /* Instructor build: this file carries its own styles and scripts, and the chip
@@ -1426,7 +1498,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
         <h2 id="dataTitle">Data tables</h2>
         <p>Rows appear as you record trials. Hover a row to check the readings behind the result.</p>
       </div>
-      <button class="btn btn-quiet btn-sm" id="clearAllBtn" type="button">Clear all data</button>
+      <button class="btn btn-quiet btn-sm" id="clearAllBtn" type="button" title="Remove every trial from all three tables">Reset all trials</button>
     </div>
 
     <div class="table-grid">
@@ -1491,6 +1563,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
           <h3>Table 3 · A liquid</h3>
           <span class="pill" id="countLiquid">0 trials</span>
         </div>
+        <p class="table-note" id="liquidNote">SG of the 10% salt solution = <strong>1.034</strong></p>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
@@ -1508,7 +1581,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
           </table>
         </div>
         <div class="table-foot">
-          <span>SG of 10% salt solution = 1.034</span>
+          <span>SG = (m<sub>o</sub> − m<sub>L</sub>) ÷ (m<sub>o</sub> − m<sub>W</sub>)</span>
           <button class="mini-btn" type="button" data-export="liquid">CSV</button>
         </div>
       </article>
@@ -1633,47 +1706,82 @@ html[data-theme="dark"] .ico-moon { display: none; }
         <li class="q">
           <p class="q-text">Describe the physical reason for the buoyant force in terms of pressure.</p>
           <div class="q-field"><textarea class="answer-field" data-answer="post1" rows="3" aria-label="Your answer to question 1" placeholder="Type your answer…"></textarea></div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-body">A fluid’s pressure grows with depth, so the fluid pushes up on the bottom of a submerged object harder than it pushes down on the top. That difference in pressure over the object’s area is the buoyant force: <em>F</em><sub>b</sub> = ρ<sub>fluid</sub><em>Vg</em>, the weight of the fluid it displaces.</p>
+          </details>
         </li>
         <li class="q">
           <p class="q-text">Give the conditions on densities that determine whether an object will sink or float in a fluid.</p>
           <div class="q-field"><textarea class="answer-field" data-answer="post2" rows="3" aria-label="Your answer to question 2" placeholder="Type your answer…"></textarea></div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-body">Compare the object’s average density with the fluid’s. Above it, the object’s weight beats the buoyant force even when fully submerged and it sinks; below it, it floats, displacing just enough fluid to carry its weight; equal to it, it stays wherever it is put.</p>
+          </details>
         </li>
         <li class="q">
           <p class="q-text">Distinguish between density and specific gravity.</p>
           <div class="q-field"><textarea class="answer-field" data-answer="post3" rows="2" aria-label="Your answer to question 3" placeholder="Type your answer…"></textarea></div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-body">Density is mass per unit volume, in g/cm³. Specific gravity is that density divided by water’s, <em>SG</em> = ρ/ρ<sub>water</sub>, so it carries no units. Water is 1.00 g/cm³, which is why the two share a number in these units.</p>
+          </details>
         </li>
         <li class="q">
           <p class="q-text">Describe how the density of an object less dense than water can be determined using Archimedes’ Principle.</p>
           <div class="q-field"><textarea class="answer-field" data-answer="post4" rows="3" aria-label="Your answer to question 4" placeholder="Type your answer…"></textarea></div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-body">Weigh the object in air (<em>m</em><sub>o</sub>), then with a sinker: the sinker alone under water (<em>m</em><sub>1</sub>) and both under water (<em>m</em><sub>2</sub>). The object displaced <em>m</em><sub>1</sub> − <em>m</em><sub>2</sub> of water, so <em>SG</em> = <em>m</em><sub>o</sub> / (<em>m</em><sub>1</sub> − <em>m</em><sub>2</sub>). It floats, so it cannot be weighed under water on its own.</p>
+          </details>
         </li>
         <li class="q">
           <p class="q-text">Describe how the density of a liquid can be determined using Archimedes’ Principle.</p>
           <div class="q-field"><textarea class="answer-field" data-answer="post5" rows="3" aria-label="Your answer to question 5" placeholder="Type your answer…"></textarea></div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-body">Weigh the same object in air (<em>m</em><sub>o</sub>), in water (<em>m</em><sub>w</sub>) and in the liquid (<em>m</em><sub>l</sub>). Each fluid displaces the object’s own volume, so <em>SG</em><sub>liquid</sub> = (<em>m</em><sub>o</sub> − <em>m</em><sub>l</sub>) / (<em>m</em><sub>o</sub> − <em>m</em><sub>w</sub>); water in the denominator is the reference.</p>
+          </details>
         </li>
         <li class="q">
           <p class="q-text">Why must no air bubbles adhere to the objects during the submerged weighing? How would bubbles change your result?</p>
           <div class="q-field"><textarea class="answer-field" data-answer="post6" rows="3" aria-label="Your answer to question 6" placeholder="Type your answer…"></textarea></div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-body">A bubble is volume without mass: it displaces fluid the object did not, so the object seems to lose more mass than it should, and which way that moves <em>SG</em> depends on which weighing it joins. In the water weighing, the displaced mass <em>m</em><sub>o</sub> − <em>m</em>′ comes out too large and <em>SG</em> = <em>m</em><sub>o</sub>/(<em>m</em><sub>o</sub> − <em>m</em>′) too small, so Tables 1 and 2 read low. In the liquid weighing of Table 3 the extra loss sits above the line, in <em>m</em><sub>o</sub> − <em>m</em><sub>L</sub>, so <em>SG</em> = (<em>m</em><sub>o</sub> − <em>m</em><sub>L</sub>)/(<em>m</em><sub>o</sub> − <em>m</em><sub>W</sub>) comes out too large; a bubble in the water instead inflates that denominator and pulls the same ratio down. Tap the object, or wet it with a drop of detergent, before weighing.</p>
+          </details>
         </li>
         <li class="q">
           <p class="q-text">Use the data in Table 1 to determine the densities of two metals experimentally and calculate your percent error against the accepted densities. Show your work.</p>
           <div class="q-live" id="workSink"></div>
+          <div class="write-line"></div>
         </li>
         <li class="q">
-          <p class="q-text">Use the data in Table 2 to determine the density of the wood experimentally. Show your work.</p>
+          <p class="q-text">Use the data in Table 2 to determine the density of the wood experimentally and calculate your percent error against the accepted value. Show your work.</p>
           <div class="q-live" id="workFloat"></div>
+          <div class="write-line"></div>
         </li>
         <li class="q">
           <p class="q-text">Use the data in Table 3 to determine the density of the liquid experimentally and calculate your percent error.</p>
           <div class="q-live" id="workLiquid"></div>
+          <div class="write-line"></div>
           <p class="q-note">The manual’s question 9 says “ethyl alcohol”, but its procedure and Table 3 both specify a 10% salt solution. The accepted value used here is 1.034.</p>
         </li>
         <li class="q">
           <p class="q-text">Explain how a submarine is made to submerge and surface without using its propeller or fins.</p>
           <div class="q-field"><textarea class="answer-field" data-answer="post10" rows="3" aria-label="Your answer to question 10" placeholder="Type your answer…"></textarea></div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-body">Ballast tanks. Flooded, the boat’s average density exceeds the water’s and it sinks; blown with compressed air, it becomes less dense than the water and rises. Partly flooded it sits at neutral buoyancy and holds its depth, so no propeller or fin is needed to change it.</p>
+          </details>
         </li>
         <li class="q">
           <p class="q-text"><strong>Discussion.</strong> Comment on what you learned from this experiment.</p>
           <div class="q-field"><textarea class="answer-field" data-answer="post11" rows="4" aria-label="Your discussion answer" placeholder="What this experiment showed you…"></textarea></div>
+          <details class="q-answer">
+            <summary>Worked answer</summary>
+            <p class="q-body">Specific gravity is measured by weighing, not by measuring volume: the mass an object loses under water is the mass of the water it displaces, so two weighings give the ratio. The sinker extends that to objects that float, and a second liquid compares that liquid with water the same way. What scatter there was is the apparatus error the sheet states, up to ±5%: the balance reads to 0.01 g and scatters by 0.014 g, which on a 10 g displaced mass is only about 0.1%, so the rest is what a real bench adds — bubbles, a wet thread, and a hand that is not quite steady.</p>
+          </details>
         </li>
       </ol>
     </article>
@@ -2974,6 +3082,15 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
   var STATION_KEYS = ['sink', 'float', 'liquid'];
 
+  /* The student copy is this page with a chip in its top bar and the result card
+     taken away. It is the one copy that asks the student to work the two sums
+     each table carries, so those cells become boxes, the plot waits for them, and
+     the printed sheet carries the plot under the tables. */
+  var STUDENT = !!document.querySelector('.student-chip');
+  var TYPED_KEY = 'sg-lab-typed';
+  var SG_DIGITS = { sink: 2, float: 2, liquid: 3 };
+  if (STUDENT) document.body.classList.add('is-student');
+
   /* ---------------- state ---------------- */
 
   var state = {
@@ -2984,6 +3101,9 @@ html[data-theme="dark"] .ico-moon { display: none; }
     custom: { sink: null, float: null, liquid: null },
     liquid: { sink: WATER.sg, float: WATER.sg, liquid: SOLUTION.sg },
     rows: { sink: [], float: [], liquid: [] },
+    // The student's own Calc. SG and % error, one per boxed cell, kept under its
+    // own key so a reload brings them back with the readings they were worked from.
+    typed: {},
     answers: {},
     name: '',
     prog: {
@@ -3508,16 +3628,21 @@ html[data-theme="dark"] .ico-moon { display: none; }
   function drawFloatAssembly(c, g, P) {
     var b = g.block;
     var s = g.sinker;
+    // The block is weighed in air by itself. The sinker is tied on only once
+    // that first reading is taken, so before then neither it nor its thread shows.
+    var tied = state.prog.float.step > 0;
 
     c.save();
-    c.strokeStyle = P.string;
-    c.lineWidth = 1.2;
-    c.globalAlpha = 0.9;
-    c.beginPath();
-    c.moveTo(g.cx, b.y + b.h / 2);
-    c.lineTo(g.cx, s.y - s.h / 2 + 2);
-    c.stroke();
-    c.globalAlpha = 1;
+    if (tied) {
+      c.strokeStyle = P.string;
+      c.lineWidth = 1.2;
+      c.globalAlpha = 0.9;
+      c.beginPath();
+      c.moveTo(g.cx, b.y + b.h / 2);
+      c.lineTo(g.cx, s.y - s.h / 2 + 2);
+      c.stroke();
+      c.globalAlpha = 1;
+    }
 
     var grad = c.createLinearGradient(0, b.y - b.h / 2, 0, b.y + b.h / 2);
     grad.addColorStop(0, P.woodHi);
@@ -3541,21 +3666,23 @@ html[data-theme="dark"] .ico-moon { display: none; }
     });
     c.globalAlpha = 1;
 
-    var sg = c.createLinearGradient(g.cx - s.w / 2, s.y - s.h / 2, g.cx + s.w / 2, s.y + s.h / 2);
-    sg.addColorStop(0, P.sinkerHi);
-    sg.addColorStop(1, P.sinker);
-    rr(c, g.cx - s.w / 2, s.y - s.h / 2, s.w, s.h, 4);
-    c.fillStyle = sg;
-    c.fill();
-    c.strokeStyle = P.sinker;
-    c.lineWidth = 1;
-    c.stroke();
+    if (tied) {
+      var sg = c.createLinearGradient(g.cx - s.w / 2, s.y - s.h / 2, g.cx + s.w / 2, s.y + s.h / 2);
+      sg.addColorStop(0, P.sinkerHi);
+      sg.addColorStop(1, P.sinker);
+      rr(c, g.cx - s.w / 2, s.y - s.h / 2, s.w, s.h, 4);
+      c.fillStyle = sg;
+      c.fill();
+      c.strokeStyle = P.sinker;
+      c.lineWidth = 1;
+      c.stroke();
 
-    c.strokeStyle = P.string;
-    c.lineWidth = 1.4;
-    c.beginPath();
-    c.arc(g.cx, s.y - s.h / 2 + 1, 3.4, Math.PI * 1.08, Math.PI * 1.92);
-    c.stroke();
+      c.strokeStyle = P.string;
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.arc(g.cx, s.y - s.h / 2 + 1, 3.4, Math.PI * 1.08, Math.PI * 1.92);
+      c.stroke();
+    }
     c.restore();
   }
 
@@ -3638,10 +3765,26 @@ html[data-theme="dark"] .ico-moon { display: none; }
     };
   }
 
+  /* Whether the plot may draw. The app's own page waits for Table 1; the
+     student's copy waits until every recorded trial also has both sums in. */
+  function plotReady() {
+    if (!STUDENT) return stationDone('sink');
+    return stationDone('sink') && typedReady();
+  }
+
+  /* The plot draws only when the data behind it is finished, and the printed
+     sheet carries it only then: `has-plot` is what the print stylesheet reads. */
+  function showPlot() {
+    var ready = plotReady();
+    document.body.classList.toggle('has-plot', ready);
+    if (chart) chart.draw();
+  }
+
   function cfgSG() {
-    if (!stationDone('sink')) {
-      return waitingChart('Accepted SG (g/cm³)', 'Measured SG (g/cm³)',
-        'The plot appears once Table 1 holds both metals, three trials each.');
+    if (!plotReady()) {
+      return waitingChart('Accepted SG (g/cm³)', 'Measured SG (g/cm³)', STUDENT
+        ? 'The plot appears once every recorded trial has its Calc. SG and % error filled in.'
+        : 'The plot appears once Table 1 holds both metals, three trials each.');
     }
     var P = palette();
     var groups = {
@@ -3654,7 +3797,9 @@ html[data-theme="dark"] .ico-moon { display: none; }
     STATION_KEYS.forEach(function (k) {
       if (!stationDone(k)) return;
       state.rows[k].forEach(function (row) {
-        pts.push({ x: row.known, y: STATIONS[k].compute(row), k: k });
+        // The student's plot is drawn from the figure they wrote down, which the
+        // gate above has already held to the readings.
+        pts.push({ x: row.known, y: STUDENT ? rowSums(k, row).sg : STATIONS[k].compute(row), k: k });
       });
     });
 
@@ -3878,6 +4023,9 @@ html[data-theme="dark"] .ico-moon { display: none; }
     }
     setStatus(msg);
     renderAll();
+    // The step just taken can change what the bench shows (the float station ties
+    // its sinker on after the block is weighed), so the scene is drawn again.
+    drawScene();
   }
 
   function recordTrial() {
@@ -4208,11 +4356,25 @@ html[data-theme="dark"] .ico-moon { display: none; }
   }
 
   function updateCaption() {
+    // The sinker is tied on after the block is weighed, so before then the bench
+    // holds the block alone and the caption says so.
     var specimen = STATE_FLOAT()
-      ? (state.custom.float ? 'Typed block + sinker' : 'Wood block + sinker')
+      ? (state.prog.float.step === 0 ? 'Wood block'
+        : (state.custom.float ? 'Typed block + sinker' : 'Wood block + sinker'))
       : (state.custom[state.station] ? 'Typed sample' : currentMetal().name + ' sample');
     var fluid = sim.fluid === 'solution' ? '10% salt solution' : 'distilled water';
     canvasCaption.textContent = specimen + ' · ' + fluid;
+  }
+
+  /* The liquid Table 3's sums are held to: the shipped salt solution, or the one
+     Explore typed on the liquid station. Its name and SG go on the note under the
+     table and in the CSV, so neither can name a value the bench no longer holds. */
+  function benchLiquid() {
+    var ref = state.liquid.liquid;
+    return {
+      name: Math.abs(ref - SOLUTION.sg) < 1e-9 ? '10% salt solution' : 'typed solution',
+      ref: ref
+    };
   }
 
   /* ---------------- rendering ---------------- */
@@ -4277,6 +4439,98 @@ html[data-theme="dark"] .ico-moon { display: none; }
       '">×</button></td>';
   }
 
+  /* ---------------- the student's two sums ---------------- */
+
+  /* A trial's own slot in the saved sums: its readings, which stay with the row
+     when another row above it is deleted. */
+  function rowSlot(key, row) {
+    return key + ':' + [row.known, row.mo, row.msub, row.m1, row.m2, row.mw, row.ml]
+      .map(function (v) { return typeof v === 'number' ? v.toFixed(2) : ''; })
+      .join('|');
+  }
+
+  function cellSlot(key, row, field) {
+    return rowSlot(key, row) + ':' + field;
+  }
+
+  function savedTyped() {
+    try {
+      var all = JSON.parse(localStorage.getItem(TYPED_KEY) || '{}');
+      return all && typeof all === 'object' ? all : {};
+    } catch (e) { return {}; }
+  }
+
+  function saveTyped() {
+    try { localStorage.setItem(TYPED_KEY, JSON.stringify(state.typed)); } catch (e) {}
+  }
+
+  function clearTyped() {
+    state.typed = {};
+    try { localStorage.removeItem(TYPED_KEY); } catch (e) {}
+  }
+
+  /* The sums the student's copy asks for, worked from the figures the table
+     carries. The percent error is taken from the SG as the table prints it,
+     because that is the figure a student would divide with. */
+  function rowSums(key, row) {
+    var shown = Number(STATIONS[key].compute(row).toFixed(SG_DIGITS[key]));
+    return { sg: shown, err: Math.abs((shown - row.known) / row.known * 100) };
+  }
+
+  function typedNumber(text) {
+    // A comma is read as the decimal point, so "1,034" is the solution's SG.
+    var clean = String(text == null ? '' : text)
+      .replace(/\s/g, '').replace(/[%+]/g, '').replace(/\u2212/g, '-').replace(/,/g, '.');
+    if (!clean) return null;
+    var n = Number(clean);
+    return isFinite(n) ? n : null;
+  }
+
+  function typedRight(key, row, field) {
+    var got = typedNumber(state.typed[cellSlot(key, row, field)]);
+    if (got === null) return false;
+    var sums = rowSums(key, row);
+    if (field === 'sg') return Math.abs(got - sums.sg) <= 0.5 * Math.pow(10, -SG_DIGITS[key]) + 1e-9;
+    // The size is what the column asks for; the ± sign the card prints is optional.
+    return Math.abs(Math.abs(got) - sums.err) <= 0.01;
+  }
+
+  function typedCell(key, row, field, label) {
+    var slot = cellSlot(key, row, field);
+    var value = String(state.typed[slot] == null ? '' : state.typed[slot]);
+    var wrong = value !== '' && !typedRight(key, row, field);
+    return '<input class="typed-cell' + (wrong ? ' is-wrong' : '') + '" type="text"' +
+      ' inputmode="decimal" autocomplete="off" spellcheck="false"' +
+      ' data-typed="' + slot + '" aria-label="Your ' + label + ' for this trial"' +
+      (wrong ? ' aria-invalid="true"' : '') +
+      ' value="' + value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') + '">';
+  }
+
+  /* The table's last two cells: the app's own sums, or the boxes the student
+     works them out in. */
+  function sumCells(key, row) {
+    var sg = STATIONS[key].compute(row);
+    if (!STUDENT) {
+      var e = (sg - row.known) / row.known * 100;
+      return '<td class="calc">' + sg.toFixed(SG_DIGITS[key]) + '</td>' +
+        '<td class="' + errClass(e) + '">' + signed(e) + '</td>';
+    }
+    return '<td class="calc">' + typedCell(key, row, 'sg', 'Calc. SG') + '</td>' +
+      '<td class="calc">' + typedCell(key, row, 'err', '% error') + '</td>';
+  }
+
+  /* Every recorded trial has both sums in and right: the plot waits for that. */
+  function typedReady() {
+    var ready = true;
+    STATION_KEYS.forEach(function (k) {
+      if (!stationDone(k)) return;
+      state.rows[k].forEach(function (row) {
+        if (!typedRight(k, row, 'sg') || !typedRight(k, row, 'err')) ready = false;
+      });
+    });
+    return ready;
+  }
+
   function renderTables() {
     var st, body, html, rows, n;
 
@@ -4287,15 +4541,12 @@ html[data-theme="dark"] .ico-moon { display: none; }
       html = '<tr><td class="empty" colspan="7">No trials yet — weigh a metal in air and under water.</td></tr>';
     } else {
       rows.forEach(function (r, i) {
-        var sg = STATIONS.sink.compute(r);
-        var e = (sg - r.known) / r.known * 100;
         html += '<tr>' +
           '<td>' + r.metal + '</td>' +
           '<td>' + r.known.toFixed(2) + '</td>' +
           '<td>' + r.mo.toFixed(2) + '</td>' +
           '<td>' + r.msub.toFixed(2) + '</td>' +
-          '<td class="calc">' + sg.toFixed(2) + '</td>' +
-          '<td class="' + errClass(e) + '">' + signed(e) + '</td>' +
+          sumCells('sink', r) +
           delCell('sink', i, r.metal + ' trial') +
           '</tr>';
       });
@@ -4326,15 +4577,12 @@ html[data-theme="dark"] .ico-moon { display: none; }
       html = '<tr><td class="empty" colspan="7">No trials yet — use the sinker to weigh the floating block.</td></tr>';
     } else {
       rows.forEach(function (r, i) {
-        var sg = STATIONS.float.compute(r);
-        var e = (sg - r.known) / r.known * 100;
         html += '<tr>' +
           '<td>' + r.known.toFixed(2) + '</td>' +
           '<td>' + r.mo.toFixed(2) + '</td>' +
           '<td>' + r.m1.toFixed(2) + '</td>' +
           '<td>' + r.m2.toFixed(2) + '</td>' +
-          '<td class="calc">' + sg.toFixed(2) + '</td>' +
-          '<td class="' + errClass(e) + '">' + signed(e) + '</td>' +
+          sumCells('float', r) +
           delCell('float', i, 'trial') +
           '</tr>';
       });
@@ -4349,21 +4597,20 @@ html[data-theme="dark"] .ico-moon { display: none; }
       html = '<tr><td class="empty" colspan="7">No trials yet — weigh one metal in air, water and solution.</td></tr>';
     } else {
       rows.forEach(function (r, i) {
-        var sg = STATIONS.liquid.compute(r);
-        var e = (sg - r.known) / r.known * 100;
         html += '<tr>' +
           '<td>' + r.metal + '</td>' +
           '<td>' + r.mo.toFixed(2) + '</td>' +
           '<td>' + r.mw.toFixed(2) + '</td>' +
           '<td>' + r.ml.toFixed(2) + '</td>' +
-          '<td class="calc">' + sg.toFixed(3) + '</td>' +
-          '<td class="' + errClass(e) + '">' + signed(e) + '</td>' +
+          sumCells('liquid', r) +
           delCell('liquid', i, r.metal + ' trial') +
           '</tr>';
       });
     }
     $('bodyLiquid').innerHTML = html;
     $('countLiquid').textContent = rows.length + (rows.length === 1 ? ' trial' : ' trials');
+    var liq = benchLiquid();
+    $('liquidNote').innerHTML = 'SG of the ' + liq.name + ' = <strong>' + liq.ref.toFixed(3) + '</strong>';
 
     // chart meta
     var total = state.rows.sink.length + state.rows.float.length + state.rows.liquid.length;
@@ -4622,6 +4869,8 @@ html[data-theme="dark"] .ico-moon { display: none; }
     if (!rows && !written) return null;
 
     STATION_KEYS.forEach(function (k) { state.rows[k] = next[k]; });
+    // The sums belonged to the readings that were on the page, not to the file.
+    clearTyped();
     state.answers = answers;
     state.name = typeof data.name === 'string' ? data.name : '';
     restoreApparatus(data.apparatus);
@@ -4725,12 +4974,57 @@ html[data-theme="dark"] .ico-moon { display: none; }
   document.addEventListener('input', function (e) {
     var el = e.target;
     if (!el || !el.getAttribute) return;
+    if (el.classList && el.classList.contains('typed-cell')) {
+      storeTyped(el);
+      return;
+    }
     var key = el.getAttribute('data-answer');
     if (!key) return;
     state.answers[key] = el.value;
     var mirror = document.querySelector('[data-answer-print="' + key + '"]');
     if (mirror) mirror.textContent = el.value;
     persist();
+  });
+
+  /* A box in the table: keep what was typed, mark it if it is not the sum the
+     readings give, and let the plot follow the whole set. */
+  function storeTyped(box) {
+    var slot = box.getAttribute('data-typed') || '';
+    var parts = slot.split(':');
+    var key = parts[0];
+    var field = parts[parts.length - 1];
+    if (!STATIONS[key] || (field !== 'sg' && field !== 'err')) return;
+    state.typed[slot] = box.value;
+    saveTyped();
+    var row = (state.rows[key] || []).filter(function (r) {
+      return cellSlot(key, r, field) === slot;
+    })[0];
+    var wrong = box.value !== '' && !!row && !typedRight(key, row, field);
+    box.classList.toggle('is-wrong', wrong);
+    if (wrong) box.setAttribute('aria-invalid', 'true');
+    else box.removeAttribute('aria-invalid');
+    // Only a keystroke that opens or closes the gate changes the plot.
+    if (plotReady() !== document.body.classList.contains('has-plot')) showPlot();
+  }
+
+  /* Each answer box carries a Clear answer button: it empties the box and the
+     answer saved for it, so a question can be answered again. The document's own
+     input listener saves and mirrors the box, so dispatching input clears both. */
+  Array.prototype.forEach.call(document.querySelectorAll('.q-field'), function (box) {
+    var field = box.querySelector('textarea[data-answer]');
+    if (!field) return;
+    var clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'q-clear';
+    clear.textContent = 'Clear answer';
+    clear.setAttribute('aria-label', 'Clear answer to ' +
+      (field.getAttribute('aria-label') || 'this question').replace(/^Your answer to /, ''));
+    clear.addEventListener('click', function () {
+      field.value = '';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      field.focus();
+    });
+    box.appendChild(clear);
   });
 
   /* A worked answer prints only if the student opened it, so the answer key
@@ -4754,7 +5048,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
     updateActionUI();
     updateCaption();
     maybeNudge();
-    if (chart) chart.draw();
+    showPlot();
     refreshApparatus();
     persist();
   }
@@ -4832,6 +5126,14 @@ html[data-theme="dark"] .ico-moon { display: none; }
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   }
 
+  /* The two sums in a CSV. The student's copy exports what the student wrote, so
+     the file cannot hand back a figure the table is asking them for. */
+  function csvSums(key, row) {
+    if (STUDENT) return [state.typed[cellSlot(key, row, 'sg')] || '', state.typed[cellSlot(key, row, 'err')] || ''];
+    var sg = STATIONS[key].compute(row);
+    return [sg.toFixed(3), ((sg - row.known) / row.known * 100).toFixed(2)];
+  }
+
   function tableCSV(key) {
     var rows = [];
     rows.push(['Physics Experiment Simulation: Specific Gravity by Archimedes Principle']);
@@ -4843,28 +5145,26 @@ html[data-theme="dark"] .ico-moon { display: none; }
       rows.push(['Table 1: Objects that sink']);
       rows.push(['Metal', 'Known SG', 'mo (g)', "m'o (g)", 'Calc. SG', '% error']);
       state.rows.sink.forEach(function (r) {
-        var sg = STATIONS.sink.compute(r);
-        rows.push([r.metal, r.known.toFixed(2), r.mo.toFixed(2), r.msub.toFixed(2),
-          sg.toFixed(3), ((sg - r.known) / r.known * 100).toFixed(2)]);
+        rows.push([r.metal, r.known.toFixed(2), r.mo.toFixed(2), r.msub.toFixed(2)]
+          .concat(csvSums('sink', r)));
       });
     } else if (key === 'float') {
       rows.push(['Table 2: Object that floats']);
       rows.push(['Known SG', 'mo (g)', 'm1 (g)', 'm2 (g)', 'Calc. SG', '% error']);
       state.rows.float.forEach(function (r) {
-        var sg = STATIONS.float.compute(r);
-        rows.push([r.known.toFixed(2), r.mo.toFixed(2), r.m1.toFixed(2), r.m2.toFixed(2),
-          sg.toFixed(3), ((sg - r.known) / r.known * 100).toFixed(2)]);
+        rows.push([r.known.toFixed(2), r.mo.toFixed(2), r.m1.toFixed(2), r.m2.toFixed(2)]
+          .concat(csvSums('float', r)));
       });
     } else {
       rows.push(['Table 3: A liquid']);
       rows.push(['Metal', 'mo (g)', 'mW (g)', 'mL (g)', 'Calc. SG', '% error']);
       state.rows.liquid.forEach(function (r) {
-        var sg = STATIONS.liquid.compute(r);
-        rows.push([r.metal, r.mo.toFixed(2), r.mw.toFixed(2), r.ml.toFixed(2),
-          sg.toFixed(3), ((sg - r.known) / r.known * 100).toFixed(2)]);
+        rows.push([r.metal, r.mo.toFixed(2), r.mw.toFixed(2), r.ml.toFixed(2)]
+          .concat(csvSums('liquid', r)));
       });
       rows.push([]);
-      rows.push(['SG of 10% salt solution', SOLUTION.sg.toFixed(3)]);
+      var liq = benchLiquid();
+      rows.push(['SG of ' + liq.name, liq.ref.toFixed(3)]);
     }
     return rows;
   }
@@ -4923,7 +5223,10 @@ html[data-theme="dark"] .ico-moon { display: none; }
     sim.lift = 0;
     sim.display = null;
     sim.fluid = 'water';
-    setStatus('All data cleared. Pick a metal and weigh it in air.');
+    // Every table's trials, their typed sums, the readings banked for the current
+    // trial and the saved work all go: the page starts as it shipped.
+    clearTyped();
+    setStatus('All trials cleared. Pick a metal and weigh it in air.');
     renderAll();
     drawScene();
   });
@@ -4962,6 +5265,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
   /* ---------------- boot ---------------- */
 
+  state.typed = savedTyped();
   loadSaved();
   normalizeSinkSelection();
   chart = ChartKit.create($('chartSG'), cfgSG);

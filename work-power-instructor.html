@@ -37,6 +37,8 @@
     --danger-soft: rgba(179, 38, 30, 0.10);
     --metal: #6b7280;
     --metal-2: #9aa3ad;
+    --wood-fill: #f2e4c6;
+    --wood-edge: #c8b184;
     --text: var(--ink);
     --grid: var(--line);
     --faint: #8aa196;
@@ -67,6 +69,8 @@
     --danger-soft: rgba(255, 111, 102, 0.14);
     --metal: #7b8794;
     --metal-2: #586471;
+    --wood-fill: #2b2419;
+    --wood-edge: #4d4331;
     --text: var(--ink);
     --grid: var(--line);
     --faint: #6c8a7d;
@@ -135,7 +139,6 @@
   }
 
   .stage {
-    position: sticky; top: var(--tb, 58px); z-index: 20;
     background: var(--panel); border: 1px solid var(--line);
     border-radius: var(--radius); box-shadow: var(--shadow);
     padding: 8px 10px 10px;
@@ -179,9 +182,9 @@
   }
 
   /* board paints (Work and Power: the incline, its stand, the pulley and hanger) */
-  .brd { stroke: var(--wood-fill, #f2e4c6); stroke-width: 16; stroke-linecap: butt; }
-  .brd-edge { stroke: var(--wood-edge, #c8b184); stroke-width: 17; stroke-linecap: butt; }
-  .tick { stroke: var(--wood-edge, #c8b184); stroke-width: 2; }
+  .brd { stroke: var(--wood-fill); stroke-width: 16; stroke-linecap: butt; }
+  .brd-edge { stroke: var(--wood-edge); stroke-width: 17; stroke-linecap: butt; }
+  .tick { stroke: var(--wood-edge); stroke-width: 2; }
   .post { fill: var(--metal); stroke: var(--metal-2); stroke-width: 1.5; }
   .post-soft { fill: var(--metal-2); }
   .pulley { fill: var(--metal-2); stroke: var(--metal); stroke-width: 2.5; }
@@ -213,25 +216,6 @@
   .fl.fric { fill: var(--danger); }
   .body-note { fill: var(--muted); font-size: 17px; text-anchor: middle; }
 
-  /* On a phone the whole board is only ~330 px wide, so the labels scale up. */
-  svg#board.compact .dim-text { font-size: 38px; }
-  svg#board.compact .mark-text { font-size: 36px; }
-  svg#board.compact .fl { font-size: 36px; }
-  svg#board.compact .body-note { font-size: 36px; }
-
-  /* charts */
-  .grid { stroke: var(--line); stroke-width: 1.4; }
-  .axis { stroke: var(--muted); stroke-width: 2; }
-  .ax { fill: var(--muted); font-size: 17px; }
-  .axT { fill: var(--ink-2); font-size: 19px; font-weight: 650; }
-  .cap { fill: var(--muted); font-size: 20px; }
-  .pt { fill: var(--accent); }
-  .fitline { stroke: var(--accent); stroke-width: 3.4; }
-  .curve { stroke: var(--gold); stroke-width: 3.4; stroke-dasharray: 11 7; }
-  svg.compact .ax { font-size: 40px; }
-  svg.compact .axT { font-size: 42px; }
-  svg.compact .cap { font-size: 40px; }
-
   /* ---------- cards ---------- */
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px; }
   .card > h2 {
@@ -259,7 +243,6 @@
   .live.warn { border-left-color: var(--gold); }
 
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   label.f { display: block; font-size: 12px; color: var(--muted); margin: 0 0 3px; }
 
   input[type="number"] {
@@ -309,33 +292,12 @@
   .dot.on { border-color: var(--accent); color: var(--accent); }
   .dot.full { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 
-  .data-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
   th, td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
   th:first-child, td:first-child { text-align: left; }
   th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
   td.miss { color: var(--muted); }
   tr.now td { background: var(--accent-soft); }
-
-  details.grp { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
-  details.grp > summary {
-    cursor: pointer; font-size: 13.5px; font-weight: 650; padding: 10px 12px; color: var(--ink);
-    list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-  }
-  details.grp > summary::-webkit-details-marker { display: none; }
-  details.grp > summary .qn-badge { font-size: 10.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; font-weight: 500; }
-  details.grp[open] > summary { border-bottom: 1px solid var(--line); }
-  details.grp > .body { padding: 10px 12px 12px; background: var(--panel); border-radius: 0 0 12px 12px; }
-  details.grp .body p { font-size: 13px; line-height: 1.5; color: var(--ink-2); margin: 0 0 8px; }
-  details.grp .body p:last-child { margin-bottom: 0; }
-  details.grp .body b { color: var(--ink); }
-
-  .eq {
-    font-variant-numeric: tabular-nums; font-size: 13.5px; line-height: 1.6; color: var(--ink);
-    background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
-    padding: 8px 10px; margin: 0 0 8px; overflow-x: auto; white-space: nowrap;
-  }
-  .eq .u { color: var(--muted); font-size: 12px; }
 
   .switch-row {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -390,7 +352,7 @@
       grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
       align-items: start;
     }
-    .stage { grid-column: 1; grid-row: 1; position: static; }
+    .stage { grid-column: 1; grid-row: 1; }
     main > .card, main > footer.foot { grid-column: 1 / -1; }
     main > .card.proc { grid-column: 1; grid-row: 2; }
     main > .cols {
@@ -415,7 +377,6 @@
   .btn { font-size: 13px; font-weight: 600; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink-2); cursor: pointer; }
   .btn-outline { background: var(--panel); }
   .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
-  .btn-quiet { background: transparent; }
   .btn-sm { font-size: 12.5px; padding: 7px 10px; }
 
   /* ---------- plots ---------- */
@@ -425,7 +386,7 @@
   .plots-head p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
   .plots-hint { font-size: 12px; color: var(--muted); }
   .plot-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-  @media (min-width: 760px) { .plot-grid { grid-template-columns: 1fr 1fr; } .chart-card.span-2 { grid-column: 1 / -1; } }
+  @media (min-width: 760px) { .plot-grid { grid-template-columns: 1fr 1fr; } }
   .chart-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 12px 12px; }
   .chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
   .chart-head h3 { margin: 0; font-size: 13.5px; }
@@ -434,7 +395,6 @@
   .export-btn { font: inherit; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); cursor: pointer; }
   .export-btn:hover { color: var(--accent); border-color: var(--readout-border); }
   .chart-frame { position: relative; height: 240px; width: 100%; }
-  .chart-frame-tall { height: 300px; }
   .chart-frame canvas { display: block; width: 100%; height: 100%; }
   .chart-note { margin: 4px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
 
@@ -453,7 +413,6 @@
   .result-list > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 5px; }
   .result-list dt { font-size: 12.5px; color: var(--muted); }
   .result-list dd { margin: 0; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
-  .card-foot { margin-top: 10px; }
 
   /* ---------- explore ---------- */
   .explore { margin-top: 8px; }
@@ -476,11 +435,20 @@
   .assign-card { padding: 12px; }
   .qlist { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
   .q-text { margin: 0 0 6px; font-size: 13.5px; line-height: 1.45; color: var(--ink); }
-  .q-sub { margin: 0 0 6px; padding-left: 20px; font-size: 13.5px; line-height: 1.45; }
   .q-field { margin: 0 0 6px; }
   .answer-field { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.45; resize: vertical; }
   .answer-print { display: none; white-space: pre-wrap; font-size: 12px; line-height: 1.45; color: var(--ink-2); border-bottom: 1px solid var(--line); padding: 2px 0 6px; }
   .answer-print.is-empty::after { content: "(no answer)"; color: var(--muted); font-style: italic; }
+  /* the Clear answer button each answer box carries */
+  .q-clear {
+    margin: 6px 0 0; padding: 6px 12px; min-height: 34px; border-radius: 999px;
+    border: 1px solid var(--line, var(--faint)); background: transparent;
+    color: var(--muted); font: inherit; font-size: 12px; font-weight: 600;
+    line-height: 1.3; cursor: pointer;
+  }
+  .q-clear:hover { border-color: var(--accent); color: var(--accent); }
+  .q-clear:active { transform: scale(0.97); }
+  @media print { .q-clear { display: none !important; } }
   .q-answer { margin-top: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
   .q-answer > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; padding: 7px 10px; color: var(--muted); }
   .q-answer .q-body, .q-answer .q-formula { margin: 0; padding: 0 10px 9px; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
@@ -528,7 +496,6 @@
     /* White paper in either theme: these would otherwise keep the theme's pale ink. */
     .q-text, .answer-print { color: #111; }
     .answer-print.is-empty::after { color: #333; }
-    .q-sub { font-size: 10.5pt; }
     .q-field { display: block !important; margin: 0; }
     .answer-field { display: none !important; }
     .answer-print { display: block !important; }
@@ -554,14 +521,6 @@
   .group-pick:disabled { opacity: 0.6; cursor: default; }
   .group-pick .tag { font-size: 13.5px; font-weight: 650; width: 62px; flex: 0 0 auto; }
   .group-pick .vals { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .dots { display: inline-flex; gap: 4px; flex: 0 0 auto; }
-  .dot {
-    width: 20px; height: 20px; border-radius: 50%;
-    border: 1px solid var(--line); background: var(--panel-2);
-    color: var(--muted); font-size: 10.5px; font-weight: 650;
-    display: grid; place-items: center;
-  }
-  .dot.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 
 /* Instructor build: this file carries its own styles and scripts, and the chip
    in the top bar says which version it is. */
@@ -631,10 +590,8 @@
     <div class="metrics" id="metrics"></div>
     <div class="run-bar">
       <button class="btn-run" id="runBtn" type="button">Release the cart</button>
-      <button class="pill" id="recBtn" type="button" aria-pressed="false">Record trial</button>
+      <button class="pill" id="recBtn" type="button">Record trial</button>
       <button class="pill" id="fillBtn" type="button">Record all trials</button>
-      <button class="pill" id="timingBtn" type="button" aria-pressed="false">Photo-gate</button>
-      <button class="pill" id="modelBtn" type="button" aria-pressed="false">Ideal</button>
     </div>
     <p class="sr-only" id="liveStatus" aria-live="polite"></p>
 
@@ -734,10 +691,6 @@
           <label class="f" for="grav">Gravity g (m/s&sup2;)</label>
           <input type="number" id="grav" min="1" max="30" step="0.01" inputmode="decimal" autocomplete="off">
         </div>
-        <div>
-          <label class="f">Roll threshold</label>
-          <div class="readout"><span id="minMassOut">125</span> <span class="u">g on the hanger</span></div>
-        </div>
       </div>
       <div style="margin-top:8px">
         <div class="switch-row">
@@ -817,15 +770,14 @@
       </div>
     </div>
     <dl class="result-list">
-      <div><dt>Trials recorded</dt><dd id="resultN">0 / 9</dd></div>
       <div><dt>Work done by the pull (heaviest group)</dt><dd id="resultW">—</dd></div>
       <div><dt>Conservative work, &Delta;PE = m<sub>cart</sub> g h</dt><dd id="resultWcons">—</dd></div>
-      <div><dt>Kinetic energy change (heaviest group)</dt><dd id="resultKE">—</dd></div>
+      <div><dt>Kinetic energy change, cart (heaviest group)</dt><dd id="resultKE">—</dd></div>
+      <div><dt>Kinetic energy change, hanger (heaviest group)</dt><dd id="resultKEh">—</dd></div>
       <div><dt>Non-conservative work left over</dt><dd id="resultNC">—</dd></div>
-      <div><dt>Predicted acceleration (50 g hanger + 200 g added)</dt><dd id="predA">—</dd></div>
+      <div><dt>Predicted acceleration (first mass group)</dt><dd id="predA">—</dd></div>
     </dl>
     <p class="note" id="resultNote"></p>
-    <div id="analysis"></div>
   </section>
 
   <section class="assignment" aria-labelledby="prelabTitle">
@@ -925,7 +877,7 @@
           </div>
           <details class="q-answer">
             <summary>Worked answer</summary>
-            <p class="q-body">ΔKE = ½ m<sub>cart</sub> v<sub>f</sub>² with v<sub>f</sub> = 2d/t̄ from question 1. Because the cart is the only thing the question counts, this rises with the mass added: a heavier hanger gets the cart to the mark faster, and the kinetic energy goes as the square of that final speed.</p>
+            <p class="q-body">ΔKE = ½ m<sub>cart</sub> v<sub>f</sub>² with v<sub>f</sub> = 2d/t̄ from question 1, and it rises with the mass added: a heavier hanger gets the cart to the mark faster, and the kinetic energy goes as the square of that final speed. The falling hanger carries its own ½ m<sub>h</sub> v<sub>f</sub>², which the results card prints beside the cart's and question 5 adds to the balance.</p>
           </details>
         </li>
         <li class="q">
@@ -936,7 +888,7 @@
           </div>
           <details class="q-answer">
             <summary>Worked answer</summary>
-            <p class="q-body">Add the conservative work to the kinetic energy change and compare the sum with the work the hanger did. In the ideal model the two agree to the measurement scatter, so the system is conservative. With rolling resistance the sum comes out short of W by the non-conservative work f d, and the leftover is what friction took; a real cart is therefore non-conservative, and the shortfall can only ever be positive.</p>
+            <p class="q-body">Add the conservative work, the cart's kinetic energy and the hanger's to compare the sum with the work the hanger did. The hanger falls at the cart's speed, so it carries ½ m<sub>h</sub> v<sub>f</sub>² of its own: for the heaviest group 0.6125 + 0.838 + 0.754 = 2.205 J, level with W = 2.205 J, so in the ideal model the account closes and only the timing scatter is left — a few hundredths of a joule, either side of zero. With rolling resistance the leftover is f d = μ m<sub>cart</sub> g cosθ d = 0.02 × 0.500 × 9.80 × 0.968 × 0.500 ≈ <strong>0.047 J</strong>: the wheels take that much out of it and never give it back, which is why a real cart is non-conservative and why that leftover can only ever be positive.</p>
           </details>
         </li>
       </ol>
@@ -949,7 +901,7 @@
         </div>
         <details class="q-answer">
           <summary>Worked answer</summary>
-          <p class="q-body">The hanging weight did work <em>Fd</em> on the cart and delivered it at a rate <em>W/t̄</em>; part of that work became the cart's potential energy and part its kinetic energy. A heavier hanger did the same work in less time, which is the difference between work and power. The ideal run balances to the measurement scatter; the realistic run comes out short by exactly the rolling work <em>fd</em>, which is the non-conservative part and the reason a real incline is not a conservative system.</p>
+          <p class="q-body">The hanging weight did work <em>Fd</em> on the cart and delivered it at a rate <em>W/t̄</em>; part of that work became the cart's potential energy, part its kinetic energy, and part the kinetic energy of the falling hanger. A heavier hanger did the same work in less time, which is the difference between work and power. The ideal run balances to the measurement scatter; the realistic run comes out short by exactly the rolling work <em>fd</em>, which is the non-conservative part and the reason a real incline is not a conservative system.</p>
         </details>
       </div>
     </article>
@@ -1977,7 +1929,6 @@
   var TOL_REL = 0.01;             // 1 % of W counts as a closed energy balance
   var GROUPS = [200, 300, 400];   // grams added to the 50 g hanger
 
-  var VIEW = { w: 1000, h: 640 };
   var ORIG = { x: 100, y: 500 };   // low end of the board, on its resting block
   var LPX = 760;                   // board length in view units
   var CART0 = 46;                  // local px of the cart centre at the start mark
@@ -1991,11 +1942,6 @@
   function reading(t) { return t * (1 + (Math.random() * 2 - 1) * JITTER); }
   function isNum(v) { return typeof v === 'number' && isFinite(v); }
   function fmt(v, dp) { return isNum(v) ? v.toFixed(dp == null ? 2 : dp) : '—'; }
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
-    });
-  }
   function eng(v, dp) {
     if (!isNum(v)) return '—';
     dp = dp == null ? 3 : dp;
@@ -2033,7 +1979,8 @@
     showForces: true,
     group: 0,
     added: GROUPS.slice(),// the mass added to the hanger, one per group
-    rec: [],              // {group, slot, added, hanger, cart, boardLen, boardH, travel, g, model, timing, t, trueT}
+    rec: [],              // {group, slot, t}: the trials, and nothing the apparatus
+                          // already says (a change to it clears them)
     last: null,
     name: '',
     answers: {}
@@ -2118,10 +2065,13 @@
     var F = p.pull, W = F * p.d, P = W / t;
     var PE = p.mc * p.g * p.h;
     var KE = 0.5 * p.mc * vF * vF;
-    var leftover = W - (KE + PE);
+    // The hanger falls at the cart's speed, so it carries kinetic energy too. Without
+    // this term the leftover reads as ~0.75 J of missing work when nothing was lost.
+    var KEh = 0.5 * p.mh * vF * vF;
+    var leftover = W - (KE + KEh + PE);
     return {
       p: p, t: t, vAvg: vAvg, vF: vF, aKin: aKin, F: F, W: W, P: P,
-      PE: PE, KE: KE, leftover: leftover, fd: p.f * p.d
+      PE: PE, KE: KE, KEh: KEh, leftover: leftover, fd: p.f * p.d
     };
   }
 
@@ -2334,10 +2284,7 @@
     run.x = clamp(posCm == null ? p.d : posCm, 0, p.lm);
     if (run.raf) cancelAnimationFrame(run.raf);
     paint(run.x * 100);
-    state.last = {
-      group: run.group, slot: run.slot, t: round3(reading(t)), trueT: round3(p.tCross),
-      model: state.model, timing: run.kind
-    };
+    state.last = { group: run.group, slot: run.slot, t: round3(reading(t)) };
     run = null;
     render();
     toast('Trial timed: ' + state.last.t.toFixed(3) + ' s — record it');
@@ -2372,14 +2319,7 @@
   function recordLast() {
     if (!state.last) { toast('Release the cart and let it pass the mark first'); return; }
     var last = state.last;
-    var p = phys(last.group);
-    var row = {
-      group: last.group, slot: last.slot, t: last.t,
-      added: state.added[last.group], hanger: state.hangerMass,
-      cart: state.cartMass, boardLen: state.boardLen, boardH: state.boardH,
-      travel: state.travel, g: state.g, model: last.model, timing: last.timing,
-      trueT: last.trueT
-    };
+    var row = { group: last.group, slot: last.slot, t: last.t };
     state.rec = state.rec.filter(function (r) {
       return !(r.group === last.group && r.slot === last.slot);
     });
@@ -2416,13 +2356,7 @@
       var job = queue[i];
       state.group = job[0];
       var t = timeFor(job[0]);
-      state.rec.push({
-        group: job[0], slot: job[1], t: t,
-        added: state.added[job[0]], hanger: state.hangerMass,
-        cart: state.cartMass, boardLen: state.boardLen, boardH: state.boardH,
-        travel: state.travel, g: state.g, model: state.model, timing: state.timing,
-        trueT: round3(phys(job[0]).tCross)
-      });
+      state.rec.push({ group: job[0], slot: job[1], t: t });
       i++;
       render();
       if (i < queue.length) {
@@ -2582,7 +2516,8 @@
     chip('', 'added <b>' + state.added[state.group] + ' g</b>');
     chip('', 'm<sub>total</sub> = <b>' + totalG(state.group) + ' g</b>');
     chip('', 'd = <b>' + round1(state.travel) + ' cm</b>');
-    chip('', 'predicted a = <b>' + fmt(phys(state.group).a, 3) + '</b> m/s²');
+    // No predicted acceleration here: that is a calculated answer, and the
+    // record-only copy has to show the apparatus and the readings, not the model.
     if (state.last) chip('ok', 't = <b>' + fmt(state.last.t, 3) + ' s</b> · ready to record');
     else {
       var rows = rowsOf(state.group);
@@ -2699,9 +2634,8 @@
         (isDone ? '<span class="done-mark">\u2713</span> ' : '') + steps[i] + '</li>';
     }
     document.getElementById('procSteps').innerHTML = html;
-    var p = phys(state.group);
     var live = 'Group <b>' + (state.group + 1) + '</b> · m<sub>total</sub> = <b>' + totalG(state.group) +
-      ' g</b> · predicted a = <b>' + fmt(p.a, 3) + ' m/s²</b>';
+      ' g</b>';
     live += '<br>' + (avgTrial(state.group) != null
       ? 'Group average time t\u0304 = <b>' + fmt(avgTrial(state.group), 3) + ' s</b>'
       : 'No trial recorded for this group yet.');
@@ -2716,32 +2650,17 @@
 
   function renderResult() {
     var w3 = groupWork(2);
-    var rows = state.rec.length;
     document.getElementById('resultP').innerHTML = w3 ? fmt(w3.P, 2) + '<small> W</small>' : '—';
-    document.getElementById('resultN').textContent = rows + ' / 9';
     document.getElementById('resultW').textContent = w3 ? fmt(w3.W, 3) + ' J' : '—';
     var p0 = phys(0);
     document.getElementById('resultWcons').textContent = fmt(p0.mc * p0.g * p0.h, 4) + ' J';
     document.getElementById('resultKE').textContent = w3 ? fmt(w3.KE, 4) + ' J' : '—';
+    document.getElementById('resultKEh').textContent = w3 ? fmt(w3.KEh, 4) + ' J' : '—';
     document.getElementById('resultNC').textContent = w3 ? fmt(w3.leftover, 4) + ' J' : '—';
     document.getElementById('predA').innerHTML = fmt(p0.a, 3) + ' <small>m/s²</small>';
     document.getElementById('resultNote').textContent = w3
-      ? 'Each readout is worked from the recorded average times; the conservative work depends only on the cart, the rise and g.'
+      ? 'Each readout is worked from the recorded average times; in the ideal model the leftover is only the timing scatter, and with resistance it is the rolling work f d.'
       : 'Record the trials and these readouts fill in from your own times.';
-  }
-
-  function renderAnalysis() {
-    var host = document.getElementById('analysis');
-    var h = '';
-    for (var gi = 0; gi < state.added.length; gi++) {
-      var w = groupWork(gi);
-      h += '<p class="note">Mass ' + (gi + 1) + ' (' + totalG(gi) + ' g): ' +
-        (w ? 't\u0304 = ' + fmt(w.t, 3) + ' s · v_avg = ' + fmt(w.vAvg, 3) + ' m/s · a = ' +
-          fmt(w.aKin, 3) + ' m/s² · v_f = ' + fmt(w.vF, 3) + ' m/s · F = ' + fmt(w.F, 3) +
-          ' N · W = ' + fmt(w.W, 3) + ' J · P = ' + fmt(w.P, 3) + ' W'
-          : 'no trial recorded yet') + '</p>';
-    }
-    host.innerHTML = h;
   }
 
   function render() {
@@ -2753,7 +2672,6 @@
     renderProc();
     renderTables();
     renderResult();
-    renderAnalysis();
     renderChartMeta();
     syncInputs();
     refreshApparatus();
@@ -2768,9 +2686,9 @@
 
   function syncInputs() {
     var lock = locked();
-    ['runBtn', 'recBtn', 'fillBtn', 'timingBtn', 'modelBtn', 'pillIdeal', 'pillReal',
-      'pillGate', 'pillWatch', 'clearAll', 'boardLen', 'boardH', 'travel', 'cartMass',
-      'hangerMass', 'addedMass', 'grav', 'muRange', 'exploreToggle'
+    ['runBtn', 'recBtn', 'fillBtn', 'pillIdeal', 'pillReal', 'pillGate', 'pillWatch',
+      'clearAll', 'boardLen', 'boardH', 'travel', 'cartMass', 'hangerMass', 'addedMass',
+      'grav', 'muRange', 'exploreToggle'
     ].forEach(function (id) {
       var n = document.getElementById(id);
       if (n) n.disabled = lock;
@@ -2790,7 +2708,6 @@
     document.getElementById('riseOut').textContent = (state.travel * sinTheta()).toFixed(2);
     document.getElementById('totalOut').textContent = totalG(state.group);
     document.getElementById('totalKgOut').textContent = (totalG(state.group) / 1000).toFixed(3);
-    document.getElementById('minMassOut').textContent = round1(phys(state.group).minG);
     document.getElementById('rollNote').textContent = phys(state.group).moves
       ? 'The cart moves: the pull beats the cart\'s weight along the slope' +
         (state.model === 'realistic' ? ' and the rolling resistance' : '') + '.'
@@ -2801,10 +2718,6 @@
     document.getElementById('pillGate').setAttribute('aria-pressed', String(state.timing === 'gate'));
     document.getElementById('pillWatch').setAttribute('aria-pressed', String(state.timing === 'watch'));
     document.getElementById('swForces').setAttribute('aria-checked', String(state.showForces));
-    document.getElementById('timingBtn').textContent = state.timing === 'gate' ? 'Photo-gate' : 'Stopwatch';
-    document.getElementById('timingBtn').setAttribute('aria-pressed', String(state.timing === 'watch'));
-    document.getElementById('modelBtn').textContent = state.model === 'ideal' ? 'Ideal' : 'Realistic';
-    document.getElementById('modelBtn').setAttribute('aria-pressed', String(state.model === 'realistic'));
 
     var rb = document.getElementById('runBtn');
     if (run && run.phase === 'run') {
@@ -2814,13 +2727,6 @@
       rb.textContent = 'Release the cart';
       rb.disabled = lock;
     }
-    document.getElementById('recBtn').setAttribute('aria-pressed', String(!!state.last));
-  }
-
-  function measureTopbar() {
-    var bar = document.querySelector('.topbar');
-    if (!bar) return;
-    document.documentElement.style.setProperty('--tb', bar.offsetHeight + 'px');
   }
 
   /* ============================================================
@@ -2861,19 +2767,7 @@
     state.rec = Array.isArray(raw.rec) ? raw.rec.filter(function (r) {
       return r && isNum(r.group) && isNum(r.slot) && isNum(r.t) && r.t > 0;
     }).map(function (r) {
-      return {
-        group: clamp(r.group, 0, 2), slot: clamp(r.slot, 0, 2), t: r.t,
-        added: isNum(r.added) ? r.added : GROUPS[r.group],
-        hanger: isNum(r.hanger) ? r.hanger : 50,
-        cart: isNum(r.cart) ? r.cart : 500,
-        boardLen: isNum(r.boardLen) ? r.boardLen : 120,
-        boardH: isNum(r.boardH) ? r.boardH : 30,
-        travel: isNum(r.travel) ? r.travel : 50,
-        g: isNum(r.g) ? r.g : 9.8,
-        model: r.model === 'realistic' ? 'realistic' : 'ideal',
-        timing: r.timing === 'watch' ? 'watch' : 'gate',
-        trueT: isNum(r.trueT) ? r.trueT : null
-      };
+      return { group: clamp(r.group, 0, 2), slot: clamp(r.slot, 0, 2), t: r.t };
     }) : [];
     state.name = typeof raw.name === 'string' ? raw.name : '';
     state.answers = raw.answers && typeof raw.answers === 'object' ? raw.answers : {};
@@ -3001,13 +2895,13 @@
     rows.push([]);
     rows.push(['Worked values per mass group']);
     rows.push(['Total mass (g)', 'v_avg (m/s)', 'a (m/s^2)', 'v_f (m/s)', 'F (N)',
-      'W (J)', 'P (W)', 'Delta KE (J)', 'Leftover (J)']);
+      'W (J)', 'P (W)', 'Delta KE cart (J)', 'Delta KE hanger (J)', 'Leftover (J)']);
     state.added.forEach(function (added, gi) {
       var w = groupWork(gi);
       if (!w) return;
       rows.push([state.hangerMass + added, w.vAvg.toFixed(4), w.aKin.toFixed(4),
         w.vF.toFixed(4), w.F.toFixed(4), w.W.toFixed(4), w.P.toFixed(4),
-        w.KE.toFixed(4), w.leftover.toFixed(4)]);
+        w.KE.toFixed(4), w.KEh.toFixed(4), w.leftover.toFixed(4)]);
     });
     downloadCSV('work-power-data.csv', rows);
     toast('Data table exported as CSV');
@@ -3097,6 +2991,27 @@
       });
     });
 
+    /* Each answer box carries a Clear answer button: it empties the box and the
+       answer saved for it, so a question can be answered again. The field's own
+       listener does the saving, so dispatching input clears the record and the
+       copy the sheet prints with it. */
+    Array.prototype.forEach.call(document.querySelectorAll('.q-field'), function (box) {
+      var field = box.querySelector('textarea[data-answer]');
+      if (!field) return;
+      var clear = document.createElement('button');
+      clear.type = 'button';
+      clear.className = 'q-clear';
+      clear.textContent = 'Clear answer';
+      clear.setAttribute('aria-label', 'Clear answer to ' +
+        (field.getAttribute('aria-label') || 'this question').replace(/^Your answer to /, ''));
+      clear.addEventListener('click', function () {
+        field.value = '';
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        field.focus();
+      });
+      box.appendChild(clear);
+    });
+
     syncPrintHead();
   }
 
@@ -3167,11 +3082,12 @@
       state.added.forEach(function (added, gi) {
         var w = groupWork(gi);
         l5.push('Mass ' + (gi + 1) + ': ' + (w
-          ? '\u0394PE + \u0394KE = ' + fmt(w.PE, 3) + ' + ' + fmt(w.KE, 3) + ' = <strong>' +
-            fmt(w.PE + w.KE, 3) + ' J</strong> against W = ' + fmt(w.W, 3) +
+          ? '\u0394PE + \u0394KE<sub>cart</sub> + \u0394KE<sub>hanger</sub> = ' +
+            fmt(w.PE, 3) + ' + ' + fmt(w.KE, 3) + ' + ' + fmt(w.KEh, 3) + ' = <strong>' +
+            fmt(w.PE + w.KE + w.KEh, 3) + ' J</strong> against W = ' + fmt(w.W, 3) +
             ' J → leftover <strong>' + fmt(w.leftover, 3) + ' J</strong>' +
             (Math.abs(w.leftover) <= Math.max(0.005, TOL_REL * Math.abs(w.W))
-              ? ' (conservative within the scatter)' : ' (non-conservative)')
+              ? ' (conservative within the scatter)' : ' (non-conservative: f d)')
           : 'no trial recorded yet'));
       });
       workLines(q5, l5);
@@ -3184,7 +3100,6 @@
 
   function init() {
     setTheme(document.documentElement.getAttribute('data-theme') || 'light', false);
-    measureTopbar();
     loadState();
 
     charts.v = ChartKit.create(document.getElementById('chartV'), cfgV);
@@ -3195,8 +3110,9 @@
     });
 
     document.getElementById('runBtn').addEventListener('click', function () {
-      if (locked()) return;
+      // The stopwatch's own button is the Stop: it stays live through the run.
       if (run && run.kind === 'watch') { pressStop(); return; }
+      if (locked()) return;
       startRun();
     });
 
@@ -3210,12 +3126,6 @@
       fillActive();
     });
 
-    document.getElementById('timingBtn').addEventListener('click', function () {
-      if (locked()) return;
-      state.timing = state.timing === 'gate' ? 'watch' : 'gate';
-      state.last = null;
-      render();
-    });
     document.getElementById('pillGate').addEventListener('click', function () {
       if (locked()) return;
       state.timing = 'gate';
@@ -3229,12 +3139,6 @@
       render();
     });
 
-    document.getElementById('modelBtn').addEventListener('click', function () {
-      if (locked()) return;
-      state.model = state.model === 'ideal' ? 'realistic' : 'ideal';
-      state.last = null;
-      render();
-    });
     document.getElementById('pillIdeal').addEventListener('click', function () {
       if (locked()) return;
       state.model = 'ideal';
@@ -3347,7 +3251,6 @@
     render();
     var resizeTimer = null;
     window.addEventListener('resize', function () {
-      measureTopbar();
       if (resizeTimer) clearTimeout(resizeTimer);
       resizeTimer = setTimeout(render, 120);
     });

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Physics Experiment Simulation: Determining g on an Incline</title>
-<meta name="description" content="Interactive simulation: roll a cart down a Vernier dynamics track, fit velocity versus time, and extrapolate acceleration versus sin(theta) to determine g." />
+<title>Physics Experiment Simulation: Hooke's Law</title>
+<meta name="description" content="Interactive simulation: stretch a spring with slotted weights, read the scale, time 10 oscillations, and determine the force constant from the F–ΔL slope and from the period." />
 <script>
   (function () {
     try {
-      var t = localStorage.getItem('g-incline-theme');
+      var t = localStorage.getItem('hookes-law-theme');
       if (t !== 'light' && t !== 'dark') {
         t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       }
@@ -18,7 +18,7 @@
 </script>
 <style>
 /* ============================================================
-   Determining g on an Incline — theme + layout
+   Hooke's Law — theme + layout
    ============================================================ */
 
 :root {
@@ -50,18 +50,17 @@
   --scene-top: #f8fbff;
   --scene-bottom: #e7eefa;
   --scene-floor: #c3d2e6;
-  --viz-track: #c8d4e4;
-  --viz-track-edge: #94a7bf;
-  --viz-track-hi: #f2f7ff;
-  --viz-cart: #ef9140;
-  --viz-cart-dark: #bd6619;
-  --viz-cart-light: #ffc684;
-  --viz-block: #dcb887;
-  --viz-block-edge: #b5895396;
-  --viz-block-line: #eed9b8;
-  --viz-detector: #485a74;
-  --viz-detector-face: #22324a;
-  --viz-wheel: #38455a;
+  --viz-frame: #c9d5e5;
+  --viz-frame-edge: #8fa2ba;
+  --viz-frame-hi: #f4f8ff;
+  --viz-base: #b3c2d6;
+  --viz-string: #64758d;
+  --viz-bob: #e08b3f;
+  --viz-bob-dark: #a4560f;
+  --viz-bob-light: #ffd0a0;
+  --viz-bob-edge: #7d410b;
+  --viz-arc: #c4d3e8;
+  --viz-arc-ink: #8fa3bd;
 
   --radius: 16px;
   --radius-sm: 11px;
@@ -100,18 +99,17 @@ html[data-theme="dark"] {
   --scene-top: #0c1626;
   --scene-bottom: #091120;
   --scene-floor: #24354f;
-  --viz-track: #2f4260;
-  --viz-track-edge: #476083;
-  --viz-track-hi: #647fa3;
-  --viz-cart: #f2a45e;
-  --viz-cart-dark: #b86827;
-  --viz-cart-light: #ffd3a6;
-  --viz-block: #7d5d3b;
-  --viz-block-edge: #a98051;
-  --viz-block-line: #9a7449;
-  --viz-detector: #a2b5cd;
-  --viz-detector-face: #2b3b52;
-  --viz-wheel: #0d1623;
+  --viz-frame: #44587a;
+  --viz-frame-edge: #5d769b;
+  --viz-frame-hi: #7e97b8;
+  --viz-base: #33455f;
+  --viz-string: #93a7c2;
+  --viz-bob: #f2a45e;
+  --viz-bob-dark: #a85f21;
+  --viz-bob-light: #ffe0bb;
+  --viz-bob-edge: #6d3c12;
+  --viz-arc: #2c3f5c;
+  --viz-arc-ink: #5c769a;
 }
 
 * { box-sizing: border-box; }
@@ -305,7 +303,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
   background: var(--panel-2);
   isolation: isolate;
 }
-#scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: manipulation; }
+#scene { display: block; width: 100%; height: 100%; touch-action: manipulation; }
 
 .hud {
   position: absolute;
@@ -362,7 +360,6 @@ html[data-theme="dark"] .ico-moon { display: none; }
 }
 
 .block-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.mode-options { grid-template-columns: repeat(2, 1fr); }
 
 .block-btn {
   display: flex;
@@ -738,6 +735,199 @@ html[data-theme="dark"] .ico-moon { display: none; }
   border-radius: 6px;
 }
 
+/* ---------------- Spring apparatus controls ---------------- */
+
+[hidden] { display: none !important; }
+
+.control-set { display: grid; gap: 11px; }
+
+.load-stepper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(132px, 1.35fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.load-step {
+  height: 52px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.load-readout {
+  display: grid;
+  place-content: center;
+  gap: 1px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  text-align: center;
+  min-width: 0;
+}
+.load-readout strong {
+  font-size: 20px;
+  font-weight: 640;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.load-readout strong small {
+  margin-left: 2px;
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.load-readout span {
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mass-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.field-hint {
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--faint);
+}
+.field-hint strong { color: var(--muted); }
+
+/* ---------------- pendulum controls (shared) ---------------- */
+
+.part-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+}
+
+.part-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.part-tab b {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--panel-3);
+  color: var(--faint);
+  font-size: 9.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.part-tab:hover { color: var(--text); }
+.part-tab.is-active {
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+.part-tab.is-active b { background: var(--accent); color: var(--accent-ink); }
+
+.opt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.block-btn small {
+  font-size: 9.5px;
+  font-weight: 550;
+  color: var(--faint);
+  letter-spacing: 0.01em;
+}
+.block-btn.is-active small { color: var(--accent); opacity: 0.85; }
+.block-btn.is-done::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--good);
+  margin-left: 1px;
+}
+
+/* cycle progress inside the scene */
+
+.cycle-meter {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+}
+.cycle-label {
+  flex: none;
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.cycle-track {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--panel-3);
+  overflow: hidden;
+}
+.cycle-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 0.09s linear;
+}
+.cycle-count {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 719px) {
+  .part-tab { font-size: 11px; height: 34px; }
+  .part-tab b { width: 16px; height: 16px; font-size: 9px; }
+}
+
+@media (max-width: 400px) {
+  .part-tab { font-size: 11px; gap: 4px; padding: 0 3px; }
+  .data-table { font-size: 10.5px; }
+  .data-table th, .data-table td { padding-left: 4px; padding-right: 4px; }
+  .cycle-meter { padding: 6px 9px; }
+}
+
 /* ---------------- pre-lab / post-lab ---------------- */
 
 .assignment { display: grid; gap: 11px; }
@@ -785,6 +975,16 @@ html[data-theme="dark"] .ico-moon { display: none; }
 .answer-field::placeholder { color: var(--faint); }
 .answer-field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
+/* the Clear answer button each answer box carries */
+.q-clear {
+  margin: 6px 0 0; padding: 6px 12px; min-height: 34px; border-radius: 999px;
+  border: 1px solid var(--line, var(--faint)); background: transparent;
+  color: var(--muted); font: inherit; font-size: 12px; font-weight: 600;
+  line-height: 1.3; cursor: pointer;
+}
+.q-clear:hover { border-color: var(--accent); color: var(--accent); }
+.q-clear:active { transform: scale(0.97); }
+@media print { .q-clear { display: none !important; } }
 .q-answer { margin-top: 7px; }
 .q-answer summary {
   display: inline-flex;
@@ -846,6 +1046,9 @@ html[data-theme="dark"] .ico-moon { display: none; }
 @media (max-width: 400px) {
   .action-row .btn { flex: 1 1 auto; }
   .action-row #runBtn { flex-basis: 100%; }
+  .load-stepper { grid-template-columns: 1fr 1.15fr 1fr; gap: 6px; }
+  .load-step { font-size: 11.5px; padding: 0 4px; }
+  .load-readout strong { font-size: 18px; }
   .stage-foot { flex-direction: column; align-items: stretch; }
   .status { flex: none; }
   .speed { justify-content: flex-end; }
@@ -1057,9 +1260,8 @@ html[data-theme="dark"] .ico-moon { display: none; }
   .data-card { break-inside: avoid; }
   .table-wrap { overflow: visible; }
 
-  /* The finished plots are part of the hand-in: the report asks for the graph of
-     average acceleration against sin(theta) with its best-fit line, so the plots
-     print below the trials, one per line at the width of the page's column. */
+  /* The finished plots are part of the hand-in: they print below the trials, one
+     per line at the width of the page's column. */
   .plots { margin: 0 0 14px; }
   .plot-grid { display: block; }
   .chart-card { break-inside: avoid; margin: 0 0 8px; }
@@ -1168,15 +1370,15 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
 <header class="topbar">
   <div class="brand">
-    <div class="brand-badge" aria-hidden="true">g</div>
+    <div class="brand-badge" aria-hidden="true">k</div>
     <div class="brand-text">
-      <h1>Determining <em>g</em> on an Incline</h1>
-      <p>Physics Experiment Simulation · Motion detector</p>
+      <h1>Hooke&rsquo;s Law</h1>
+      <p>Physics Experiment Simulation · Static &amp; oscillation methods</p>
     </div>
   </div>
   <div class="topbar-right">
     <span class="student-chip" title="Student version: record measurements and export your data">Student version</span>
-    <span class="eq-chip" aria-hidden="true">a = g sin θ</span>
+    <span class="eq-chip" aria-hidden="true">F = k&nbsp;ΔL</span>
     <button class="theme-btn" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Toggle light / dark theme">
       <svg class="ico ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M18.7 5.3l-1.9 1.9M7.2 16.8l-1.9 1.9"/></svg>
       <svg class="ico ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.4A8.4 8.4 0 0 1 9.6 4a8.6 8.6 0 1 0 10.4 10.4z"/></svg>
@@ -1189,7 +1391,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
   <!-- The trials print first, in place of the workbench, so the paper starts with
        the name that identifies it. -->
   <div class="print-head">
-    <p class="print-title">Physics Experiment Simulation: Determining g on an Incline</p>
+    <p class="print-title">Physics Experiment Simulation: Hooke&rsquo;s Law</p>
     <p class="print-name"><span>Name:</span> <strong data-print-name></strong></p>
     <p class="print-apparatus"></p>
     <p class="print-warn">Name required — write your name before handing this sheet in.</p>
@@ -1198,68 +1400,101 @@ html[data-theme="dark"] .ico-moon { display: none; }
   <section class="panel card intro" aria-labelledby="introTitle">
     <h2 id="introTitle">Introduction</h2>
     <p class="card-text">
-      A free fall is over too fast to time by hand, so the incline slows it down: only the component of gravity
-      along the track can accelerate the cart, giving a = g sin θ, and the slope of acceleration against sin θ is
-      <em>g</em> itself.
+      A spring stretches in proportion to the load hanging on it, so its extension measures force: that makes the
+      slope of the F–ΔL line the force constant <em>k</em>, and the period of a mass oscillating on the same
+      spring gives a second, independent <em>k</em> to check it against.
     </p>
   </section>
 
-  <!-- ============ LEFT: animation ============ -->
+  <!-- ============ LEFT: apparatus ============ -->
   <section class="panel stage" aria-labelledby="stageTitle">
     <div class="panel-head">
       <div>
         <h2 id="stageTitle">Apparatus</h2>
-        <p class="sub">Dynamics track, riser blocks and motion detector</p>
+        <p class="sub">Hooke&rsquo;s law apparatus, slotted weights and stopwatch</p>
       </div>
       <span class="badge" id="runBadge" data-state="idle">Idle</span>
     </div>
 
     <div class="canvas-wrap" id="canvasWrap">
-      <canvas id="scene" role="img" aria-label="Animation of a cart rolling down an inclined dynamics track while a motion detector records its position"></canvas>
+      <canvas id="scene" role="img" aria-label="Animation of a spring hanging from a clamp stand, with a pointer reading a vertical centimetre scale and slotted weights on the hanger"></canvas>
       <div class="hud hud-left" aria-hidden="true">
-        <div class="hud-metric"><span>t</span><strong id="hudTime">0.00</strong><small>s</small></div>
-        <div class="hud-metric"><span>v</span><strong id="hudVel">0.00</strong><small>m/s</small></div>
+        <div class="hud-metric"><span id="hudL1">L</span><strong id="hudV1">12.98</strong><small id="hudU1">cm</small></div>
+        <div class="hud-metric"><span id="hudL2">ΔL</span><strong id="hudV2">0.00</strong><small id="hudU2">cm</small></div>
+        <div class="hud-metric"><span id="hudL3">m</span><strong id="hudV3">50</strong><small id="hudU3">g</small></div>
       </div>
       <div class="hud hud-right" aria-hidden="true">
-        <div class="hud-angle" id="hudTheta">1.4°</div>
-        <div class="hud-sub">sin θ = <span id="hudSin">0.024</span></div>
+        <div class="hud-angle" id="hudBig">0 / 10</div>
+        <div class="hud-sub" id="hudSub">readings recorded</div>
       </div>
     </div>
 
+    <div class="cycle-meter" aria-hidden="true">
+      <span class="cycle-label" id="meterLabel">Readings</span>
+      <div class="cycle-track"><div class="cycle-fill" id="meterFill"></div></div>
+      <span class="cycle-count" id="meterCount">0 / 10</span>
+    </div>
+
     <div class="stage-controls">
-      <div class="field">
-        <span class="field-label">Riser blocks <em id="blocksHint">h = 0.029 m</em></span>
-        <div class="block-options" id="blockOptions" role="group" aria-label="Number of riser blocks"></div>
+      <div class="part-tabs" role="tablist" aria-label="Part of the experiment">
+        <button type="button" class="part-tab is-active" data-part="A" role="tab" aria-selected="true"><b>A</b><span>Elongation</span></button>
+        <button type="button" class="part-tab" data-part="B" role="tab" aria-selected="false"><b>B</b><span>Oscillation</span></button>
       </div>
 
-      <div class="field">
-        <span class="field-label">Motion model <em id="modeHint">μ = 0.002</em></span>
-        <div class="block-options mode-options" id="modeOptions" role="group" aria-label="Motion model">
-          <button type="button" class="block-btn is-active" data-mode="realistic" aria-pressed="true" title="Include rolling friction on the track">Realistic</button>
-          <button type="button" class="block-btn" data-mode="ideal" aria-pressed="false" title="Frictionless track: a = g sin θ">Ideal</button>
+      <!-- Part A -->
+      <div class="control-set" id="panelA">
+        <div class="field">
+          <span class="field-label" id="loadLabel">Hanging mass <em id="loadNote">hanger 50 g + no slotted weights</em></span>
+          <div class="load-stepper">
+            <button class="btn btn-outline load-step" id="minusBtn" type="button" aria-label="Remove one 50 g slotted weight">− 50 g</button>
+            <div class="load-readout">
+              <strong id="loadVal">50<small>g</small></strong>
+              <span>total on the spring</span>
+            </div>
+            <button class="btn btn-outline load-step" id="plusBtn" type="button" aria-label="Add one 50 g slotted weight">+ 50 g</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Read the scale</span>
+          <div class="action-row">
+            <button class="btn btn-primary" id="recordBtn" type="button">Record initial reading</button>
+            <button class="btn btn-outline" id="fillBtn" type="button">Record all 10 readings</button>
+            <button class="btn btn-ghost" id="clearBtnA" type="button" title="Erase every reading from both parts">Clear data</button>
+          </div>
+          <p class="field-hint" id="hintA">Record the initial reading with only the 50 g hanger, then add one 50 g weight at a time.</p>
         </div>
       </div>
 
-      <div class="field">
-        <span class="field-label">Run</span>
-        <div class="action-row">
-          <button class="btn btn-primary" id="runBtn" type="button">
-            <svg class="ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor" stroke="none"/></svg>
-            <span id="runBtnLabel">Release cart</span>
-          </button>
-          <button class="btn btn-outline" id="autoBtn" type="button">Run all trials</button>
-          <button class="btn btn-ghost" id="clearBtn" type="button" title="Erase every recorded trial">Clear data</button>
+      <!-- Part B -->
+      <div class="control-set" id="panelB" hidden>
+        <div class="field">
+          <span class="field-label" id="oscLabel">Oscillating mass <em id="oscNote">1.0 cm, 2.0 cm and 2.9 cm beyond the hanger mark</em></span>
+          <div class="opt-grid mass-grid" id="massGrid" role="group" aria-labelledby="oscLabel"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Run</span>
+          <div class="action-row">
+            <button class="btn btn-primary" id="oscBtn" type="button">
+              <svg class="ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z" fill="currentColor" stroke="none"/></svg>
+              <span id="oscBtnLabel">Time 10 oscillations</span>
+            </button>
+            <button class="btn btn-outline" id="oscAuto" type="button">Record 5 trials</button>
+            <button class="btn btn-ghost" id="clearBtnB" type="button" title="Erase every reading from both parts">Clear data</button>
+          </div>
+          <p class="field-hint" id="hintB">Each trial pulls the mass 3.0 cm below its rest position and starts the stopwatch on release.</p>
         </div>
       </div>
 
       <div class="stage-foot">
-        <p class="status" id="statusLine" aria-live="polite">Pick a height, then release the cart.</p>
-        <div class="speed" role="group" aria-label="Animation speed">
+        <p class="status" id="statusLine" aria-live="polite">Record the initial reading at 50 g to begin.</p>
+        <div class="speed" id="speedGroup" role="group" aria-label="Playback speed" hidden>
           <span class="speed-label">Speed</span>
-          <button type="button" data-speed="0.5">0.5×</button>
-          <button type="button" data-speed="1" class="is-active">1×</button>
-          <button type="button" data-speed="2">2×</button>
-          <button type="button" data-speed="4">4×</button>
+          <button type="button" data-speed="1" class="is-active" title="Real time — the stopwatch matches the motion">1×</button>
+          <button type="button" data-speed="4" title="Playback only; the stopwatch still reports the true time">4×</button>
+          <button type="button" data-speed="8" title="Playback only; the stopwatch still reports the true time">8×</button>
+          <button type="button" data-speed="16" title="Playback only; the stopwatch still reports the true time">16×</button>
         </div>
       </div>
 
@@ -1267,25 +1502,25 @@ html[data-theme="dark"] .ico-moon { display: none; }
         <button class="btn btn-ghost btn-sm" id="exploreToggle" type="button"
                 aria-expanded="false" aria-controls="explorePanel">Explore mode</button>
         <div class="explore-panel" id="explorePanel" hidden>
-          <p class="field-hint">Set the ramp yourself. Applying new values clears the
-            trials recorded with the old one.</p>
+          <p class="field-hint">Set the spring yourself. Applying new values clears the
+            readings and trials recorded with the old one.</p>
           <div class="explore-grid">
-            <label class="explore-field">Riser height
-              <input id="exploreRiser" type="number" inputmode="decimal" min="1" max="15" step="0.1" value="2.85">
-              <small>cm</small>
+            <label class="explore-field">Spring constant
+              <input id="exploreK" type="number" inputmode="decimal" min="45" max="60" step="1" value="50">
+              <small>N/m</small>
             </label>
-            <label class="explore-field">Track span
-              <input id="exploreSpan" type="number" inputmode="decimal" min="0.80" max="2.00" step="0.01" value="1.20">
-              <small>m</small>
+            <label class="explore-field">Spring's own mass
+              <input id="exploreMass" type="number" inputmode="decimal" min="0" max="40" step="1" value="18">
+              <small>g</small>
             </label>
-            <label class="explore-field">Rolling friction
-              <input id="exploreMu" type="number" inputmode="decimal" min="0" max="0.02" step="0.001" value="0.002">
-              <small>μ</small>
+            <label class="explore-field">Damping
+              <input id="exploreDamping" type="number" inputmode="decimal" min="0" max="0.15" step="0.01" value="0.05">
+              <small>1/s</small>
             </label>
           </div>
           <div class="action-row">
             <button class="btn btn-primary" id="exploreApply" type="button">Apply values</button>
-            <button class="btn btn-ghost" id="exploreReset" type="button">Back to the lab track</button>
+            <button class="btn btn-ghost" id="exploreReset" type="button">Back to the lab spring</button>
           </div>
           <p class="field-hint" id="exploreHint" role="status"></p>
         </div>
@@ -1298,21 +1533,12 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
     <article class="panel card">
       <div class="card-head">
-        <h2>Current run</h2>
-        <span class="pill" id="trialPill">No run yet</span>
+        <h2>Current reading</h2>
+        <span class="pill" id="trialPill">No readings yet</span>
       </div>
-      <div class="stats">
-        <div class="stat"><span>Incline angle θ</span><strong id="statTheta">—</strong></div>
-        <div class="stat"><span>sin θ = h / x</span><strong id="statSin">—</strong></div>
-        <div class="stat"><span>Riser height h</span><strong id="statH">—</strong></div>
-        <div class="stat"><span>Track length x</span><strong id="statTrack">1.200 m</strong></div>
-        <div class="stat stat-wide stat-accent"><span>Acceleration from v–t fit</span><strong id="statAccel">—</strong></div>
-        <div class="stat"><span>Final speed</span><strong id="statVmax">—</strong></div>
-        <div class="stat"><span>Descent time</span><strong id="statTime">—</strong></div>
-        <div class="stat"><span>Fit quality R²</span><strong id="statR2">—</strong></div>
-      </div>
+      <div class="stats" id="statsGrid"></div>
       <div class="card-foot">
-        <button class="btn btn-quiet btn-sm" id="exportRunBtn" type="button">Export run samples (CSV)</button>
+        <button class="btn btn-quiet btn-sm" id="exportTrace" type="button">Export oscillation trace (CSV)</button>
       </div>
     </article>
 
@@ -1323,74 +1549,82 @@ html[data-theme="dark"] .ico-moon { display: none; }
       </div>
       <div class="result-hero">
         <div class="result-value">
-          <span>g from extrapolation</span>
-          <strong id="resultG">—</strong>
+          <span>Force constant from the F–ΔL slope</span>
+          <strong id="resultK">—</strong>
         </div>
         <div class="delta" id="resultDelta" hidden>—</div>
       </div>
       <dl class="result-list">
-        <div><dt>Accepted value</dt><dd>9.80 m/s²</dd></div>
-        <div><dt>Best-fit slope k</dt><dd id="resultSlope">—</dd></div>
+        <div><dt>Readings recorded</dt><dd id="resultN">0 / 10</dd></div>
+        <div><dt>Slope of F vs ΔL</dt><dd id="resultSlope">—</dd></div>
+        <div><dt>Intercept of the fit</dt><dd id="resultIntercept">—</dd></div>
         <div><dt>Fit quality R²</dt><dd id="resultR2">—</dd></div>
-        <div><dt>Heights recorded</dt><dd id="resultN">0 / 5</dd></div>
+        <div><dt>Mean k per reading ± SD</dt><dd id="resultKAvg">—</dd></div>
+        <div><dt>Slope vs mean k (% diff.)</dt><dd id="resultKDiff">—</dd></div>
+        <div><dt>k from the oscillation trials</dt><dd id="resultKOsc">—</dd></div>
+        <div><dt>k from the T² vs m slope</dt><dd id="resultKOscFit">—</dd></div>
+        <div><dt>Part A vs Part B (% diff.)</dt><dd id="resultABDiff">—</dd></div>
       </dl>
-      <p class="note" id="resultNote">Choose a height and record at least three trials to build the graph.</p>
+      <p class="note" id="resultNote">Record the initial reading and at least two added loads to fit the line.</p>
+      <div class="card-foot">
+        <button class="btn btn-quiet btn-sm" id="exportTable" type="button">Export data (CSV)</button>
+      </div>
     </article>
 
     <article class="panel card data-card">
       <div class="card-head">
         <h2>Data table</h2>
-        <span class="pill" id="dataCount">0 trials</span>
+        <span class="pill" id="dataCount">0 / 10 rows</span>
       </div>
       <div class="table-wrap">
         <table class="data-table">
-          <thead>
-            <tr>
-              <th scope="col">Riser (cm)</th>
-              <th scope="col">h (m)</th>
-              <th scope="col">sin θ</th>
-              <th scope="col">a₁</th>
-              <th scope="col">a₂</th>
-              <th scope="col">a₃</th>
-              <th scope="col">avg</th>
-            </tr>
-          </thead>
+          <thead><tr id="tableHead"></tr></thead>
           <tbody id="dataBody"></tbody>
         </table>
       </div>
-      <p class="table-note">Accelerations in m/s², from the slope of each velocity–time fit. Tap a row to select that height.</p>
-      <div class="card-foot">
-        <button class="btn btn-quiet btn-sm" id="exportTableBtn" type="button">Export table (CSV)</button>
-      </div>
+      <p class="table-note" id="tableNote">ΔL is measured from the initial 50 g reading; k = F / ΔL.</p>
     </article>
 
     <article class="panel card">
       <h2>About this experiment</h2>
       <p class="card-text">
-        Galileo could not time free fall directly, so he diluted gravity with an inclined plane. For a cart released from
-        rest on a track at angle θ, the acceleration grows with the sine of that angle:
+        A coiled spring stretches in proportion to the weight pulling on it, as long as the elastic limit
+        is not exceeded. The change in length <em>ΔL</em> is proportional to the applied force <em>F</em>:
       </p>
-      <p class="formula" id="modelFormula">a = g sin θ</p>
+      <p class="formula">F = k&nbsp;ΔL</p>
       <p class="card-text">
-        Plotting <strong>a</strong> against <strong>sin θ</strong> should give a straight line through the origin. Extend it to
-        sin θ = 1 — a vertical track — and the extrapolated acceleration estimates <em>g</em>.
+        The constant <em>k</em> is the force constant of the spring, in N/m. A graph of <em>F</em> against
+        <em>ΔL</em> is a straight line whose slope is <em>k</em>. The same spring can be measured a second
+        way: a mass on the spring oscillates with period
+      </p>
+      <p class="formula">T = 2π √(m / k)</p>
+      <p class="card-text">
+        so <strong>k = 4π²m / T²</strong>. Comparing the two results tests whether the simple static model
+        and the oscillation model agree.
       </p>
       <ul class="objectives">
-        <li>Measure velocity and acceleration from the slope of a v–t graph.</li>
-        <li>Relate the acceleration of the cart to the sine of the track angle.</li>
-        <li>Extrapolate to sin θ = 1 to find <em>g</em> and judge whether that extrapolation is valid.</li>
+        <li>Record the initial scale reading with the hanger alone.</li>
+        <li>Add 50 g at a time and take ten readings in all.</li>
+        <li>Graph weight against ΔL; find the slope and the average <em>k</em> with its standard deviation.</li>
+        <li>Time ten oscillations for a load stretched 1–2 cm; find <em>k</em> from the period.</li>
+        <li>Compare the two constants with a percent difference.</li>
       </ul>
       <details class="procedure">
         <summary>Procedure</summary>
         <ol>
-          <li>Stack riser blocks under the raised end; keep the incline length <em>x</em> = 1.20 m.</li>
-          <li>Place the motion detector at the top; keep the cart at least 0.15 m away.</li>
-          <li>Hold the cart 0.25 m from the detector, start collection, then release it.</li>
-          <li>Fit a straight line to the linear region of the velocity–time graph; its slope is the acceleration.</li>
-          <li>Repeat three times per height and average the results.</li>
-          <li>Plot <em>a</em> against sin θ, fit a proportional line and read the value at sin θ = 1.</li>
+          <li>Hang the 50 g hanger so the spring is barely stretched, and record the initial scale reading.</li>
+          <li>Add a 50 g slotted weight, wait for the pointer to settle, and record the new reading.</li>
+          <li>Repeat until ten readings have been taken, then remove the weights.</li>
+          <li>Switch to Part B, hang 100 g or 150 g so the spring stretches 1–2 cm beyond the hanger mark, and record it.</li>
+          <li>Pull the mass down about 3 cm, release, and time ten complete oscillations.</li>
+          <li>Divide the total time by ten to get the period, then find <em>k</em> = 4π²m / T².</li>
+          <li>Plot <em>F</em> against <em>ΔL</em>, fit the line, and compare the slope with the mean <em>k</em> and with the oscillation result.</li>
         </ol>
       </details>
+      <p class="field-hint" style="margin-top:10px">
+        The scale reads to 0.01 cm. All loads used here stay inside the elastic limit, so the spring returns
+        to its original length when the weights are removed.
+      </p>
     </article>
 
   </aside>
@@ -1400,55 +1634,55 @@ html[data-theme="dark"] .ico-moon { display: none; }
     <div class="plots-head">
       <div>
         <h2 id="plotsTitle">Plots &amp; graphs</h2>
-        <p>Slope of the velocity fit gives acceleration; extrapolating acceleration versus sin θ gives <em>g</em>.</p>
+        <p>The F–ΔL line gives <em>k</em>; the oscillation data gives a second, independent value.</p>
       </div>
       <p class="plots-hint">Every plot exports as PNG or SVG with your name printed on it.</p>
     </div>
 
     <div class="plot-grid">
-      <article class="panel chart-card">
-        <div class="chart-head">
-          <div>
-            <h3>Velocity vs time</h3>
-            <p id="vtMeta">No run recorded yet</p>
-          </div>
-          <div class="export-group">
-            <button type="button" class="export-btn" data-chart="vt" data-format="png">PNG</button>
-            <button type="button" class="export-btn" data-chart="vt" data-format="svg">SVG</button>
-          </div>
-        </div>
-        <div class="chart-frame"><canvas id="chartVT" role="img" aria-label="Velocity versus time plot with a linear fit"></canvas></div>
-        <p class="chart-note">Slope of the fitted line = acceleration of the cart.</p>
-      </article>
-
-      <article class="panel chart-card">
-        <div class="chart-head">
-          <div>
-            <h3>Position vs time</h3>
-            <p id="xtMeta">No run recorded yet</p>
-          </div>
-          <div class="export-group">
-            <button type="button" class="export-btn" data-chart="xt" data-format="png">PNG</button>
-            <button type="button" class="export-btn" data-chart="xt" data-format="svg">SVG</button>
-          </div>
-        </div>
-        <div class="chart-frame"><canvas id="chartXT" role="img" aria-label="Position versus time plot with a quadratic fit"></canvas></div>
-        <p class="chart-note">Distance from the detector; curvature shows constant acceleration.</p>
-      </article>
-
       <article class="panel chart-card span-2">
         <div class="chart-head">
           <div>
-            <h3>Acceleration vs sin θ</h3>
-            <p id="accMeta">Record at least one trial to start the graph</p>
+            <h3>Weight added vs elongation</h3>
+            <p id="metaA">No readings recorded yet</p>
           </div>
           <div class="export-group">
-            <button type="button" class="export-btn" data-chart="acc" data-format="png">PNG</button>
-            <button type="button" class="export-btn" data-chart="acc" data-format="svg">SVG</button>
+            <button type="button" class="export-btn" data-chart="a" data-format="png">PNG</button>
+            <button type="button" class="export-btn" data-chart="a" data-format="svg">SVG</button>
           </div>
         </div>
-        <div class="chart-frame chart-frame-tall"><canvas id="chartACC" role="img" aria-label="Acceleration versus sine of the incline angle with a proportional fit extrapolated to sin theta equals one"></canvas></div>
-        <p class="chart-note">Carry the fitted line out to sin θ = 1 (a vertical track) and read the acceleration — that value is the experimental <em>g</em>.</p>
+        <div class="chart-frame chart-frame-tall"><canvas id="chartA" role="img" aria-label="Weight added versus spring elongation, with the straight-line fit whose slope is the force constant"></canvas></div>
+        <p class="chart-note">Slope = <em>k</em>. The fit should pass close to the origin because ΔL is measured from the initial reading.</p>
+      </article>
+
+      <article class="panel chart-card">
+        <div class="chart-head">
+          <div>
+            <h3>T² vs hanging mass</h3>
+            <p id="metaOsc">No oscillations timed yet</p>
+          </div>
+          <div class="export-group">
+            <button type="button" class="export-btn" data-chart="osc" data-format="png">PNG</button>
+            <button type="button" class="export-btn" data-chart="osc" data-format="svg">SVG</button>
+          </div>
+        </div>
+        <div class="chart-frame"><canvas id="chartOsc" role="img" aria-label="Period squared versus hanging mass with a straight-line fit whose slope gives the spring constant"></canvas></div>
+        <p class="chart-note">T² = (4π²/<em>k</em>)·m, so <em>k</em> = 4π² / slope.</p>
+      </article>
+
+      <article class="panel chart-card">
+        <div class="chart-head">
+          <div>
+            <h3>Displacement vs time</h3>
+            <p id="metaTrace">No trial recorded yet</p>
+          </div>
+          <div class="export-group">
+            <button type="button" class="export-btn" data-chart="trace" data-format="png">PNG</button>
+            <button type="button" class="export-btn" data-chart="trace" data-format="svg">SVG</button>
+          </div>
+        </div>
+        <div class="chart-frame"><canvas id="chartTrace" role="img" aria-label="Displacement of the oscillating mass below equilibrium versus time for the most recent trial"></canvas></div>
+        <p class="chart-note">Ten complete oscillations; the stopwatch runs from the release at <em>t</em> = 0.</p>
       </article>
     </div>
   </section>
@@ -1462,13 +1696,13 @@ html[data-theme="dark"] .ico-moon { display: none; }
       </label>
       <div class="sheet-actions">
         <button class="btn btn-outline btn-sm" id="printSheetBtn" type="button">Print sheet</button>
-        <p class="sheet-note">Your trials are saved with your answers, so the sheet prints with your name, answers and post-lab figures.</p>
+        <p class="sheet-note">Your readings are saved with your answers, so the sheet prints with your name, answers and post-lab figures.</p>
       </div>
     </div>
     <p class="name-error" id="nameError" role="alert" hidden>Enter your name first — this sheet is handed in.</p>
 
     <div class="print-head">
-      <p class="print-title">Physics Experiment Simulation: Determining g on an Incline</p>
+      <p class="print-title">Physics Experiment Simulation: Hooke&rsquo;s Law</p>
       <p class="print-name"><span>Name:</span> <strong data-print-name></strong></p>
     <p class="print-apparatus"></p>
       <p class="print-warn">Name required — write your name before handing this sheet in.</p>
@@ -1484,27 +1718,15 @@ html[data-theme="dark"] .ico-moon { display: none; }
     <article class="panel assign-card">
       <ol class="qlist">
         <li class="q">
-          <p class="q-text">One of Galileo’s timing devices was his pulse. Drop a rubber ball from a height of about 2 m and count the beats that pass before it lands. What was the timing problem Galileo encountered?</p>
+          <p class="q-text">What is Hooke’s Law?</p>
           <div class="q-field">
             <textarea class="answer-field" data-answer="pre1" rows="3" aria-label="Your answer to pre-lab question 1" placeholder="Type your answer…"></textarea>
           </div>
         </li>
         <li class="q">
-          <p class="q-text">Now time the same 2 m fall with a watch or a clock that shows seconds. Did the results improve substantially?</p>
+          <p class="q-text">Given a spring of 10.0 cm hanging vertically with a hook, when a mass of 30 g is added to the hook it stretches to 35.7 cm. Determine the force constant of the spring in N/m. (1 N = 1 kg·m/s²)</p>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="pre2" rows="3" aria-label="Your answer to pre-lab question 2" placeholder="Type your answer…"></textarea>
-          </div>
-        </li>
-        <li class="q">
-          <p class="q-text">Roll a hard ball down an incline about 10° above the horizontal, first timing it with your pulse and then with a watch. Which measurement is usable, and why?</p>
-          <div class="q-field">
-            <textarea class="answer-field" data-answer="pre3" rows="3" aria-label="Your answer to pre-lab question 3" placeholder="Type your answer…"></textarea>
-          </div>
-        </li>
-        <li class="q">
-          <p class="q-text">Do you think useful data for any of these experiments could have been collected in Galileo’s day? Why?</p>
-          <div class="q-field">
-            <textarea class="answer-field" data-answer="pre4" rows="3" aria-label="Your answer to pre-lab question 4" placeholder="Type your answer…"></textarea>
+            <textarea class="answer-field" data-answer="pre2" rows="3" aria-label="Your answer to pre-lab question 2" placeholder="Your force constant…"></textarea>
           </div>
         </li>
       </ol>
@@ -1513,7 +1735,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
   <section class="assignment" aria-labelledby="postlabTitle">
     <div class="print-head">
-      <p class="print-title">Physics Experiment Simulation: Determining g on an Incline</p>
+      <p class="print-title">Physics Experiment Simulation: Hooke&rsquo;s Law</p>
       <p class="print-name"><span>Name:</span> <strong data-print-name></strong></p>
     <p class="print-apparatus"></p>
       <p class="print-warn">Name required — write your name before handing this sheet in.</p>
@@ -1522,38 +1744,51 @@ html[data-theme="dark"] .ico-moon { display: none; }
     <div class="plots-head">
       <div>
         <h2 id="postlabTitle">Post-lab analysis</h2>
-        <p>Questions 1, 3 and 4 fill in from your own trials as you record them.</p>
+        <p>The tables fill in from your own recorded data as you take it.</p>
       </div>
     </div>
 
     <article class="panel assign-card">
       <ol class="qlist">
         <li class="q">
-          <p class="q-text">Using trigonometry and your values of <em>x</em> and <em>h</em> in the data table, calculate the sine of the incline angle for each height. Note that <em>x</em> = 1.20 m is the hypotenuse of the right triangle.</p>
-          <div class="q-live" id="workSin"></div>
-        </li>
-        <li class="q">
-          <p class="q-text">Plot a graph of the average acceleration (<em>y</em>-axis) against sin θ and carry the horizontal axis out to sin θ = 1 to leave room for the extrapolation.</p>
-          <div class="q-live" id="workPlot"></div>
-        </li>
-        <li class="q">
-          <p class="q-text">Draw a best-fit line and determine its slope <em>k</em>. What does the slope represent?</p>
+          <p class="q-text">Construct a table of weight added and ΔL (weight on the y-axis, ΔL on the x-axis), plot the graph, and determine the average slope of the plot.</p>
+          <div class="q-live" id="workA"></div>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="post3" rows="3" aria-label="Your answer to post-lab question 3" placeholder="Your interpretation of the slope…"></textarea>
+            <textarea class="answer-field" data-answer="post1" rows="3" aria-label="Your answer to post-lab question 1" placeholder="Your slope…"></textarea>
           </div>
-          <div class="q-live" id="workSlope"></div>
         </li>
         <li class="q">
-          <p class="q-text">Carry the fitted line out to sin 90° = 1 and read the acceleration: that value is your experimental <em>g</em>. Compare it with 9.80 m/s².</p>
+          <p class="q-text">Calculate the force constant of the spring, k, for each added weight (F<sub>g</sub>). Determine the average k and its standard deviation.</p>
+          <div class="q-live" id="workFit"></div>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="post4" rows="3" aria-label="Your answer to post-lab question 4" placeholder="Your comparison with 9.80 m/s²…"></textarea>
+            <textarea class="answer-field" data-answer="post2" rows="3" aria-label="Your answer to post-lab question 2" placeholder="Type your answer…"></textarea>
           </div>
-          <div class="q-live" id="workG"></div>
+        </li>
+        <li class="q">
+          <p class="q-text">Compare the slope with the average k by calculating the percent difference of the two values:</p>
+          <p class="q-formula">% difference = |slope − k̄| ÷ ((slope + k̄)/2) × 100%</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post3" rows="3" aria-label="Your answer to post-lab question 3" placeholder="Your percent difference…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text">The period of an oscillating spring is T = 2π√(m/k). Use this equation and your data in Part B to determine the spring constant, and compare it with the average k from Part A using the formula in question 3.</p>
+          <div class="q-live" id="workOsc"></div>
+          <div class="q-live" id="workCompare"></div>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post4" rows="3" aria-label="Your answer to post-lab question 4" placeholder="Type your answer…"></textarea>
+          </div>
+        </li>
+        <li class="q">
+          <p class="q-text">If a mass of 200 g stretches a spring on a Hooke’s law apparatus by 0.75 cm, what is the elongation of the spring when a 500 g mass is attached?</p>
+          <div class="q-field">
+            <textarea class="answer-field" data-answer="post5" rows="3" aria-label="Your answer to post-lab question 5" placeholder="Your elongation…"></textarea>
+          </div>
         </li>
         <li class="q">
           <p class="q-text"><strong>Discussion.</strong> Comment on what you learned from this experiment.</p>
           <div class="q-field">
-            <textarea class="answer-field" data-answer="post5" rows="4" aria-label="Your discussion answer" placeholder="What the incline showed you about g, friction and extrapolation…"></textarea>
+            <textarea class="answer-field" data-answer="post6" rows="4" aria-label="Your discussion answer" placeholder="What this experiment showed you about springs and about two ways of measuring one constant…"></textarea>
           </div>
         </li>
       </ol>
@@ -2559,29 +2794,44 @@ html[data-theme="dark"] .ico-moon { display: none; }
 </script>
 <script>
 /* ============================================================
-   Determining g on an Incline — simulation, fits, plots, exports
+   Hooke's Law — apparatus, readings, oscillation timing, fits
    ============================================================ */
 (function () {
   'use strict';
 
   /* ---------------- constants ---------------- */
 
-  var G_ACC = 9.80;                 // accepted free-fall acceleration, m/s²
-  var TRACK_LENGTH = 1.20;          // x: distance between track contact points, m
-  var BLOCK_HEIGHT = 0.0285;        // riser block height, m
-  var MU_ROLL = 0.002;              // rolling resistance, realistic model
-  var MODE_MU = { realistic: MU_ROLL, ideal: 0 };   // friction coefficient per motion model
-  var MODE_LABEL = { realistic: 'Realistic', ideal: 'Ideal' };
-  var CART_START = 0.25;            // release point from the detector, m
-  var CART_END = 1.15;              // end of travel, m
-  var SAMPLE_RATE = 30;             // detector samples per second
-  var FIT_START = 0.12;             // ignore release transient, s
-  var MAX_TRIALS = 3;
-  var BLOCK_COUNTS = [1, 2, 3, 4, 5];
-  var LAB_SPAN = TRACK_LENGTH;      // the track the lab ships with, m
-  var LAB_HEIGHT = BLOCK_HEIGHT;    // the one-block riser the lab ships with, m
-  var BLOCK_DRAW_SLOPE = 0.069;     // drawn height of one block / track span (exaggerated ~2.7×)
+  var G = 9.80;                  // gravitational acceleration, m/s²
+  var K = 50.0;                  // force constant of the simulated spring, N/m
+  var NAT = 0.120;               // unstretched spring length, m
+  var HANGER = 0.050;            // hanger mass, kg
+  var DISC = 0.050;              // one slotted weight, kg
+  var SPRING_MASS = 0.018;       // the spring's own mass, kg
+  var M_EFF = SPRING_MASS / 3;   // effective mass added by the spring to the oscillation
+  var MAX_DISCS = 9;             // added weights after the hanger → ten readings
+  var SIGMA_READ = 0.03;         // scale-reading scatter, cm
+  var PULL = 0.030;              // pull below equilibrium, m
+  var PULL_TIME = 0.38;          // s spent pulling the mass down before release
+  var CYCLES = 10;               // oscillations timed per trial
+  // k doubles a period error: a hand's 80 ms scatter on one 10-cycle timing is
+  // 2-3% of T, so a single trial would swing k by 5%. This stopwatch is machine-
+  // timed and reads to 10 ms, and five trials are averaged per load, which holds
+  // the per-load value near half a percent.
+  var SIGMA_TIME = 0.01;         // stopwatch scatter on a 10-cycle total, s
+  var MAX_TRIALS = 5;
+  var GAMMA = 0.05;              // light damping, 1/s
+  var LAB = { k: K, springMass: SPRING_MASS, damping: GAMMA };  // the spring the lab ships with
+  var AUTO_SPEED = 16;           // time-lapse used while filling five trials
+  var STEP_B = 1 / 240;          // integration step for the oscillation, s
+  var SAMPLE_HZ = 110;           // trace sampling rate, Hz
+  var MAX_FRAME = 0.05;          // longest wall-clock step a single frame may replay, s
   var FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+  var OSC = [
+    { g: 100, discs: 1 },
+    { g: 150, discs: 2 },
+    { g: 200, discs: 3 }
+  ];
 
   /* ---------------- helpers ---------------- */
 
@@ -2611,11 +2861,17 @@ html[data-theme="dark"] .ico-moon { display: none; }
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   }
 
-  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function round2(v) { return Math.round(v * 100) / 100; }
 
-  function roundRectPath(ctx, x, y, w, h, r) {
+  function pctDiff(a, b) {
+    var denom = (Math.abs(a) + Math.abs(b)) / 2;
+    return denom > 1e-12 ? Math.abs(a - b) / denom * 100 : 0;
+  }
+
+  function rr(ctx, x, y, w, h, r) {
     r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
     ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
     ctx.moveTo(x + r, y);
     ctx.lineTo(x + w - r, y);
     ctx.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -2628,99 +2884,189 @@ html[data-theme="dark"] .ico-moon { display: none; }
     ctx.closePath();
   }
 
-  function rr(ctx, x, y, w, h, r) {
-    if (ctx.roundRect) {
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, r);
-    } else {
-      roundRectPath(ctx, x, y, w, h, r);
-    }
-  }
+  /* ---------------- physics ---------------- */
 
-  /* ---------------- geometry ---------------- */
+  function eqExt(m) { return m * G / K; }                 // extension at equilibrium, m
+  function massFor(discs) { return HANGER + discs * DISC; } // kg
+  function lengthCm(m) { return (NAT + eqExt(m)) * 100; }
+  function periodFor(g) { return 2 * Math.PI * Math.sqrt(((g / 1000) + M_EFF) / K); }
 
-  // A setup is a riser height in metres. The block presets are five of them: n
-  // blocks stand n × BLOCK_HEIGHT tall. Keeping the station in metres lets explore
-  // mode enter any height and still be one more point on the same fit.
-  function setupFor(heightM) {
-    var h = heightM;
-    var sin = h / TRACK_LENGTH;
-    var theta = Math.asin(clamp(sin, 0, 1));
-    var cos = Math.sqrt(Math.max(0, 1 - sin * sin));
-    var mu = MODE_MU[state.mode] || 0;   // ideal mode: frictionless track
-    var accel = G_ACC * (sin - mu * cos);
-    return {
-      height: h,
-      mu: mu,
-      h: h,
-      sin: sin,
-      cos: cos,
-      theta: theta,
-      thetaDeg: theta * 180 / Math.PI,
-      accel: accel
-    };
+  function springReading(discs) {
+    return round2(lengthCm(massFor(discs)) + randn() * SIGMA_READ);
   }
 
   /* ---------------- state ---------------- */
 
   var state = {
-    height: BLOCK_HEIGHT,
-    mode: 'realistic',
+    part: 'A',
+    discs: 0,
+    rows: [],                       // [{ discs, Lcm }]
+    massG: 100,
+    trials: { 100: [], 150: [], 200: [] },
     speed: 1,
-    trials: {},
-    lastRun: null,
-    auto: false
+    trace: null
   };
 
-  function heightKey(hM) { return hM.toFixed(4); }
-  function trialsFor(hM) {
-    var key = heightKey(hM);
-    if (!state.trials[key]) state.trials[key] = [];
-    return state.trials[key];
+  var simA = {
+    ext: eqExt(HANGER),
+    target: eqExt(HANGER),
+    vel: 0,
+    anim: false
+  };
+
+  var simB = {
+    phase: 'idle',                  // idle | pull | swing
+    t: 0,
+    pullT: 0,
+    T: periodFor(100),
+    omega: 2 * Math.PI / periodFor(100),
+    mass: 0.100,
+    samples: [],
+    nextSample: 0,
+    shown: 0,
+    autoLeft: 0,
+    speed: 1
+  };
+  function running() { return simB.phase === 'pull' || simB.phase === 'swing'; }
+
+  function oscXcm() {
+    if (simB.phase === 'pull') {
+      var u = clamp(simB.pullT / PULL_TIME, 0, 1);
+      return PULL * 100 * u * u * (3 - 2 * u);
+    }
+    if (simB.phase === 'swing') {
+      return PULL * 100 * Math.cos(simB.omega * simB.t) * Math.exp(-GAMMA * simB.t);
+    }
+    return 0;
   }
-  function presetHeights() {
-    return BLOCK_COUNTS.map(function (b) { return b * BLOCK_HEIGHT; });
+
+  /* ---------------- reading helpers ---------------- */
+
+  function rowAt(discs) {
+    for (var i = 0; i < state.rows.length; i++) {
+      if (state.rows[i].discs === discs) return state.rows[i];
+    }
+    return null;
   }
-  // Every height with a reading, plus the one on the bench, sorted for the table
-  // and every plot, so a typed height is a station like any preset.
-  function allHeights() {
-    var list = presetHeights();
-    list.push(state.height);
-    Object.keys(state.trials).forEach(function (key) {
-      if (state.trials[key] && state.trials[key].length) list.push(Number(key));
+
+  function initialRow() { return rowAt(0); }
+
+  // The pointer is read to the nearest 0.01 cm. Once a load has been recorded, show
+  // the pointer at that recorded reading so the apparatus and the table agree.
+  function displayLengthCm(discs, ext) {
+    var r = rowAt(discs);
+    var base = (NAT + ext) * 100;
+    if (!r) return base;
+    return base + (r.Lcm - lengthCm(massFor(discs)));
+  }
+
+  function rowInfo(r) {
+    var F = r.discs * DISC * G;
+    var l0 = initialRow();
+    var dLcm = l0 ? r.Lcm - l0.Lcm : null;
+    var k = (dLcm != null && dLcm > 0.02) ? F / (dLcm / 100) : null;
+    return { F: F, dLcm: dLcm, k: k };
+  }
+
+  function fitA() {
+    var pts = [];
+    state.rows.forEach(function (r) {
+      if (r.discs === 0) return;
+      var info = rowInfo(r);
+      if (info.dLcm == null || info.dLcm <= 0) return;
+      pts.push({ x: info.dLcm / 100, dLcm: info.dLcm, y: info.F, k: info.k, discs: r.discs });
     });
-    list.sort(function (a, b) { return a - b; });
-    var out = [];
-    list.forEach(function (h) {
-      if (!isFinite(h) || h <= 0) return;
-      if (!out.length || Math.abs(out[out.length - 1] - h) > 1e-6) out.push(h);
+    pts.sort(function (a, b) { return a.discs - b.discs; });
+
+    var ks = pts.map(function (p) { return p.k; }).filter(function (v) {
+      return v != null && isFinite(v);
     });
+
+    var out = {
+      n: pts.length,
+      pts: pts,
+      k: null,
+      b: null,
+      r2: null,
+      kAvg: ks.length ? mean(ks) : null,
+      kSd: ks.length ? stdev(ks) : null
+    };
+
+    if (pts.length < 2) return out;
+
+    var n = pts.length, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    pts.forEach(function (p) { sx += p.x; sy += p.y; sxx += p.x * p.x; sxy += p.x * p.y; });
+    var den = n * sxx - sx * sx;
+    if (Math.abs(den) < 1e-12) return out;
+
+    var k = (n * sxy - sx * sy) / den;
+    var b = (sy - k * sx) / n;
+    var ssRes = 0, ssTot = 0, my = sy / n;
+    pts.forEach(function (p) {
+      ssRes += Math.pow(p.y - (k * p.x + b), 2);
+      ssTot += Math.pow(p.y - my, 2);
+    });
+
+    out.k = k;
+    out.b = b;
+    out.r2 = ssTot > 0 ? 1 - ssRes / ssTot : null;
     return out;
   }
 
-  // The cart runs between two marks on the track, so a shorter track shrinks the
-  // travel with it instead of sending the cart past the end stop.
-  function travelStart() { return Math.min(CART_START, Math.max(0.15, TRACK_LENGTH - 0.95)); }
-  function travelEnd() { return Math.max(travelStart() + 0.2, Math.min(CART_END, TRACK_LENGTH - 0.05)); }
-  function durationFor(accel) { return Math.sqrt(2 * (travelEnd() - travelStart()) / accel); }
+  function oscGroup(g) {
+    var arr = state.trials[g] || [];
+    if (!arr.length) return null;
+    var m = g / 1000;
+    var periods = arr.map(function (t) { return t.period; });
+    var ks = periods.map(function (T) { return 4 * Math.PI * Math.PI * m / (T * T); });
+    return {
+      g: g,
+      m: m,
+      arr: arr,
+      n: arr.length,
+      T: mean(periods),
+      sdT: stdev(periods),
+      T2: mean(periods) * mean(periods),
+      k: mean(ks),
+      sk: stdev(ks)
+    };
+  }
 
-  BLOCK_COUNTS.forEach(function (b) { trialsFor(b * BLOCK_HEIGHT); });
+  function oscGroups() {
+    return OSC.map(function (o) { return oscGroup(o.g); }).filter(function (x) { return !!x; });
+  }
 
-  var sim = {
-    running: false,
-    t: 0,
-    s: travelStart(),
-    v: 0,
-    setup: setupFor(BLOCK_HEIGHT),
-    accel: setupFor(BLOCK_HEIGHT).accel,
-    duration: 0,
-    samples: [],
-    nextIndex: 0,
-    speed: 1,
-    resolve: null
-  };
+  function oscAvg() {
+    var gs = oscGroups();
+    return gs.length ? mean(gs.map(function (g) { return g.k; })) : null;
+  }
 
-  var paletteCache = null;
+  function fitOsc() {
+    var gs = oscGroups();
+    var out = { n: gs.length, slope: null, intercept: null, k: null, r2: null };
+    if (gs.length < 2) return out;
+
+    var n = gs.length, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    gs.forEach(function (g) { sx += g.m; sy += g.T2; sxx += g.m * g.m; sxy += g.m * g.T2; });
+    var den = n * sxx - sx * sx;
+    if (Math.abs(den) < 1e-14) return out;
+
+    var slope = (n * sxy - sx * sy) / den;
+    var intercept = (sy - slope * sx) / n;
+    if (!(slope > 0)) return out;
+
+    var ssRes = 0, ssTot = 0, my = sy / n;
+    gs.forEach(function (g) {
+      ssRes += Math.pow(g.T2 - (slope * g.m + intercept), 2);
+      ssTot += Math.pow(g.T2 - my, 2);
+    });
+
+    out.slope = slope;
+    out.intercept = intercept;
+    out.k = 4 * Math.PI * Math.PI / slope;
+    out.r2 = ssTot > 0 ? 1 - ssRes / ssTot : null;
+    return out;
+  }
 
   /* ---------------- dom ---------------- */
 
@@ -2728,28 +3074,36 @@ html[data-theme="dark"] .ico-moon { display: none; }
   var canvasWrap = $('canvasWrap');
   var sceneCanvas = $('scene');
   var sceneCtx = sceneCanvas.getContext('2d');
-  var blockOptions = $('blockOptions');
-  var modeOptions = $('modeOptions');
-  var modelFormula = $('modelFormula');
-  var runBtn = $('runBtn');
-  var autoBtn = $('autoBtn');
-  var clearBtn = $('clearBtn');
-  var runBtnLabel = $('runBtnLabel');
+  var massGrid = $('massGrid');
+  var minusBtn = $('minusBtn');
+  var plusBtn = $('plusBtn');
+  var loadVal = $('loadVal');
+  var loadNote = $('loadNote');
+  var recordBtn = $('recordBtn');
+  var fillBtn = $('fillBtn');
+  var oscBtn = $('oscBtn');
+  var oscBtnLabel = $('oscBtnLabel');
+  var oscAuto = $('oscAuto');
+  var hintA = $('hintA');
+  var hintB = $('hintB');
   var statusLine = $('statusLine');
+  var statsGrid = $('statsGrid');
+  var tableHead = $('tableHead');
   var dataBody = $('dataBody');
-  var chartVT = $('chartVT');
-  var chartXT = $('chartXT');
-  var chartACC = $('chartACC');
+  var speedGroup = $('speedGroup');
   var exploreToggle = $('exploreToggle');
   var explorePanel = $('explorePanel');
-  var exploreRiser = $('exploreRiser');
-  var exploreSpan = $('exploreSpan');
-  var exploreMu = $('exploreMu');
+  var exploreK = $('exploreK');
+  var exploreMass = $('exploreMass');
+  var exploreDamping = $('exploreDamping');
   var exploreHint = $('exploreHint');
 
   var sceneW = 0, sceneH = 0, sceneDpr = 1;
+  var charts = {};
 
-  /* ---------------- theme palette ---------------- */
+  /* ---------------- palette ---------------- */
+
+  var paletteCache = null;
 
   function palette() {
     if (paletteCache) return paletteCache;
@@ -2758,6 +3112,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
     paletteCache = {
       panel: v('--panel'),
       panel2: v('--panel-2'),
+      panel3: v('--panel-3'),
       border: v('--border'),
       text: v('--text'),
       muted: v('--muted'),
@@ -2770,25 +3125,39 @@ html[data-theme="dark"] .ico-moon { display: none; }
       sceneTop: v('--scene-top'),
       sceneBottom: v('--scene-bottom'),
       sceneFloor: v('--scene-floor'),
-      track: v('--viz-track'),
-      trackEdge: v('--viz-track-edge'),
-      trackHi: v('--viz-track-hi'),
-      cart: v('--viz-cart'),
-      cartDark: v('--viz-cart-dark'),
-      cartLight: v('--viz-cart-light'),
-      block: v('--viz-block'),
-      blockEdge: v('--viz-block-edge'),
-      blockLine: v('--viz-block-line'),
-      detector: v('--viz-detector'),
-      detectorFace: v('--viz-detector-face'),
-      wheel: v('--viz-wheel')
+      frame: v('--viz-frame'),
+      frameEdge: v('--viz-frame-edge'),
+      frameHi: v('--viz-frame-hi'),
+      base: v('--viz-base'),
+      string: v('--viz-string'),
+      bob: v('--viz-bob'),
+      bobDark: v('--viz-bob-dark'),
+      bobLight: v('--viz-bob-light'),
+      bobEdge: v('--viz-bob-edge'),
+      arc: v('--viz-arc'),
+      arcInk: v('--viz-arc-ink')
     };
     return paletteCache;
   }
 
+  function chartColors() {
+    var p = palette();
+    return {
+      panel: p.panel,
+      text: p.text,
+      muted: p.muted,
+      faint: p.faint,
+      grid: p.grid,
+      axis: p.axis,
+      accent: p.accent,
+      accent2: p.accent2,
+      good: p.good
+    };
+  }
+
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem('g-incline-theme', theme); } catch (e) {}
+    try { localStorage.setItem('hookes-law-theme', theme); } catch (e) {}
     themeToggle.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
     paletteCache = null;
     drawScene();
@@ -2799,606 +3168,375 @@ html[data-theme="dark"] .ico-moon { display: none; }
     applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   });
 
-  /* ---------------- fits ---------------- */
-
-  function linearFit(pts) {
-    var n = pts.length;
-    if (n < 3) return null;
-    var sx = 0, sy = 0, sxx = 0, sxy = 0;
-    for (var i = 0; i < n; i++) {
-      sx += pts[i].x; sy += pts[i].y;
-      sxx += pts[i].x * pts[i].x; sxy += pts[i].x * pts[i].y;
-    }
-    var den = n * sxx - sx * sx;
-    if (Math.abs(den) < 1e-12) return null;
-    var m = (n * sxy - sx * sy) / den;
-    var b = (sy - m * sx) / n;
-    var my = sy / n;
-    var ssRes = 0, ssTot = 0;
-    for (var j = 0; j < n; j++) {
-      var e = pts[j].y - (m * pts[j].x + b);
-      ssRes += e * e;
-      ssTot += (pts[j].y - my) * (pts[j].y - my);
-    }
-    return { m: m, b: b, r2: ssTot > 1e-12 ? 1 - ssRes / ssTot : 1 };
-  }
-
-  function solve3(A, b) {
-    var M = [
-      [A[0][0], A[0][1], A[0][2], b[0]],
-      [A[1][0], A[1][1], A[1][2], b[1]],
-      [A[2][0], A[2][1], A[2][2], b[2]]
-    ];
-    for (var col = 0; col < 3; col++) {
-      var piv = col;
-      for (var r = col + 1; r < 3; r++) {
-        if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
-      }
-      if (Math.abs(M[piv][col]) < 1e-14) return null;
-      var tmp = M[col]; M[col] = M[piv]; M[piv] = tmp;
-      for (var r2 = col + 1; r2 < 3; r2++) {
-        var f = M[r2][col] / M[col][col];
-        for (var c = col; c < 4; c++) M[r2][c] -= f * M[col][c];
-      }
-    }
-    var x = [0, 0, 0];
-    for (var i = 2; i >= 0; i--) {
-      var sum = M[i][3];
-      for (var k = i + 1; k < 3; k++) sum -= M[i][k] * x[k];
-      x[i] = sum / M[i][i];
-    }
-    return x;
-  }
-
-  function quadraticFit(pts) {
-    var n = pts.length;
-    if (n < 4) return null;
-    var S = [0, 0, 0, 0, 0];
-    var T = [0, 0, 0];
-    for (var i = 0; i < n; i++) {
-      var x = pts[i].x, y = pts[i].y;
-      var xp = 1;
-      for (var p = 0; p <= 4; p++) { S[p] += xp; xp *= x; }
-      var yp = 1;
-      for (var q = 0; q <= 2; q++) { T[q] += y * yp; yp *= x; }
-    }
-    var A = [[S[0], S[1], S[2]], [S[1], S[2], S[3]], [S[2], S[3], S[4]]];
-    var coef = solve3(A, T);
-    if (!coef) return null;
-    return { c0: coef[0], c1: coef[1], c2: coef[2], a: 2 * coef[2] };
-  }
-
-  function analyze(st, samples, duration) {
-    var fitPts = [];
-    for (var i = 0; i < samples.length; i++) {
-      if (samples[i].t >= FIT_START) fitPts.push({ x: samples[i].t, y: samples[i].v });
-    }
-    var lin = linearFit(fitPts) || { m: 0, b: 0, r2: 0 };
-    var posPts = samples.map(function (s) { return { x: s.t, y: s.d }; });
-    var quad = quadraticFit(posPts);
-    var last = samples.length ? samples[samples.length - 1] : { v: 0 };
-    return {
-      setup: st,
-      samples: samples,
-      a: lin.m,
-      intercept: lin.b,
-      r2: lin.r2,
-      posFit: quad,
-      duration: duration,
-      vFinal: last.v
-    };
-  }
-
-  function computeResults() {
-    var pts = [];
-    var heights = allHeights();
-    for (var i = 0; i < heights.length; i++) {
-      var hM = heights[i];
-      var tr = trialsFor(hM);
-      if (!tr.length) continue;
-      var st = setupFor(hM);
-      pts.push({
-        s: st.sin,
-        h: st.h,
-        theta: st.thetaDeg,
-        a: mean(tr),
-        sd: stdev(tr),
-        n: tr.length
-      });
-    }
-    if (!pts.length) return null;
-    if (pts.length < 2) return { pts: pts, k: null, r2: null, sigma: null, diffPct: null };
-
-    var num = 0, den = 0;
-    for (var j = 0; j < pts.length; j++) { num += pts[j].s * pts[j].a; den += pts[j].s * pts[j].s; }
-    var k = den ? num / den : 0;
-    var ybar = mean(pts.map(function (p) { return p.a; }));
-    var ssRes = 0, ssTot = 0;
-    for (var m = 0; m < pts.length; m++) {
-      var e = pts[m].a - k * pts[m].s;
-      ssRes += e * e;
-      ssTot += Math.pow(pts[m].a - ybar, 2);
-    }
-    return {
-      pts: pts,
-      k: k,
-      r2: ssTot > 1e-12 ? 1 - ssRes / ssTot : 1,
-      sigma: pts.length > 2 ? Math.sqrt((ssRes / (pts.length - 1)) / den) : null,
-      diffPct: (k - G_ACC) / G_ACC * 100
-    };
-  }
-
-  /* ---------------- simulation ---------------- */
-
-  function makeSample(ts) {
-    var a = sim.accel;
-    var dTrue = travelStart() + 0.5 * a * ts * ts;
-    var vTrue = a * ts;
-    var sigmaD = 0.0010 + 0.0009 * dTrue;
-    var sigmaV = 0.008 + 0.008 * vTrue;
-    return {
-      t: ts,
-      d: dTrue + randn() * sigmaD,
-      v: vTrue + randn() * sigmaV
-    };
-  }
-
-  function startRun(heightM, speed) {
-    return new Promise(function (resolve) {
-      var st = setupFor(heightM);
-      sim.setup = st;
-      sim.accel = st.accel * (1 + randn() * 0.004);
-      sim.duration = durationFor(sim.accel);
-      sim.t = 0;
-      sim.s = travelStart();
-      sim.v = 0;
-      sim.samples = [];
-      sim.nextIndex = 0;
-      sim.speed = speed || 1;
-      sim.running = true;
-      sim.resolve = resolve;
-
-      state.lastRun = null;
-      setBusy(true, 'Recording…');
-      setBadge('running', 'Recording');
-      setStatus('Cart released at a ' + (st.h * 100).toFixed(2) + ' cm riser — detector sampling at 30 Hz.');
-      updateHud();
-      drawScene();
-      drawCharts();
-    });
-  }
-
-  function advanceSim(dt) {
-    if (!sim.running) return;
-    var t = Math.min(sim.duration, sim.t + dt);
-    sim.t = t;
-    sim.s = travelStart() + 0.5 * sim.accel * t * t;
-    sim.v = sim.accel * t;
-
-    while (sim.nextIndex / SAMPLE_RATE <= t + 1e-9) {
-      sim.samples.push(makeSample(sim.nextIndex / SAMPLE_RATE));
-      sim.nextIndex++;
-    }
-    updateHud();
-
-    if (t >= sim.duration - 1e-9) finishRun();
-  }
-
-  function finishRun() {
-    if (!sim.running) return;
-    sim.running = false;
-    var st = sim.setup;
-    var run = analyze(st, sim.samples.slice(), sim.duration);
-    state.lastRun = run;
-    var replaced = recordTrial(st.h, run.a);
-    setBadge('done', 'Complete');
-    setBusy(state.auto, state.auto ? 'Auto-running…' : 'Release cart');
-    renderAll();
-
-    if (!state.auto) {
-      setStatus(
-        (st.h * 100).toFixed(2) + ' cm riser · a = ' + run.a.toFixed(3) +
-        ' m/s²' + (replaced ? ' — trial 3 replaced.' : ' — trial ' + trialsFor(st.h).length + ' of 3 recorded.')
-      );
-    }
-
-    var done = sim.resolve;
-    sim.resolve = null;
-    if (done) done();
-  }
-
-  function recordTrial(heightM, a) {
-    var arr = trialsFor(heightM);
-    if (arr.length >= MAX_TRIALS) {
-      arr[MAX_TRIALS - 1] = a;
-      saveTrials();
-      return true;
-    }
-    arr.push(a);
-    saveTrials();
-    return false;
-  }
-
-  /* ---------------- scene drawing ---------------- */
+  /* ---------------- scene ---------------- */
 
   function resizeScene() {
-    // measure the wrap itself: the canvas must never feed its height back in
+    if (!canvasWrap) return;
+    var rect = canvasWrap.getBoundingClientRect();
+    sceneW = Math.max(280, Math.round(rect.width));
+    sceneH = Math.max(220, Math.round(rect.height));
     sceneDpr = Math.min(window.devicePixelRatio || 1, 2);
-    sceneW = Math.max(260, canvasWrap.clientWidth);
-    sceneH = Math.max(200, canvasWrap.clientHeight);
     sceneCanvas.width = Math.round(sceneW * sceneDpr);
     sceneCanvas.height = Math.round(sceneH * sceneDpr);
     drawScene();
   }
 
-  function buildSceneGeometry() {
-    var st = sim.setup || setupFor(state.height);
-    var padL = 26, padR = 26;
-    var stackW = clamp(sceneW * 0.072, 38, 54);
-    var trackSpace = sceneW - padL - padR - stackW - 54;
-    var detGap = 8;
+  function drawSpring(ctx, cx, top, bottom, color, highlight) {
+    if (bottom - top < 8) return;
+    var coils = 14;
+    var seg = coils * 18;
+    var amp = clamp((bottom - top) / 24, 4.5, 10);
+    var i, t, x, y;
 
-    // keep the whole apparatus between the HUD and the floor line
-    var topLimit = 92;
-    var bottomLimit = sceneH - 46;
-    var maxExtent = Math.max(120, bottomLimit - topLimit - 12);
-
-    // A stack of n blocks is n times as tall as one block, so the incline angle
-    // follows the selected height; a typed height can be a fraction of a block.
-    var stackBlocks = Math.max(1, st.h / BLOCK_HEIGHT);
-    var unit = trackSpace * BLOCK_DRAW_SLOPE;
-    var thetaVis = 0, sinT = 0, cosT = 1;
-    var L = Math.max(120, trackSpace);
-    var railT = clamp(L * 0.019, 7, 12);
-    var detW = clamp(L * 0.048, 26, 42);
-    var detH = detW * 1.28;
-
-    for (var pass = 0; pass < 3; pass++) {
-      railT = clamp(L * 0.019, 7, 12);
-      detW = clamp(L * 0.048, 26, 42);
-      detH = detW * 1.28;
-      var availH = Math.max(60, maxExtent - railT - detGap - detH);
-      unit = Math.min(trackSpace * BLOCK_DRAW_SLOPE, availH / stackBlocks);
-      thetaVis = Math.atan2(stackBlocks * unit, trackSpace);
-      sinT = Math.sin(thetaVis);
-      cosT = Math.cos(thetaVis);
-      L = Math.max(120, trackSpace / cosT);
+    function path() {
+      ctx.beginPath();
+      for (i = 0; i <= seg; i++) {
+        t = i / seg;
+        x = cx + Math.sin(t * coils * Math.PI * 2) * amp;
+        y = top + (bottom - top) * t;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
     }
 
-    var extent = L * sinT + railT + detGap + detH;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
 
-    var totalW = L * cosT + stackW + 44;
-    var x0 = padL + Math.max(0, (sceneW - padL - padR - totalW) / 2) + 4;
-    var center = clamp(sceneH * 0.53, topLimit + extent / 2, bottomLimit - extent / 2);
-    var top = center - extent / 2;
-    var floorY = top + extent;
-    var highTopY = top + detH + detGap;
-    var lowTop = { x: x0, y: floorY - railT };
-    var highTop = { x: x0 + L * cosT, y: highTopY };
-    return {
-      st: st, thetaVis: thetaVis, cosT: cosT, sinT: sinT,
-      floorY: floorY, L: L, railT: railT, stackW: stackW,
-      detW: detW, detH: detH, lowTop: lowTop, highTop: highTop
-    };
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    path();
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = highlight;
+    ctx.lineWidth = 0.9;
+    ctx.translate(1.1, 0);
+    path();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawBracket(ctx, x, y1, y2, color, label) {
+    if (Math.abs(y2 - y1) < 3) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, y1);
+    ctx.lineTo(x, y2);
+    ctx.stroke();
+    [y1, y2].forEach(function (y) {
+      ctx.beginPath();
+      ctx.moveTo(x - 4, y);
+      ctx.lineTo(x + 4, y);
+      ctx.stroke();
+    });
+    ctx.font = '600 9.5px ' + FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.translate(x + 10, (y1 + y2) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
   }
 
   function drawScene() {
     if (!sceneW || !sceneH) return;
-    var c = sceneCtx;
-    var P = palette();
-    var g = buildSceneGeometry();
-    var st = g.st;
-    var L = g.L, railT = g.railT, cosT = g.cosT, sinT = g.sinT;
+    var p = palette();
+    var ctx = sceneCtx;
+    var w = sceneW, h = sceneH;
 
-    c.setTransform(sceneDpr, 0, 0, sceneDpr, 0, 0);
-    c.clearRect(0, 0, sceneW, sceneH);
+    ctx.setTransform(sceneDpr, 0, 0, sceneDpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
 
-    // backdrop
-    var bg = c.createLinearGradient(0, 0, 0, sceneH);
-    bg.addColorStop(0, P.sceneTop);
-    bg.addColorStop(1, P.sceneBottom);
-    c.fillStyle = bg;
-    c.fillRect(0, 0, sceneW, sceneH);
+    var bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, p.sceneTop);
+    bg.addColorStop(1, p.sceneBottom);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
 
-    // faint graph paper
-    c.save();
-    c.strokeStyle = P.grid;
-    c.globalAlpha = 0.65;
-    c.lineWidth = 1;
-    c.beginPath();
-    var gs = 34;
-    for (var gx = 17; gx < sceneW; gx += gs) { c.moveTo(gx, 0); c.lineTo(gx, sceneH); }
-    for (var gy = 17; gy < sceneH; gy += gs) { c.moveTo(0, gy); c.lineTo(sceneW, gy); }
-    c.stroke();
-    c.restore();
+    var partB = state.part === 'B';
+    var discs = partB ? Math.round((state.massG / 1000 - HANGER) / DISC) : state.discs;
+    var mass = massFor(discs);
+    var eq = eqExt(mass);
 
-    // table line
-    c.save();
-    c.strokeStyle = P.sceneFloor;
-    c.lineWidth = 1.5;
-    c.beginPath();
-    c.moveTo(10, g.floorY + 0.5);
-    c.lineTo(sceneW - 10, g.floorY + 0.5);
-    c.stroke();
-    c.restore();
+    var armY = clamp(h * 0.13, 42, 66);
+    var pxPerCm = clamp((h - armY - 104) / 23.5, 4.2, 15);
+    var boardW = clamp(w * 0.13, 46, 62);
+    var baseW = clamp(w * 0.17, 64, 100);
 
-    // ---- riser blocks ----
-    var stackTop = g.highTop.y + railT;
-    var stackH = g.floorY - stackTop;
-    var bw = g.stackW;
-    var bx = g.highTop.x - bw * 0.56;
-    if (stackH > 3) {
-      // A typed riser can be a fraction of a block tall: draw the full blocks and
-      // put the part-block on top at its true share of the stack.
-      var nb = Math.max(st.h / BLOCK_HEIGHT, 1e-3);
-      var bh = stackH / nb;
-      var full = Math.floor(nb + 1e-6);
-      var part = nb - full;
-      var segs = [];
-      for (var i = 0; i < full; i++) segs.push({ y: g.floorY - (i + 1) * bh, h: bh });
-      if (part > 0.02) segs.push({ y: g.floorY - (full + part) * bh, h: part * bh });
-      for (var i = 0; i < segs.length; i++) {
-        var yy = segs[i].y;
-        var sh = segs[i].h;
-        c.save();
-        rr(c, bx, yy, bw, sh, Math.min(4, sh / 3));
-        var bgrad = c.createLinearGradient(bx, yy, bx + bw, yy);
-        bgrad.addColorStop(0, P.block);
-        bgrad.addColorStop(1, P.blockLine);
-        c.fillStyle = bgrad;
-        c.fill();
-        c.strokeStyle = P.blockEdge;
-        c.lineWidth = 1;
-        c.stroke();
-        c.fillStyle = P.blockEdge;
-        c.globalAlpha = 0.35;
-        c.fillRect(bx + 4, yy + 2, bw - 8, 1);
-        if (sh > 26) {
-          c.globalAlpha = 0.14;
-          c.strokeStyle = P.blockEdge;
-          c.beginPath();
-          c.moveTo(bx + 5, yy + sh * 0.55);
-          c.lineTo(bx + bw - 5, yy + sh * 0.55);
-          c.moveTo(bx + 5, yy + sh * 0.78);
-          c.lineTo(bx + bw - 5, yy + sh * 0.78);
-          c.stroke();
-        }
-        c.restore();
+    var localCX = 62;
+    var localBoardX = localCX + 30;
+    var localRodX = localBoardX + boardW + 52;
+    var ox = Math.max(10, (w - (localRodX + baseW / 2)) / 2);
+    var cx = ox + localCX;
+    var boardX = ox + localBoardX;
+    var rodX = ox + localRodX;
+    var floorY = h - 24;
+
+    function yFor(cm) { return armY + cm * pxPerCm; }
+
+    var extNow;
+    var xDisp = 0;
+    if (partB) {
+      xDisp = oscXcm();
+      extNow = eq + xDisp / 100;
+    } else {
+      extNow = simA.ext;
+    }
+
+    var Lcm = partB ? (NAT + extNow) * 100 : displayLengthCm(state.discs, extNow);
+    var springBot = yFor(Lcm);
+
+    /* ---- floor ---- */
+    ctx.globalAlpha = 0.5;
+    ctx.strokeStyle = p.sceneFloor;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, floorY + 8.5);
+    ctx.lineTo(w, floorY + 8.5);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    /* ---- stand: base, rod, arm ---- */
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(rodX, floorY + 6, baseW * 0.46, 3.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = p.base;
+    rr(ctx, rodX - baseW / 2, floorY - 5, baseW, 9, 3.5);
+    ctx.fill();
+
+    var rodGrad = ctx.createLinearGradient(rodX - 4, 0, rodX + 4, 0);
+    rodGrad.addColorStop(0, p.frameEdge);
+    rodGrad.addColorStop(0.35, p.frameHi);
+    rodGrad.addColorStop(1, p.frame);
+    ctx.fillStyle = rodGrad;
+    rr(ctx, rodX - 4, armY - 5, 8, floorY - armY + 5, 2.5);
+    ctx.fill();
+
+    var armGrad = ctx.createLinearGradient(0, armY - 6, 0, armY + 2);
+    armGrad.addColorStop(0, p.frameHi);
+    armGrad.addColorStop(1, p.frame);
+    ctx.fillStyle = armGrad;
+    rr(ctx, cx - 12, armY - 6, rodX - cx + 12, 8, 3);
+    ctx.fill();
+    ctx.strokeStyle = p.frameEdge;
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+
+    /* ---- scale plate ---- */
+    var boardTop = yFor(10) - 9;
+    var boardBot = yFor(23) + 9;
+    var boardGrad = ctx.createLinearGradient(boardX, 0, boardX + boardW, 0);
+    boardGrad.addColorStop(0, p.panel2);
+    boardGrad.addColorStop(0.55, p.panel);
+    boardGrad.addColorStop(1, p.panel2);
+    ctx.fillStyle = boardGrad;
+    rr(ctx, boardX, boardTop, boardW, boardBot - boardTop, 5);
+    ctx.fill();
+    ctx.strokeStyle = p.border;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.strokeStyle = p.axis;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(boardX, boardTop + 4);
+    ctx.lineTo(boardX, boardBot - 4);
+    ctx.stroke();
+
+    ctx.font = '600 8px ' + FONT;
+    ctx.fillStyle = p.muted;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('cm', boardX + 6, boardTop + 10);
+
+    for (var cm = 10; cm <= 23; cm++) {
+      var ty = yFor(cm);
+      if (ty < boardTop + 4 || ty > boardBot - 4) continue;
+      var major = cm % 2 === 0;
+      ctx.strokeStyle = major ? p.axis : p.faint;
+      ctx.globalAlpha = major ? 1 : 0.55;
+      ctx.beginPath();
+      ctx.moveTo(boardX, ty);
+      ctx.lineTo(boardX + (major ? 8 : 4), ty);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      if (cm > 10) {
+        ctx.font = '500 8px ' + FONT;
+        ctx.fillStyle = p.muted;
+        ctx.textAlign = 'left';
+        ctx.fillText(String(cm), boardX + 19, ty);
       }
     }
 
-    // ---- track + cart (rotated frame) ----
-    c.save();
-    c.translate(g.lowTop.x, g.lowTop.y);
-    c.rotate(-g.thetaVis);
-
-    var tgrad = c.createLinearGradient(0, 0, 0, railT * 1.5);
-    tgrad.addColorStop(0, P.trackHi);
-    tgrad.addColorStop(0.42, P.track);
-    tgrad.addColorStop(1, P.track);
-    c.fillStyle = tgrad;
-    rr(c, -2, -1, L + 4, railT + 2, railT / 2 + 1);
-    c.fill();
-    c.strokeStyle = P.trackEdge;
-    c.lineWidth = 1;
-    c.stroke();
-
-    c.save();
-    c.strokeStyle = P.trackHi;
-    c.globalAlpha = 0.75;
-    c.lineWidth = 1;
-    c.beginPath();
-    c.moveTo(4, 0.7);
-    c.lineTo(L - 4, 0.7);
-    c.stroke();
-    c.restore();
-
-    // ruler ticks every 0.1 m
-    c.save();
-    c.strokeStyle = P.trackEdge;
-    c.globalAlpha = 0.85;
-    c.lineWidth = 1;
-    c.beginPath();
-    var maxTick = Math.round(TRACK_LENGTH / 0.1);
-    for (var tick = 0; tick <= maxTick; tick++) {
-      var x = L * (1 - tick * 0.1 / TRACK_LENGTH);
-      var big = tick % 5 === 0;
-      c.moveTo(x, railT - (big ? 5 : 2.5));
-      c.lineTo(x, railT);
-    }
-    c.stroke();
-    c.restore();
-
-    // end stop at the low end
-    c.fillStyle = P.trackEdge;
-    rr(c, 0, -9, 7, 11, 2);
-    c.fill();
-
-    // cart
-    var cartX = L * (1 - sim.s / TRACK_LENGTH);
-    var cartW = clamp(L * 0.082, 30, 82);
-    drawCart(c, cartX, cartW, P);
-
-    // incline-length dimension line above the track
-    if (L > 330) {
-      var off = 80;
-      c.save();
-      c.strokeStyle = P.faint;
-      c.globalAlpha = 0.65;
-      c.lineWidth = 1;
-      c.beginPath();
-      c.moveTo(10, -off);
-      c.lineTo(L - 34, -off);
-      c.moveTo(10, -off + 4);
-      c.lineTo(10, -off - 4);
-      c.moveTo(L - 34, -off + 4);
-      c.lineTo(L - 34, -off - 4);
-      c.stroke();
-      c.globalAlpha = 1;
-      c.fillStyle = P.muted;
-      c.font = '500 9.5px ' + FONT;
-      c.textAlign = 'center';
-      c.textBaseline = 'bottom';
-      c.fillText('x = ' + TRACK_LENGTH.toFixed(3) + ' m', (10 + L - 34) / 2, -off - 6);
-      c.restore();
+    /* ---- reference lines ---- */
+    var l0 = initialRow();
+    if (!partB && l0) {
+      var yL0 = yFor(l0.Lcm);
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = p.accent2;
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      ctx.moveTo(cx - 18, yL0);
+      ctx.lineTo(boardX + boardW - 6, yL0);
+      ctx.stroke();
+      ctx.restore();
     }
 
-    c.restore();
+    if (partB) {
+      var yEq = yFor(lengthCm(mass));
+      var yRel = yFor(lengthCm(mass) + PULL * 100);
 
-    // ---- dimensions: h ----
-    var bracketX = g.highTop.x + bw * 0.44 + 16;
-    if (bracketX < sceneW - 10) {
-      c.save();
-      c.strokeStyle = P.axis;
-      c.lineWidth = 1;
-      c.beginPath();
-      c.moveTo(bracketX - 4, g.floorY);
-      c.lineTo(bracketX + 4, g.floorY);
-      c.moveTo(bracketX - 4, stackTop);
-      c.lineTo(bracketX + 4, stackTop);
-      c.moveTo(bracketX, g.floorY);
-      c.lineTo(bracketX, stackTop);
-      c.stroke();
-      c.fillStyle = P.muted;
-      c.font = '500 9.5px ' + FONT;
-      c.textAlign = 'left';
-      c.textBaseline = 'middle';
-      c.fillText('h', bracketX + 7, (g.floorY + stackTop) / 2 - 5);
-      c.fillStyle = P.faint;
-      c.font = '400 8.5px ' + FONT;
-      c.fillText(st.h.toFixed(3) + ' m', bracketX + 7, (g.floorY + stackTop) / 2 + 7);
-      c.restore();
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = p.faint;
+      ctx.beginPath();
+      ctx.moveTo(cx - 20, yEq);
+      ctx.lineTo(boardX + boardW - 6, yEq);
+      ctx.stroke();
+      ctx.globalAlpha = 0.4;
+      ctx.strokeStyle = p.accent;
+      ctx.beginPath();
+      ctx.moveTo(cx - 20, yRel);
+      ctx.lineTo(boardX + boardW - 6, yRel);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.font = '500 8px ' + FONT;
+      ctx.fillStyle = p.faint;
+      ctx.textAlign = 'right';
+      ctx.fillText('rest', cx - 24, yEq);
+      ctx.fillStyle = p.accent;
+      ctx.globalAlpha = 0.8;
+      ctx.fillText('release', cx - 24, yRel);
+      ctx.globalAlpha = 1;
     }
 
-    // ---- motion detector ----
-    drawDetector(c, g, P);
+    /* ---- spring ---- */
+    drawSpring(ctx, cx, armY, springBot, p.frame, p.frameHi);
 
-    // ---- little labels on wide canvases ----
-    if (sceneW > 620) {
-      c.save();
-      c.fillStyle = P.faint;
-      c.font = '500 9px ' + FONT;
-      c.textAlign = 'left';
-      c.textBaseline = 'alphabetic';
-      c.fillText('riser blocks', bx + 2, g.floorY + 18);
-      c.textAlign = 'right';
-      c.fillText('end stop', g.lowTop.x + 10, g.floorY + 18);
-      c.restore();
-    }
-  }
+    // top clamp
+    ctx.fillStyle = p.frameEdge;
+    rr(ctx, cx - 13, armY - 4, 26, 9, 3);
+    ctx.fill();
+    ctx.fillStyle = p.frameHi;
+    ctx.globalAlpha = 0.7;
+    rr(ctx, cx - 10, armY - 2.5, 20, 2, 1);
+    ctx.fill();
+    ctx.globalAlpha = 1;
 
-  function drawCart(c, x, w, P) {
-    var wheelR = Math.max(3.4, w * 0.14);
-    var bodyH = w * 0.4;
-    var bodyY = -wheelR * 2 - bodyH;
-    var wheelDX = w * 0.3;
+    // bottom plate
+    ctx.fillStyle = p.frame;
+    rr(ctx, cx - 10, springBot - 2, 20, 5, 2);
+    ctx.fill();
+    ctx.strokeStyle = p.frameEdge;
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
 
-    c.save();
-    c.fillStyle = 'rgba(0,0,0,0.15)';
-    c.beginPath();
-    c.ellipse(x, 0.5, w * 0.52, 3.2, 0, 0, Math.PI * 2);
-    c.fill();
-    c.restore();
+    /* ---- pointer ---- */
+    ctx.strokeStyle = p.accent2;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 2, springBot);
+    ctx.lineTo(boardX + 12, springBot);
+    ctx.stroke();
 
-    c.save();
-    c.fillStyle = P.wheel;
-    [-wheelDX, wheelDX].forEach(function (dx) {
-      c.beginPath();
-      c.arc(x + dx, -wheelR, wheelR, 0, Math.PI * 2);
-      c.fill();
-    });
-    c.fillStyle = P.trackHi;
-    c.globalAlpha = 0.9;
-    [-wheelDX, wheelDX].forEach(function (dx) {
-      c.beginPath();
-      c.arc(x + dx, -wheelR, wheelR * 0.38, 0, Math.PI * 2);
-      c.fill();
-    });
-    c.restore();
+    ctx.fillStyle = p.accent2;
+    ctx.beginPath();
+    ctx.moveTo(boardX + 16, springBot);
+    ctx.lineTo(boardX + 10, springBot - 3.8);
+    ctx.lineTo(boardX + 10, springBot + 3.8);
+    ctx.closePath();
+    ctx.fill();
 
-    var grad = c.createLinearGradient(0, bodyY, 0, bodyY + bodyH);
-    grad.addColorStop(0, P.cartLight);
-    grad.addColorStop(1, P.cart);
-    c.save();
-    c.fillStyle = grad;
-    rr(c, x - w / 2, bodyY, w, bodyH, bodyH * 0.34);
-    c.fill();
-    c.strokeStyle = P.cartDark;
-    c.globalAlpha = 0.55;
-    c.lineWidth = 1;
-    c.stroke();
-    c.globalAlpha = 0.3;
-    c.fillStyle = P.cartDark;
-    c.beginPath();
-    c.rect(x - w * 0.28, bodyY + bodyH * 0.26, w * 0.56, Math.max(1, bodyH * 0.1));
-    c.fill();
-    c.restore();
-  }
+    ctx.beginPath();
+    ctx.arc(cx, springBot, 3, 0, Math.PI * 2);
+    ctx.fill();
 
-  function drawDetector(c, g, P) {
-    var w = g.detW;
-    var h = g.detH;
-    var hx = g.highTop.x;
-    var hy = g.highTop.y;
-    var x = hx - w * 0.62;
-    var y = hy - h - 8;
+    /* ---- hanger and slotted weights ---- */
+    var discGap = clamp(pxPerCm * 0.62, 4, 7);
+    var hookY = springBot + 2;
 
-    c.save();
+    ctx.strokeStyle = p.frameEdge;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, hookY);
+    ctx.lineTo(cx, hookY + 9);
+    ctx.stroke();
 
-    // mounting bracket
-    c.strokeStyle = P.trackEdge;
-    c.lineWidth = 2.2;
-    c.beginPath();
-    c.moveTo(hx - 5, hy + 2);
-    c.lineTo(hx - 5, y + h - 5);
-    c.stroke();
+    var barY = hookY + 11;
+    var barW = clamp(w * 0.11, 44, 62);
+    var barGrad = ctx.createLinearGradient(cx - barW / 2, 0, cx + barW / 2, 0);
+    barGrad.addColorStop(0, p.frameEdge);
+    barGrad.addColorStop(0.4, p.frameHi);
+    barGrad.addColorStop(1, p.frame);
+    ctx.fillStyle = barGrad;
+    rr(ctx, cx - barW / 2, barY, barW, 5, 2.5);
+    ctx.fill();
 
-    // body
-    var grad = c.createLinearGradient(x, y, x + w, y + h);
-    grad.addColorStop(0, P.detector);
-    grad.addColorStop(1, P.detectorFace);
-    c.fillStyle = grad;
-    rr(c, x, y, w, h, 4);
-    c.fill();
-    c.strokeStyle = P.detectorFace;
-    c.lineWidth = 1;
-    c.stroke();
+    var discY = barY + 8;
+    for (var d = 0; d < discs; d++) {
+      var dy = discY + d * discGap;
+      ctx.fillStyle = p.accent2;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.ellipse(cx, dy + 3, barW * 0.44, discGap * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = p.panel;
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
 
-    // transducer slots facing the cart
-    c.fillStyle = P.detectorFace;
-    for (var i = 0; i < 3; i++) {
-      c.fillRect(x + 4, y + h * 0.3 + i * 5.2, 2, 3.4);
+      ctx.strokeStyle = p.accent2;
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.ellipse(cx, dy + 3, barW * 0.22, discGap * 0.34, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
     }
 
-    // LED
-    var on = sim.running;
-    c.beginPath();
-    c.arc(x + w - 6, y + 6, 2.1, 0, Math.PI * 2);
-    c.fillStyle = on ? (P.accent2 || '#ffb066') : P.detectorFace;
-    c.fill();
+    var labelY = discY + Math.max(0, discs) * discGap + 9;
+    ctx.font = '600 9.5px ' + FONT;
+    ctx.fillStyle = p.muted;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (labelY < h - 6) {
+      ctx.fillText(String((mass * 1000).toFixed(0)) + ' g', cx, labelY);
+    }
 
-    // sonar pings
-    if (on) {
-      var phase = (sim.t * 1.8) % 1;
-      for (var k = 0; k < 2; k++) {
-        var ph = (phase + k * 0.5) % 1;
-        c.beginPath();
-        c.arc(x + 5, y + h * 0.55, 10 + ph * 78, Math.PI * 0.78, Math.PI * 1.32);
-        c.strokeStyle = P.accent;
-        c.globalAlpha = (1 - ph) * 0.25;
-        c.lineWidth = 1.4;
-        c.stroke();
+    /* ---- displacement bracket ---- */
+    var bracketX = boardX + boardW + 18;
+    if (!partB && l0) {
+      var dNow = Lcm - l0.Lcm;
+      if (Math.abs(dNow) > 0.04) {
+        drawBracket(ctx, bracketX, yFor(l0.Lcm), springBot, p.accent2, 'ΔL = ' + Math.abs(dNow).toFixed(2) + ' cm');
+      }
+    } else if (partB) {
+      var xCm = xDisp;
+      if (Math.abs(xCm) > 0.04) {
+        drawBracket(ctx, bracketX, yFor(lengthCm(mass)), springBot, p.accent2, 'x = ' + (xCm >= 0 ? '+' : '−') + Math.abs(xCm).toFixed(2) + ' cm');
       }
     }
-    c.restore();
   }
 
-  /* ---------------- chart configs ---------------- */
+  /* ---------------- charts ---------------- */
 
-  /* A plot is the summary of a finished data set, not a progress bar. */
+  /* A plot is the summary of a finished data set, not a progress bar: until every
+     reading it draws has been taken it stays empty, and the hint says so. */
   function waitingChart(xLabel, yLabel, text) {
     return {
-      colors: palette(),
+      colors: chartColors(),
       xMin: 0,
       xMax: 1,
       yMin: 0,
@@ -3410,264 +3548,588 @@ html[data-theme="dark"] .ico-moon { display: none; }
     };
   }
 
-  function everyTrialTaken() {
-    return presetHeights().every(function (h) {
-      return trialsFor(h).length >= MAX_TRIALS;
+  function staticComplete() { return state.rows.length >= MAX_DISCS + 1; }
+
+  function oscComplete() {
+    return OSC.every(function (o) {
+      return (state.trials[o.g] || []).length >= MAX_TRIALS;
     });
   }
 
-  function cfgVT() {
-    if (!everyTrialTaken()) {
-      return waitingChart('Time (s)', 'Velocity (m/s)',
-        'The plot appears once every height has its three trials.');
-    }
-    var P = palette();
-    var st = sim.setup || setupFor(state.height);
-    var run = state.lastRun;
-    /* The v(t) plot summarises one completed run, but only inside a lab whose
-       whole data set is in: while the cart is moving there is no finished run to
-       draw, so the plot stays empty. */
-    var pts = (!sim.running && run) ? run.samples : [];
-    var base = {
-      colors: P,
-      xLabel: 'Time (s)',
-      yLabel: 'Velocity (m/s)',
-      emptyText: sim.running ? 'The plot appears when the run is recorded.' : 'Release the cart to record v(t).'
-    };
+  /* Every plot in the lab waits for the lab's whole data set, not just the slice
+     that plot draws: the trace is one finished trial of a two-part experiment,
+     and the two constants are only comparable once both parts are complete. */
+  function labComplete() { return staticComplete() && oscComplete(); }
 
-    if (!pts.length) {
-      base.xMin = 0;
-      base.xMax = Math.max(0.9, sim.duration * 1.04);
-      base.yMin = 0;
-      base.yMax = Math.max(0.4, st.accel * Math.max(0.9, sim.duration) * 1.2);
-      base.series = [];
-      return base;
+  function cfgA() {
+    if (!labComplete()) {
+      return waitingChart('Elongation ΔL (cm)', 'Weight added F (N)',
+        'The plot appears once both parts are complete.');
     }
+    var p = palette();
+    var fit = fitA();
 
-    var xMax, yMax;
-    if (run) {
-      xMax = run.duration * 1.04;
-      yMax = Math.max(0.35, run.vFinal * 1.16, run.a * run.duration * 1.1);
-    } else {
-      var last = pts[pts.length - 1];
-      xMax = Math.max(0.6, sim.duration * 1.04);
-      yMax = Math.max(0.35, sim.accel * sim.duration * 1.16, last.v * 1.15);
+    var xs = fit.pts.map(function (q) { return q.dLcm; });
+    var ys = fit.pts.map(function (q) { return q.y; });
+    var maxX = Math.max(1, Math.max.apply(null, xs.concat([0])));
+    var xMax = Math.max(1, Math.ceil(maxX * 1.15 * 2) / 2);
+
+    // The fit runs out to xMax, past the last measurement, so its far end belongs in
+    // the extent as well; without it the line leaves the plot at the top right.
+    var tops = ys.concat([0]);
+    var lows = [0];
+    if (fit.k != null) {
+      var fitEnd = fit.k * (xMax / 100) + fit.b;
+      tops.push(fit.b, fitEnd);
+      lows.push(fit.b, fitEnd);
     }
+    var yMax = Math.max(0.5, Math.ceil(Math.max.apply(null, tops) * 1.15 * 10) / 10);
+    var yMin = Math.min(0, Math.floor(Math.min.apply(null, lows) * 10) / 10);
 
     var series = [];
-    if (run) {
-      var pre = [], fitP = [];
-      for (var i = 0; i < pts.length; i++) {
-        var p = pts[i];
-        if (p.t < FIT_START) pre.push([p.t, p.v]);
-        else fitP.push([p.t, p.v]);
-      }
-      series.push({ type: 'points', label: 'data', color: P.faint, points: pre, radius: 2.2, opacity: 0.5 });
-      series.push({ type: 'points', label: 'fit region', color: P.accent, points: fitP, radius: 2.5, opacity: 0.95 });
+    if (fit.k != null) {
       series.push({
-        type: 'line', label: 'linear fit', color: P.accent2, width: 2,
-        points: [[0, run.intercept], [run.duration, run.intercept + run.a * run.duration]]
-      });
-    } else {
-      series.push({
-        type: 'points', label: 'live data', color: P.accent, radius: 2.4, opacity: 0.95,
-        points: pts.map(function (p) { return [p.t, p.v]; })
+        type: 'line',
+        points: [[0, fit.b], [xMax, fit.k * (xMax / 100) + fit.b]],
+        color: p.accent2,
+        width: 2,
+        label: 'least-squares fit'
       });
     }
-
-    // The first gate reads the cart a hair before it moves, so a sample can sit
-    // just under zero. Let the axis reach it rather than cutting it at the floor.
-    var yMin = 0;
-    for (var s = 0; s < pts.length; s++) yMin = Math.min(yMin, pts[s].v);
-    if (run) yMin = Math.min(yMin, run.intercept);
-
-    base.xMin = 0;
-    base.xMax = xMax;
-    base.yMin = yMin;
-    base.yMax = yMax;
-    base.series = series;
-    return base;
-  }
-
-  function cfgXT() {
-    if (!everyTrialTaken()) {
-      return waitingChart('Time (s)', 'Distance from detector (m)',
-        'The plot appears once every height has its three trials.');
-    }
-    var P = palette();
-    var run = state.lastRun;
-    var pts = (!sim.running && run) ? run.samples : [];
-    var base = {
-      colors: P,
-      xLabel: 'Time (s)',
-      yLabel: 'Distance from detector (m)',
-      emptyText: 'The plot appears when the run is recorded.'
-    };
-    if (!pts.length) {
-      base.xMin = 0;
-      base.xMax = 3;
-      base.yMin = 0;
-      base.yMax = 1.3;
-      base.series = [];
-      return base;
-    }
-
-    var xMax = run ? run.duration * 1.04 : Math.max(0.6, sim.duration * 1.04);
-    var series = [{
-      type: 'points', label: 'detector position', color: P.accent, radius: 2.3, opacity: 0.8,
-      points: pts.map(function (p) { return [p.t, p.d]; })
-    }];
-
-    var q = run && run.posFit;
-    if (q) {
-      var curve = [];
-      for (var i = 0; i <= 60; i++) {
-        var t = run.duration * i / 60;
-        curve.push([t, q.c0 + q.c1 * t + q.c2 * t * t]);
-      }
-      series.push({ type: 'line', label: 'quadratic fit', color: P.accent2, width: 2, dash: [6, 4], points: curve });
-    }
-
-    base.xMin = 0;
-    base.xMax = xMax;
-    base.yMin = 0;
-    base.yMax = 1.32;
-    base.series = series;
-    return base;
-  }
-
-  function cfgACC() {
-    if (!everyTrialTaken()) {
-      return waitingChart('sin θ', 'Acceleration (m/s²)',
-        'The plot appears once every height has its three trials.');
-    }
-    var P = palette();
-    var res = computeResults();
-    var means = res ? res.pts : [];
-    var all = [];
-    var heights = allHeights();
-    for (var i = 0; i < heights.length; i++) {
-      var hM = heights[i];
-      var tr = trialsFor(hM);
-      if (!tr.length) continue;
-      var st = setupFor(hM);
-      for (var j = 0; j < tr.length; j++) all.push([st.sin, tr[j]]);
-    }
-
-    var series = [];
-    if (all.length) {
-      series.push({ type: 'points', label: 'trials', color: P.faint, points: all, radius: 2.3, opacity: 0.55 });
-    }
-    if (means.length) {
+    if (fit.pts.length) {
       series.push({
-        type: 'error', label: 'mean ± spread', color: P.accent, fill: P.panel,
-        points: means.map(function (p) { return { x: p.s, y: p.a, yerr: p.sd }; }),
-        radius: 4.2, width: 1.3
-      });
-    }
-    if (res && res.k != null) {
-      series.push({
-        type: 'line', label: 'a = k sin θ', color: P.accent2, width: 2, dash: [6, 4],
-        points: [[0, 0], [1, res.k]]
-      });
-      series.push({
-        type: 'points', color: P.accent2, fill: P.panel, hollow: true,
-        points: [[1, res.k]], radius: 4.6
-      });
-      series.push({
-        type: 'line', label: 'accepted g', color: P.faint, width: 1.2, dash: [3, 4], opacity: 0.85,
-        points: [[0, G_ACC], [1.05, G_ACC]]
+        type: 'error',
+        points: fit.pts.map(function (q) { return { x: q.dLcm, y: q.y, yerr: 0 }; }),
+        color: p.accent,
+        radius: 4.2,
+        fill: p.panel,
+        label: 'measured'
       });
     }
 
     var annotations = [];
-    if (res && res.k != null) {
+    if (fit.k != null) {
       annotations.push({
-        x: 1, y: res.k, text: 'g = ' + res.k.toFixed(2) + ' m/s²',
-        align: 'right', dx: -7, dy: -10, color: P.accent2, weight: 650, size: 11
+        text: 'slope k = ' + fit.k.toFixed(1) + ' N/m',
+        x: xMax * 0.52,
+        y: yMax * 0.24,
+        color: p.accent2,
+        size: 10.5
       });
     }
 
-    var inset = null;
-    if (res && res.k != null) {
-      inset = {
-        title: 'DATA CLOSE-UP',
-        xMin: 0,
-        xMax: 0.14,
-        yMin: 0,
-        yMax: 1.45,
-        series: [
-          {
-            type: 'error', color: P.accent, radius: 3,
-            points: means.map(function (p) { return { x: p.s, y: p.a, yerr: p.sd }; })
-          },
-          {
-            type: 'line', color: P.accent2, width: 1.4, dash: [4, 3],
-            points: [[0, 0], [0.14, res.k * 0.14]]
-          }
-        ]
-      };
-    }
-
     return {
-      colors: P,
-      xLabel: 'sin θ',
-      yLabel: 'Acceleration (m/s²)',
+      colors: chartColors(),
       xMin: 0,
-      xMax: 1.05,
-      yMin: 0,
-      yMax: Math.max(11, res && res.k ? res.k * 1.16 : 11),
+      xMax: xMax,
+      yMin: yMin,
+      yMax: yMax,
+      xLabel: 'Elongation ΔL (cm)',
+      yLabel: 'Weight added F (N)',
+      emptyText: 'Record the initial reading and two added loads',
       series: series,
-      inset: inset,
-      annotations: annotations,
-      emptyText: 'Record trials to plot acceleration against sin θ'
+      annotations: annotations
     };
   }
 
-  /* ---------------- charts ---------------- */
+  function cfgOsc() {
+    if (!labComplete()) {
+      return waitingChart('Hanging mass m (g)', 'Period squared T² (s²)',
+        'The plot appears once both parts are complete.');
+    }
+    var p = palette();
+    var gs = oscGroups();
+    var fit = fitOsc();
 
-  var charts = {};
+    var yMax = 0.12;
+    var yMin = 0;
+    gs.forEach(function (g) {
+      yMax = Math.max(yMax, g.T2 * 1.18, (g.T2 + 2 * g.T * g.sdT) * 1.12);
+    });
+
+    // This fit is drawn from 0 out to 240 g, but the heaviest load is 200 g, so with
+    // two or three loads timed its far end rises above both error bars. The axis has
+    // to hold the line that is drawn.
+    if (fit.k != null) {
+      var fitTop = Math.max(fit.intercept, fit.slope * 0.24 + fit.intercept);
+      yMax = Math.max(yMax, fitTop);
+      yMin = Math.min(0, Math.floor(Math.min(fit.intercept, fitTop) * 10) / 10);
+    }
+
+    var series = [];
+    if (fit.k != null) {
+      series.push({
+        type: 'line',
+        points: [[0, fit.intercept], [240, fit.slope * 0.24 + fit.intercept]],
+        color: p.accent2,
+        width: 2,
+        label: 'least-squares fit'
+      });
+    }
+    if (gs.length) {
+      series.push({
+        type: 'error',
+        points: gs.map(function (g) {
+          return { x: g.g, y: g.T2, yerr: 2 * g.T * g.sdT };
+        }),
+        color: p.accent,
+        radius: 4.4,
+        fill: p.panel,
+        label: 'measured'
+      });
+    }
+
+    var annotations = [];
+    if (fit.k != null) {
+      annotations.push({
+        text: 'k = 4π²/slope = ' + fit.k.toFixed(1) + ' N/m',
+        x: 112,
+        y: yMax * 0.22,
+        color: p.accent2,
+        size: 10.5
+      });
+    }
+
+    return {
+      colors: chartColors(),
+      xMin: 0,
+      xMax: 240,
+      yMin: yMin,
+      yMax: yMax,
+      xLabel: 'Hanging mass m (g)',
+      yLabel: 'Period squared T² (s²)',
+      emptyText: 'Time at least two loads in Part B to fit the line',
+      series: series,
+      annotations: annotations
+    };
+  }
+
+  function cfgTrace() {
+    if (!labComplete()) {
+      return waitingChart('Time (s)', 'Displacement below rest (cm)',
+        'The plot appears once both parts are complete.');
+    }
+    var p = palette();
+    var tr = state.trace;
+    var pts = [];
+    var yMax = 3.6;
+    var yMin = -0.6;
+    var xMax = 1;
+
+    if (tr && tr.samples.length) {
+      var stride = Math.max(1, Math.ceil(tr.samples.length / 700));
+      for (var i = 0; i < tr.samples.length; i += stride) {
+        pts.push([tr.samples[i].t, tr.samples[i].x]);
+      }
+      xMax = Math.max(1, tr.samples[tr.samples.length - 1].t);
+      // The mass swings as far above rest as below it, so the axis spans the samples
+      // themselves; a fixed fraction below zero cut off the whole upward half.
+      var lo = Infinity;
+      var hi = -Infinity;
+      tr.samples.forEach(function (s) {
+        if (s.x < lo) lo = s.x;
+        if (s.x > hi) hi = s.x;
+      });
+      var pad = Math.max((hi - lo) * 0.08, 0.05);
+      yMax = hi + pad;
+      yMin = lo - pad;
+    }
+
+    return {
+      colors: chartColors(),
+      xMin: 0,
+      xMax: xMax,
+      yMin: yMin,
+      yMax: yMax,
+      xLabel: 'Time (s)',
+      yLabel: 'Displacement below rest (cm)',
+      emptyText: 'Time 10 oscillations to record a trace',
+      series: pts.length ? [{
+        type: 'line',
+        points: pts,
+        color: p.accent,
+        width: 1.5
+      }] : [],
+      annotations: tr ? [{
+        text: 'T = ' + tr.period.toFixed(3) + ' s   ·   10 oscillations in ' + tr.total.toFixed(2) + ' s',
+        x: xMax * 0.5,
+        y: yMax * 0.97,
+        color: p.muted,
+        align: 'center',
+        size: 9.5
+      }] : []
+    };
+  }
 
   function drawCharts() {
-    if (!charts.vt) return;
-    charts.vt.draw();
-    charts.xt.draw();
-    charts.acc.draw();
+    ['a', 'osc', 'trace'].forEach(function (k) {
+      if (charts[k]) charts[k].schedule();
+    });
   }
 
-  /* ---------------- UI rendering ---------------- */
+  /* ---------------- UI helpers ---------------- */
 
-  function setStatus(text) { statusLine.textContent = text; }
-
-  function setBadge(kind, text) {
-    var el = $('runBadge');
-    el.dataset.state = kind;
-    el.textContent = text;
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('is-visible');
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { el.classList.remove('is-visible'); }, 2600);
   }
 
-  function setBusy(busy, label) {
-    runBtn.disabled = busy;
-    autoBtn.disabled = busy;
-    clearBtn.disabled = busy;
-    runBtnLabel.textContent = label || (busy ? 'Recording…' : 'Release cart');
-    var btns = blockOptions.querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++) btns[i].disabled = busy;
-    var mbtns = modeOptions.querySelectorAll('button');
-    for (var k = 0; k < mbtns.length; k++) mbtns[k].disabled = busy;
+  function setMetric(n, label, value, unit) {
+    $('hudL' + n).textContent = label;
+    $('hudV' + n).textContent = value;
+    $('hudU' + n).textContent = unit;
   }
 
-  function updateHud() {
-    $('hudTime').textContent = sim.t.toFixed(2);
-    $('hudVel').textContent = sim.v.toFixed(2);
+  function statCell(label, value, big) {
+    return '<div class="stat' + (big ? ' stat-wide stat-accent' : '') + '">' +
+      '<span>' + label + '</span><strong>' + value + '</strong></div>';
+  }
+
+  function renderStats() {
+    if (state.part === 'A') {
+      var l0 = initialRow();
+      var liveL = displayLengthCm(state.discs, simA.ext);
+      var dNow = l0 ? liveL - l0.Lcm : null;
+      var kNow = (state.discs > 0 && dNow != null && dNow > 0.02)
+        ? (state.discs * DISC * G) / (dNow / 100)
+        : null;
+
+      statsGrid.innerHTML =
+        statCell('Hanging mass', ((massFor(state.discs)) * 1000).toFixed(0) + ' g') +
+        statCell('Added load F', (state.discs * DISC * G).toFixed(3) + ' N') +
+        statCell('Scale reading L', liveL.toFixed(2) + ' cm') +
+        statCell('Initial reading L₀', l0 ? l0.Lcm.toFixed(2) + ' cm' : '—') +
+        statCell('Elongation ΔL', dNow != null ? dNow.toFixed(2) + ' cm' : '—') +
+        statCell('k for this reading', kNow != null ? kNow.toFixed(1) + ' N/m' : '—', true);
+    } else {
+      var arr = state.trials[state.massG] || [];
+      var last = arr.length ? arr[arr.length - 1] : null;
+      statsGrid.innerHTML =
+        statCell('Hanging mass', state.massG + ' g') +
+        statCell('Rest length', lengthCm(state.massG / 1000).toFixed(2) + ' cm') +
+        statCell('Amplitude', '3.00 cm') +
+        statCell('Stopwatch total', last ? last.total.toFixed(2) + ' s' : '—') +
+        statCell('Period T', last ? last.period.toFixed(3) + ' s' : '—') +
+        statCell('k from this trial', last ? last.k.toFixed(1) + ' N/m' : '—', true);
+    }
+  }
+
+  function renderHud() {
+    var meterFill = $('meterFill');
+    var meterCount = $('meterCount');
+    var meterLabel = $('meterLabel');
+
+    if (state.part === 'A') {
+      var l0 = initialRow();
+      var liveL = displayLengthCm(state.discs, simA.ext);
+      setMetric(1, 'L', liveL.toFixed(2), 'cm');
+      setMetric(2, 'ΔL', l0 ? (liveL - l0.Lcm).toFixed(2) : '0.00', 'cm');
+      setMetric(3, 'm', (massFor(state.discs) * 1000).toFixed(0), 'g');
+      $('hudBig').textContent = state.rows.length + ' / 10';
+      $('hudSub').textContent = 'readings recorded';
+      meterLabel.textContent = 'Readings';
+      meterCount.textContent = state.rows.length + ' / 10';
+      meterFill.style.width = (state.rows.length / 10 * 100).toFixed(1) + '%';
+    } else {
+      setMetric(1, 't', simB.t.toFixed(2), 's');
+      setMetric(2, 'x', oscXcm().toFixed(2), 'cm');
+      setMetric(3, 'm', String(state.massG), 'g');
+      $('hudBig').textContent = simB.shown + ' / 10';
+      $('hudSub').textContent = 'oscillations';
+      meterLabel.textContent = 'Stopwatch';
+      meterCount.textContent = simB.shown + ' / 10';
+      meterFill.style.width = (simB.shown / 10 * 100).toFixed(1) + '%';
+    }
+  }
+
+  function renderStatus() {
+    if (state.part === 'A') {
+      if (state.rows.length === 0) {
+        statusLine.textContent = 'Record the initial reading with the 50 g hanger to begin.';
+        return;
+      }
+      var l0 = initialRow();
+      var liveL = displayLengthCm(state.discs, simA.ext);
+      var dNow = liveL - l0.Lcm;
+      statusLine.textContent = 'Load ' + (massFor(state.discs) * 1000).toFixed(0) +
+        ' g · pointer at ' + liveL.toFixed(2) + ' cm · ΔL = ' + dNow.toFixed(2) + ' cm';
+      return;
+    }
+
+    if (simB.phase === 'pull') {
+      statusLine.textContent = 'Pulling the mass 3.0 cm below its rest position…';
+    } else if (simB.phase === 'swing') {
+      statusLine.textContent = 'Timing 10 oscillations · ' + simB.shown + ' counted · t = ' + simB.t.toFixed(2) + ' s';
+    } else {
+      var arr = state.trials[state.massG] || [];
+      var last = arr.length ? arr[arr.length - 1] : null;
+      statusLine.textContent = last
+        ? 'Trial recorded · 10 oscillations in ' + last.total.toFixed(2) + ' s · T = ' + last.period.toFixed(3) + ' s'
+        : 'Load ' + state.massG + ' g · pull 3.0 cm and release · 10 oscillations per trial';
+    }
+  }
+
+  function renderTabs() {
+    document.querySelectorAll('.part-tab').forEach(function (b) {
+      var on = b.dataset.part === state.part;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.disabled = running() || simB.autoLeft > 0;
+    });
+    $('panelA').hidden = state.part !== 'A';
+    $('panelB').hidden = state.part !== 'B';
+    speedGroup.hidden = state.part !== 'B';
+  }
+
+  function renderMassGrid() {
+    massGrid.innerHTML = '';
+    OSC.forEach(function (o) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'block-btn';
+      b.dataset.g = o.g;
+      var arr = state.trials[o.g] || [];
+      if (o.g === state.massG) b.classList.add('is-active');
+      if (arr.length) b.classList.add('is-done');
+      b.setAttribute('aria-pressed', o.g === state.massG ? 'true' : 'false');
+      b.innerHTML = '<span>' + o.g + '</span><small>g</small>';
+      b.addEventListener('click', function () {
+        if (running() || simB.autoLeft > 0) return;
+        selectMass(o.g);
+      });
+      massGrid.appendChild(b);
+    });
+  }
+
+  function renderButtons() {
+    var run = running();
+    /* An auto run is still running between its trials: autoLeft clears only when
+       the last one is recorded, so the 220 ms gap must not unlock the load and tab
+       controls and let a click replace the sequence with a different load. */
+    var locked = run || simB.autoLeft > 0;
+    var arr = state.trials[state.massG] || [];
+
+    minusBtn.disabled = locked || state.discs <= 0;
+    plusBtn.disabled = locked || state.discs >= MAX_DISCS;
+    recordBtn.disabled = locked || (state.discs > 0 && !initialRow());
+    fillBtn.disabled = locked;
+    $('clearBtnA').disabled = locked;
+    $('clearBtnB').disabled = locked;
+
+    massGrid.querySelectorAll('button').forEach(function (b) { b.disabled = locked; });
+
+    if (state.discs === 0) {
+      recordBtn.textContent = initialRow() ? 'Retake initial reading' : 'Record initial reading';
+    } else {
+      recordBtn.textContent = rowAt(state.discs) ? 'Retake reading' : 'Record reading';
+    }
+
+    oscBtnLabel.textContent = run ? 'Stop run' : 'Time 10 oscillations';
+    oscAuto.disabled = run && simB.autoLeft === 0;
+
+    if (run && simB.autoLeft > 0) {
+      oscAuto.textContent = 'Stop';
+    } else if (arr.length >= MAX_TRIALS) {
+      oscAuto.textContent = 'Retake 5 trials';
+    } else {
+      var left = MAX_TRIALS - arr.length;
+      oscAuto.textContent = 'Record ' + left + ' trial' + (left === 1 ? '' : 's');
+    }
+  }
+
+  function renderPills() {
+    var pill = $('trialPill');
+    if (state.part === 'A') {
+      pill.textContent = state.rows.length ? state.rows.length + ' of 10 readings' : 'No readings yet';
+      pill.setAttribute('data-tone', state.rows.length === 10 ? 'good' : 'accent');
+    } else if (running()) {
+      pill.textContent = simB.autoLeft > 0 ? 'Auto run' : 'Timing…';
+      pill.setAttribute('data-tone', 'accent');
+    } else {
+      var n = (state.trials[state.massG] || []).length;
+      pill.textContent = n ? n + ' of 5 trials' : 'No run yet';
+      pill.setAttribute('data-tone', n >= MAX_TRIALS ? 'good' : 'accent');
+    }
+
+    var badge = $('runBadge');
+    if (running()) {
+      badge.textContent = simB.autoLeft > 0 ? 'Auto' : 'Timing';
+      badge.setAttribute('data-state', simB.autoLeft > 0 ? 'auto' : 'running');
+    } else {
+      badge.textContent = 'Idle';
+      badge.setAttribute('data-state', 'idle');
+    }
+  }
+
+  function buildTable() {
+    dataBody.innerHTML = '';
+    var heads, note, pill;
+
+    if (state.part === 'A') {
+      heads = ['#', 'Total mass', 'Load F', 'Scale L', 'ΔL', 'k'];
+      note = 'ΔL is measured from the initial 50 g reading; k = F / ΔL.';
+      pill = state.rows.length + ' / 10 rows';
+
+      for (var d = 0; d <= MAX_DISCS; d++) {
+        var r = rowAt(d);
+        var info = r ? rowInfo(r) : null;
+        var tr = document.createElement('tr');
+        if (d === state.discs) tr.className = 'is-current';
+        var cells = [
+          '<td>' + (d + 1) + '</td>',
+          '<td>' + (massFor(d) * 1000).toFixed(0) + ' g</td>',
+          '<td>' + (d * DISC * G).toFixed(2) + '</td>',
+          r ? '<td>' + r.Lcm.toFixed(2) + '</td>' : '<td class="empty">—</td>',
+          (info && info.dLcm != null) ? '<td>' + info.dLcm.toFixed(2) + '</td>' : '<td class="empty">—</td>',
+          (info && info.k != null) ? '<td class="avg">' + info.k.toFixed(1) + '</td>' : '<td class="empty">—</td>'
+        ];
+        tr.innerHTML = cells.join('');
+        (function (discs) {
+          tr.addEventListener('click', function () {
+            if (running()) return;
+            setLoad(discs);
+          });
+        }(d));
+        dataBody.appendChild(tr);
+      }
+    } else {
+      heads = ['Load', 't₁', 't₂', 't₃', 't₄', 't₅', 'T̄', 'k'];
+      note = 'Cells are total times for 10 oscillations (s). T̄ and k come from the trials on the row.';
+      var loadsWithData = 0;
+
+      OSC.forEach(function (o) {
+        var arr = state.trials[o.g] || [];
+        if (arr.length) loadsWithData++;
+        var grp = oscGroup(o.g);
+        var tr = document.createElement('tr');
+        if (o.g === state.massG) tr.className = 'is-current';
+        var cells = ['<td>' + o.g + ' g</td>'];
+        for (var i = 0; i < MAX_TRIALS; i++) {
+          cells.push(arr[i] ? '<td>' + arr[i].total.toFixed(2) + '</td>' : '<td class="empty">—</td>');
+        }
+        cells.push(grp ? '<td class="avg">' + grp.T.toFixed(3) + '</td>' : '<td class="empty">—</td>');
+        cells.push(grp ? '<td class="avg">' + grp.k.toFixed(1) + '</td>' : '<td class="empty">—</td>');
+        tr.innerHTML = cells.join('');
+        (function (g) {
+          tr.addEventListener('click', function () {
+            /* A row is not a button, so it cannot be disabled: between two auto
+               trials it has to refuse the tap itself, as the mass chips do, or a
+               click there would replace the load and end the sequence early. */
+            if (running() || simB.autoLeft > 0) return;
+            selectMass(g);
+          });
+        }(o.g));
+        dataBody.appendChild(tr);
+      });
+      pill = loadsWithData + ' / 3 loads';
+    }
+
+    tableHead.innerHTML = heads.map(function (h) {
+      return '<th scope="col">' + h + '</th>';
+    }).join('');
+    $('dataCount').textContent = pill;
+    $('tableNote').textContent = note;
+  }
+
+  function renderResult() {
+    var fit = fitA();
+    var kB = oscAvg();
+    var fitB = fitOsc();
+    var kEl = $('resultK');
+    var delta = $('resultDelta');
+    var pill = $('resultPill');
+
+    $('resultN').textContent = state.rows.length + ' / 10';
+    $('resultSlope').textContent = fit.k != null ? fit.k.toFixed(1) + ' N/m' : '—';
+    $('resultIntercept').textContent = fit.b != null ? fit.b.toFixed(3) + ' N' : '—';
+    $('resultR2').textContent = fit.r2 != null ? fit.r2.toFixed(4) : '—';
+    $('resultKAvg').textContent = fit.kAvg != null
+      ? fit.kAvg.toFixed(1) + (fit.kSd != null ? ' ± ' + fit.kSd.toFixed(1) : '') + ' N/m'
+      : '—';
+    $('resultKDiff').textContent = (fit.k != null && fit.kAvg != null)
+      ? pctDiff(fit.k, fit.kAvg).toFixed(1) + '%'
+      : '—';
+    $('resultKOsc').textContent = kB != null ? kB.toFixed(1) + ' N/m' : '—';
+    $('resultKOscFit').textContent = fitB.k != null ? fitB.k.toFixed(1) + ' N/m' : '—';
+    $('resultABDiff').textContent = (fit.k != null && kB != null)
+      ? pctDiff(fit.k, kB).toFixed(1) + '%'
+      : '—';
+
+    if (fit.k != null) {
+      kEl.innerHTML = fit.k.toFixed(1) + '<small> N/m</small>';
+      pill.textContent = kB != null ? 'Both parts' : 'Part A only';
+    } else {
+      kEl.textContent = '—';
+      pill.textContent = kB != null ? 'Part B only' : 'No data';
+    }
+    pill.setAttribute('data-tone', (fit.k != null && kB != null) ? 'good' : 'accent');
+
+    if (fit.k != null && kB != null) {
+      var diff = pctDiff(fit.k, kB);
+      delta.hidden = false;
+      delta.textContent = diff.toFixed(1) + '% between methods';
+      // the 8% its note quotes: the few-percent-low offset Part B has by design
+      delta.setAttribute('data-tone', diff <= 8 ? 'good' : 'warn');
+    } else {
+      delta.hidden = true;
+    }
+
+    if (fit.k != null && kB != null) {
+      $('resultNote').textContent =
+        'The two methods agree: Part B reads a few percent low because the spring has mass of its own, ' +
+        'which the simple T = 2π√(m/k) model ignores, and the T² vs m fit compensates with an intercept. ' +
+        'The gap is painted amber once it passes 8%.';
+    } else if (fit.k != null) {
+      $('resultNote').textContent =
+        'The F–ΔL line is fitted. Switch to Part B and time ten oscillations for a second, independent ' +
+        'value of k.';
+    } else if (kB != null) {
+      $('resultNote').textContent =
+        'Part B gives a value of k. Record the initial reading and at least two added loads in Part A to ' +
+        'draw the F–ΔL line.';
+    } else {
+      $('resultNote').textContent =
+        'Record the initial reading and at least two added loads to fit the line, then time ten oscillations ' +
+        'in Part B to compare methods.';
+    }
+  }
+
+  function renderChartMeta() {
+    var fit = fitA();
+    $('metaA').textContent = fit.pts.length
+      ? state.rows.length + ' readings · ' + (fit.k != null ? 'slope k = ' + fit.k.toFixed(1) + ' N/m' : 'one more load to fit')
+      : 'No readings recorded yet';
+
+    var gs = oscGroups();
+    $('metaOsc').textContent = gs.length
+      ? gs.length + ' of 3 loads timed' + (gs.length >= 2 ? ' · fit through ' + gs.length + ' points' : ' · add a second load')
+      : 'No oscillations timed yet';
+
+    var tr = state.trace;
+    $('metaTrace').textContent = tr
+      ? tr.g + ' g · T = ' + tr.period.toFixed(3) + ' s · 10 cycles in ' + tr.total.toFixed(2) + ' s'
+      : 'No trial recorded yet';
+  }
+
+  function renderLoadControls() {
+    loadVal.innerHTML = (massFor(state.discs) * 1000).toFixed(0) + '<small>g</small>';
+    loadNote.textContent = 'hanger 50 g + ' +
+      (state.discs === 0 ? 'no slotted weights' : state.discs + ' × 50 g slotted weight' + (state.discs === 1 ? '' : 's'));
+    hintA.textContent = state.discs === 0
+      ? 'Record the initial reading with only the 50 g hanger, then add one 50 g weight at a time.'
+      : 'Wait for the pointer to settle, then record. Ten readings take the load from 50 g to 500 g.';
   }
 
   function apparatusText() {
-    var custom = Math.abs(state.height - LAB_HEIGHT) > 1e-6 ||
-      Math.abs(TRACK_LENGTH - LAB_SPAN) > 1e-6 ||
-      Math.abs(MODE_MU.realistic - MU_ROLL) > 1e-9;
+    var custom = Math.abs(K - LAB.k) > 1e-9 ||
+      Math.abs(SPRING_MASS - LAB.springMass) > 1e-9 ||
+      Math.abs(GAMMA - LAB.damping) > 1e-9;
     return (custom ? 'Explore mode — ' : 'Shipped apparatus — ') +
-      'riser ' + (state.height * 100).toFixed(2) + ' cm, span ' + TRACK_LENGTH.toFixed(3) +
-      ' m, rolling friction ' + MODE_MU.realistic.toFixed(3);
+      'k = ' + K.toFixed(1) + ' N/m, spring ' + (SPRING_MASS * 1000).toFixed(0) +
+      ' g, damping ' + GAMMA.toFixed(2) + ' 1/s';
   }
 
   function refreshApparatus() {
@@ -3677,549 +4139,499 @@ html[data-theme="dark"] .ico-moon { display: none; }
     });
   }
 
-  function updateSetupUI() {
-    var st = setupFor(state.height);
-    var btns = blockOptions.querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++) {
-      var active = Math.abs(Number(btns[i].dataset.blocks) * BLOCK_HEIGHT - state.height) < 1e-6;
-      btns[i].classList.toggle('is-active', active);
-      btns[i].setAttribute('aria-pressed', active ? 'true' : 'false');
-    }
-    $('blocksHint').textContent = 'h = ' + st.h.toFixed(3) + ' m (' + (st.h * 100).toFixed(2) + ' cm)';
-    if ($('statTrack')) $('statTrack').textContent = TRACK_LENGTH.toFixed(3) + ' m';
-    $('hudTheta').textContent = st.thetaDeg.toFixed(1) + '°';
-    $('hudSin').textContent = st.sin.toFixed(3);
-
-    if (!sim.running && !state.auto) {
-      runBtnLabel.textContent = trialsFor(state.height).length >= MAX_TRIALS
-        ? 'Retake trial 3'
-        : 'Release cart';
-    }
-
-    if (!state.lastRun) {
-      $('statTheta').textContent = st.thetaDeg.toFixed(2) + '°';
-      $('statSin').textContent = st.sin.toFixed(3);
-      $('statH').textContent = st.h.toFixed(3) + ' m';
-    }
+  function renderAll() {
+    renderTabs();
+    renderMassGrid();
+    renderButtons();
+    renderPills();
+    renderLoadControls();
+    renderStats();
+    renderHud();
+    renderStatus();
+    buildTable();
+    renderResult();
+    renderChartMeta();
+    drawCharts();
+    drawScene();
+    renderAssignmentWork();
     refreshApparatus();
   }
 
-  function updateRunUI() {
-    var run = state.lastRun;
-    var st = run ? run.setup : setupFor(state.height);
+  /* ---------------- actions ---------------- */
 
-    $('statTheta').textContent = st.thetaDeg.toFixed(2) + '°';
-    $('statSin').textContent = st.sin.toFixed(3);
-    $('statH').textContent = st.h.toFixed(3) + ' m';
-    $('statAccel').textContent = run ? run.a.toFixed(3) + ' m/s²' : '—';
-    $('statVmax').textContent = run ? run.vFinal.toFixed(2) + ' m/s' : '—';
-    $('statTime').textContent = run ? run.duration.toFixed(2) + ' s' : '—';
-    $('statR2').textContent = run ? run.r2.toFixed(4) : '—';
+  function setLoad(n) {
+    if (running() || simB.autoLeft > 0) return;
+    state.discs = clamp(n, 0, MAX_DISCS);
+    simA.target = eqExt(massFor(state.discs));
+    simA.anim = true;
+    renderAll();
+  }
 
-    var n = trialsFor(st.h).length;
-    var pill = $('trialPill');
-    if (state.auto) {
-      pill.textContent = 'Auto-run';
-      pill.dataset.tone = 'accent';
-    } else if (run) {
-      pill.textContent = (st.h * 100).toFixed(2) + ' cm · ' + n + ' / 3';
-      pill.dataset.tone = n >= MAX_TRIALS ? 'good' : 'accent';
+  function selectMass(g) {
+    if (running() || simB.autoLeft > 0) return;
+    state.massG = g;
+    simB.phase = 'idle';
+    simB.t = 0;
+    simB.shown = 0;
+    simB.pullT = 0;
+    simB.autoLeft = 0;
+    simB.mass = g / 1000;
+    simB.T = periodFor(g);
+    simB.omega = 2 * Math.PI / simB.T;
+    simB.samples = [];
+    renderAll();
+  }
+
+  function recordA() {
+    if (running() || simB.autoLeft > 0) return;
+    if (state.discs > 0 && !initialRow()) {
+      toast('Record the initial 50 g reading first');
+      return;
+    }
+    var Lcm = springReading(state.discs);
+    var r = rowAt(state.discs);
+    if (r) r.Lcm = Lcm;
+    else state.rows.push({ discs: state.discs, Lcm: Lcm });
+    state.rows.sort(function (a, b) { return a.discs - b.discs; });
+    saveTrials();
+    renderAll();
+
+    var info = rowInfo(rowAt(state.discs));
+    if (state.discs === 0) {
+      toast('Initial reading recorded: ' + Lcm.toFixed(2) + ' cm at 50 g');
     } else {
-      pill.textContent = 'No run yet';
-      pill.removeAttribute('data-tone');
+      toast('Reading recorded: ' + Lcm.toFixed(2) + ' cm · ΔL = ' + info.dLcm.toFixed(2) +
+        ' cm · k = ' + info.k.toFixed(1) + ' N/m');
     }
   }
 
-  function renderTable() {
-    var html = '';
-    var total = 0;
-    var heights = allHeights();
-    for (var i = 0; i < heights.length; i++) {
-      var hM = heights[i];
-      var st = setupFor(hM);
-      var tr = trialsFor(hM);
-      total += tr.length;
-      var cells = '';
-      for (var k = 0; k < MAX_TRIALS; k++) {
-        cells += '<td class="' + (tr[k] == null ? 'empty' : '') + '">' +
-          (tr[k] == null ? '—' : tr[k].toFixed(3)) + '</td>';
+  function fillA() {
+    if (running() || simB.autoLeft > 0) return;
+    state.rows = [];
+    for (var d = 0; d <= MAX_DISCS; d++) {
+      state.rows.push({ discs: d, Lcm: springReading(d) });
+    }
+    saveTrials();
+    state.discs = MAX_DISCS;
+    simA.target = eqExt(massFor(MAX_DISCS));
+    simA.anim = true;
+    renderAll();
+    toast('Ten readings recorded from 50 g to 500 g');
+  }
+
+  function startOsc() {
+    if (running()) return;
+    simB.mass = state.massG / 1000;
+    simB.T = periodFor(state.massG);
+    simB.omega = 2 * Math.PI / simB.T;
+    simB.phase = 'pull';
+    simB.pullT = 0;
+    simB.t = 0;
+    simB.shown = 0;
+    simB.samples = [];
+    simB.nextSample = 0;
+    simB.speed = simB.autoLeft > 0 ? AUTO_SPEED : state.speed;
+    renderAll();
+  }
+
+  function finishOsc() {
+    var limit = CYCLES * simB.T;
+    simB.samples = simB.samples.filter(function (s) { return s.t <= limit + 1e-6; });
+
+    var measured = limit + randn() * SIGMA_TIME;
+    if (measured < limit * 0.7) measured = limit * 0.7;
+    var period = measured / CYCLES;
+    var kTrial = 4 * Math.PI * Math.PI * simB.mass / (period * period);
+
+    var g = state.massG;
+    var arr = state.trials[g];
+    if (arr.length >= MAX_TRIALS) arr.length = MAX_TRIALS - 1;
+    arr.push({ total: measured, period: period, k: kTrial });
+    saveTrials();
+
+    state.trace = {
+      g: g,
+      total: measured,
+      period: period,
+      k: kTrial,
+      amp: PULL * 100,
+      samples: simB.samples.slice()
+    };
+
+    simB.phase = 'idle';
+    simB.t = limit;
+    simB.shown = CYCLES;
+    simB.samples = [];
+
+    if (simB.autoLeft > 0) {
+      simB.autoLeft--;
+      if (simB.autoLeft > 0) {
+        /* The 220 ms between auto trials is still part of the run. Re-rendering
+           here would re-enable the load and tab buttons while the sequence is
+           unfinished, so a click could start a second auto on another mass and
+           leave this one short of its five trials. The next startOsc renders. */
+        setTimeout(function () {
+          if (simB.autoLeft > 0 && state.part === 'B') startOsc();
+        }, 220);
+        return;
       }
-      html += '<tr data-height="' + hM.toFixed(4) + '" class="' +
-        (Math.abs(hM - state.height) < 1e-6 ? 'is-current' : '') + '">' +
-        '<td>' + (st.h * 100).toFixed(2) + '</td>' +
-        '<td>' + st.h.toFixed(3) + '</td>' +
-        '<td>' + st.sin.toFixed(3) + '</td>' +
-        cells +
-        '<td class="avg ' + (tr.length ? '' : 'empty') + '">' +
-        (tr.length ? mean(tr).toFixed(3) : '—') + '</td>' +
-        '</tr>';
+      simB.autoLeft = 0;
     }
-    dataBody.innerHTML = html;
 
-    var pill = $('dataCount');
-    pill.textContent = total + ' trial' + (total === 1 ? '' : 's');
-    if (total) pill.dataset.tone = 'accent'; else pill.removeAttribute('data-tone');
+    renderAll();
+    toast('Trial recorded: 10 oscillations in ' + measured.toFixed(2) + ' s · T = ' +
+      period.toFixed(3) + ' s · k = ' + kTrial.toFixed(1) + ' N/m');
   }
 
-  function renderResults() {
-    var res = computeResults();
-    var gEl = $('resultG');
-    var deltaEl = $('resultDelta');
-    var noteEl = $('resultNote');
-    var pill = $('resultPill');
+  function stopRun() {
+    var was = running() || simB.autoLeft > 0;
+    simB.phase = 'idle';
+    simB.autoLeft = 0;
+    simB.t = 0;
+    simB.pullT = 0;
+    simB.shown = 0;
+    simB.samples = [];
+    renderAll();
+    if (was) toast('Run stopped — no trial recorded');
+  }
 
-    if (!res) {
-      gEl.textContent = '—';
-      deltaEl.hidden = true;
-      $('resultSlope').textContent = '—';
-      $('resultR2').textContent = '—';
-      $('resultN').textContent = '0 / ' + allHeights().length;
-      pill.textContent = 'No data';
-      pill.removeAttribute('data-tone');
-      noteEl.textContent = 'Choose a height and record at least three trials to build the graph.';
+  function startAuto() {
+    if (running()) {
+      if (simB.autoLeft > 0) stopRun();
       return;
     }
+    var arr = state.trials[state.massG];
+    if (arr.length >= MAX_TRIALS) arr.length = 0;
+    simB.autoLeft = MAX_TRIALS - arr.length;
+    startOsc();
+  }
 
-    $('resultN').textContent = res.pts.length + ' / ' + allHeights().length;
-    pill.textContent = res.pts.length + (res.pts.length === 1 ? ' height' : ' heights');
-    pill.dataset.tone = res.k != null ? 'good' : 'accent';
+  function clearAll() {
+    if (running() || simB.autoLeft > 0) return;
+    var any = state.rows.length || oscGroups().length;
+    state.rows = [];
+    state.trials = { 100: [], 150: [], 200: [] };
+    saveTrials();
+    state.trace = null;
+    state.discs = 0;
+    simA.ext = eqExt(HANGER);
+    simA.target = eqExt(HANGER);
+    simA.vel = 0;
+    simA.anim = false;
+    simB.phase = 'idle';
+    simB.t = 0;
+    simB.shown = 0;
+    simB.samples = [];
+    simB.autoLeft = 0;
+    renderAll();
+    toast(any ? 'All recorded data cleared' : 'No data to clear');
+  }
 
-    if (res.k == null) {
-      gEl.textContent = '—';
-      deltaEl.hidden = true;
-      $('resultSlope').textContent = '—';
-      $('resultR2').textContent = '—';
-      noteEl.textContent = 'A line can only be fitted once two or more heights have data. Run another height.';
+  /* ---------------- explore mode ---------------- */
+
+  // Explore mode swaps the spring the lab is built on for one the student types in.
+  // The readings are a measurement of the apparatus, so data recorded against the old
+  // spring cannot be relabelled as the new one: applying values clears them.
+  function applyExplore() {
+    var k = parseFloat(exploreK.value);
+    var massG = parseFloat(exploreMass.value);
+    var damping = parseFloat(exploreDamping.value);
+    if (!isFinite(k) || !isFinite(massG) || !isFinite(damping)) {
+      exploreHint.textContent = 'Enter a number in every field.';
       return;
     }
-
-    gEl.innerHTML = res.k.toFixed(2) + '<small>m/s²</small>';
-    deltaEl.hidden = false;
-    deltaEl.textContent = (res.diffPct >= 0 ? '+' : '−') + Math.abs(res.diffPct).toFixed(1) + '% vs 9.80';
-    deltaEl.dataset.tone = Math.abs(res.diffPct) > 5 ? 'warn' : 'good';
-
-    $('resultSlope').textContent = res.k.toFixed(3) + ' m/s²' +
-      (res.sigma != null ? ' ± ' + res.sigma.toFixed(3) : '');
-    $('resultR2').textContent = res.r2.toFixed(4);
-
-    if (res.pts.length < 3) {
-      noteEl.textContent = 'Only ' + res.pts.length + ' heights. Add more heights to check that acceleration really is proportional to sin θ.';
-    } else {
-      noteEl.textContent = 'Extrapolating from sin θ ≈ ' +
-        res.pts[0].s.toFixed(2) + '–' + res.pts[res.pts.length - 1].s.toFixed(2) +
-        ' out to 1.0 is a large extension. ' +
-        (MODE_MU[state.mode] === 0
-          ? 'Friction is switched off, so this fit should meet 9.80 m/s² within detector noise — whatever gap is left is the cost of extrapolating from such small angles.'
-          : 'Residual rolling friction removes a nearly constant acceleration, so this estimate usually lands a few percent below 9.80 m/s² — a fair check of whether Galileo’s extrapolation is valid.');
-    }
-  }
-
-  function updateMeta() {
-    var run = state.lastRun;
-    if (run) {
-      $('vtMeta').textContent = (run.setup.h * 100).toFixed(2) + ' cm riser · θ = ' + run.setup.thetaDeg.toFixed(1) +
-        '° · a = ' + run.a.toFixed(3) + ' m/s²';
-      $('xtMeta').textContent = (run.setup.h * 100).toFixed(2) + ' cm riser · x from ' +
-        travelStart().toFixed(2) + ' m to ' + travelEnd().toFixed(2) + ' m';
-    } else {
-      $('vtMeta').textContent = 'No run recorded yet';
-      $('xtMeta').textContent = 'No run recorded yet';
-    }
-
-    var res = computeResults();
-    if (res && res.k != null) {
-      $('accMeta').textContent = res.pts.length + ' heights · fitted slope ' +
-        res.k.toFixed(2) + ' m/s²';
-    } else if (res) {
-      $('accMeta').textContent = '1 height recorded · add another to fit a line';
-    } else {
-      $('accMeta').textContent = 'Record at least one trial to start the graph';
-    }
-  }
-
-  function renderAll() {
-    updateSetupUI();
-    updateRunUI();
-    renderTable();
-    renderResults();
-    updateMeta();
-    drawCharts();
-    renderAssignmentWork();
-  }
-
-  /* ---------------- motion model ---------------- */
-
-  function modeLabel() { return MODE_LABEL[state.mode] || 'Realistic'; }
-
-  function updateModeUI() {
-    var btns = modeOptions.querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++) {
-      var active = btns[i].dataset.mode === state.mode;
-      btns[i].classList.toggle('is-active', active);
-      btns[i].setAttribute('aria-pressed', active ? 'true' : 'false');
-    }
-    var mu = MODE_MU[state.mode] || 0;
-    $('modeHint').textContent = mu === 0 ? 'no friction' : 'μ = ' + mu.toFixed(3);
-    modelFormula.textContent = mu === 0 ? 'a = g sin θ' : 'a = g (sin θ − μ cos θ)';
-  }
-
-  function setMode(mode) {
-    if (sim.running || state.auto || mode === state.mode) return;
-    if (MODE_MU[mode] == null) return;
-    state.mode = mode;
-    try { localStorage.setItem('g-incline-mode', mode); } catch (e) {}
-    // every recorded trial belongs to the friction model it was taken in
-    state.trials = {};
-    presetHeights().forEach(trialsFor);
-    saveTrials();
-    state.lastRun = null;
-    sim.t = 0;
-    sim.s = travelStart();
-    sim.v = 0;
-    sim.samples = [];
-    sim.nextIndex = 0;
-    sim.setup = setupFor(state.height);
-    sim.duration = durationFor(sim.setup.accel);
-    updateModeUI();
-    setBadge('idle', 'Idle');
-    setStatus(modeLabel() + ' model — ' + (MODE_MU[mode] === 0
-      ? 'frictionless track, so a = g sin θ.'
-      : 'rolling friction μ = ' + MODE_MU.realistic.toFixed(4) + ' reduces the acceleration.') +
-      ' Recorded trials cleared.');
-    updateHud();
-    renderAll();
-    drawScene();
-  }
-
-  modeOptions.addEventListener('click', function (e) {
-    var btn = e.target.closest('button[data-mode]');
-    if (btn) setMode(btn.dataset.mode);
-  });
-
-  /* ---------------- blocks ---------------- */
-
-  function buildBlockButtons() {
-    var html = '';
-    for (var i = 0; i < BLOCK_COUNTS.length; i++) {
-      var n = BLOCK_COUNTS[i];
-      var pips = '';
-      for (var k = 0; k < n; k++) pips += '<i></i>';
-      html += '<button type="button" class="block-btn" data-blocks="' + n +
-        '" aria-pressed="false" title="' + n + ' riser block' + (n > 1 ? 's' : '') + '">' +
-        '<span class="pips" aria-hidden="true">' + pips + '</span>' +
-        '<span>' + n + '</span></button>';
-    }
-    blockOptions.innerHTML = html;
-  }
-
-  function selectHeight(heightM) {
-    if (sim.running || state.auto || Math.abs(heightM - state.height) < 1e-6) return;
-    state.height = heightM;
-    exploreRiser.value = (heightM * 100).toFixed(2);
-    state.lastRun = null;
-    sim.setup = setupFor(heightM);
-    sim.t = 0;
-    sim.s = travelStart();
-    sim.v = 0;
-    sim.samples = [];
-    sim.nextIndex = 0;
-    sim.duration = durationFor(sim.setup.accel);
-    setStatus('Setup at a ' + (heightM * 100).toFixed(2) + ' cm riser — θ = ' +
-      sim.setup.thetaDeg.toFixed(2) + '°, sin θ = ' + sim.setup.sin.toFixed(3) + '.');
-    setBadge('idle', 'Idle');
-    updateHud();
-    renderAll();
-    drawScene();
-  }
-
-  blockOptions.addEventListener('click', function (e) {
-    var btn = e.target.closest('button[data-blocks]');
-    if (btn) selectHeight(Number(btn.dataset.blocks) * BLOCK_HEIGHT);
-  });
-
-  dataBody.addEventListener('click', function (e) {
-    var tr = e.target.closest('tr[data-height]');
-    if (tr) selectHeight(Number(tr.dataset.height));
-  });
-
-  /* ---------------- buttons ---------------- */
-
-  runBtn.addEventListener('click', function () {
-    if (sim.running || state.auto) return;
-    startRun(state.height, state.speed);
-  });
-
-  autoBtn.addEventListener('click', function () {
-    if (sim.running || state.auto) return;
-    autoRun();
-  });
-
-  clearBtn.addEventListener('click', function () {
-    if (sim.running || state.auto) return;
-    state.trials = {};
-    presetHeights().forEach(trialsFor);
-    saveTrials();
-    state.lastRun = null;
-    sim.t = 0;
-    sim.s = travelStart();
-    sim.v = 0;
-    sim.samples = [];
-    sim.nextIndex = 0;
-    sim.setup = setupFor(state.height);
-    sim.duration = durationFor(sim.setup.accel);
-    setBadge('idle', 'Idle');
-    setStatus('Data cleared. Pick a height and release the cart.');
-    updateHud();
-    renderAll();
-    drawScene();
-  });
-
-  document.querySelectorAll('.speed button').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      state.speed = Number(btn.dataset.speed) || 1;
-      document.querySelectorAll('.speed button').forEach(function (b) {
-        b.classList.toggle('is-active', b === btn);
-      });
-      if (sim.running) sim.speed = state.speed;
-    });
-  });
-
-  async function autoRun() {
-    state.auto = true;
-    autoBtn.disabled = true;
-    runBtn.disabled = true;
-    setBusy(true, 'Auto-running…');
-    setBadge('auto', 'Auto-run');
-    setStatus('Collecting three trials at each of the five heights…');
-    updateRunUI();
+    if (running() || simB.autoLeft > 0) stopRun();
+    K = clamp(k, 45, 60);
+    SPRING_MASS = clamp(massG, 0, 40) / 1000;
+    M_EFF = SPRING_MASS / 3;
+    GAMMA = clamp(damping, 0, 0.15);
+    exploreK.value = K.toFixed(0);
+    exploreMass.value = (SPRING_MASS * 1000).toFixed(0);
+    exploreDamping.value = GAMMA.toFixed(2);
+    clearAll();
+    simB.T = periodFor(state.massG);
+    simB.omega = 2 * Math.PI / simB.T;
+    simA.ext = eqExt(HANGER);
+    simA.target = simA.ext;
     try {
-      var heights = presetHeights();
-      for (var i = 0; i < heights.length; i++) {
-        var hM = heights[i];
-        if (Math.abs(hM - state.height) > 1e-6) {
-          state.height = hM;
-          exploreRiser.value = (hM * 100).toFixed(2);
-          state.lastRun = null;
-          sim.setup = setupFor(hM);
-          sim.duration = durationFor(sim.setup.accel);
-          updateSetupUI();
-          renderTable();
-          updateHud();
-          drawScene();
-        }
-        while (trialsFor(hM).length < MAX_TRIALS && state.auto) {
-          sim.s = travelStart();
-          sim.t = 0;
-          sim.v = 0;
-          await startRun(hM, 8);
-          await sleep(130);
-        }
-      }
-    } finally {
-      state.auto = false;
-      sim.running = false;
-      setBusy(false);
-      renderAll();
-      drawScene();
-      var res = computeResults();
-      if (res && res.k != null) {
-        setStatus('Auto-run finished — extrapolated g = ' + res.k.toFixed(2) + ' m/s².');
-        setBadge('done', 'Complete');
-      } else {
-        setStatus('Auto-run finished.');
-        setBadge('done', 'Complete');
-      }
-    }
+      localStorage.setItem('hookes-law-apparatus', JSON.stringify({ k: K, mass: SPRING_MASS, damping: GAMMA }));
+    } catch (e) {}
+    renderAll();
+    exploreHint.textContent = 'Applied: k = ' + K.toFixed(0) + ' N/m, spring ' +
+      (SPRING_MASS * 1000).toFixed(0) + ' g, damping ' + GAMMA.toFixed(2) + ' 1/s.';
   }
 
-  /* ---------------- csv + downloads ---------------- */
+  function resetExplore() {
+    exploreK.value = LAB.k;
+    exploreMass.value = (LAB.springMass * 1000).toFixed(0);
+    exploreDamping.value = LAB.damping.toFixed(2);
+    applyExplore();
+    exploreHint.textContent = 'Back to the lab spring: k = ' + LAB.k.toFixed(0) +
+      ' N/m, ' + (LAB.springMass * 1000).toFixed(0) + ' g, damping ' +
+      LAB.damping.toFixed(2) + ' 1/s.';
+  }
+
+  exploreToggle.addEventListener('click', function () {
+    var open = explorePanel.hidden;
+    explorePanel.hidden = !open;
+    exploreToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  $('exploreApply').addEventListener('click', applyExplore);
+  $('exploreReset').addEventListener('click', resetExplore);
+
+  function stepA(dt) {
+    if (!simA.anim) return false;
+    var m = massFor(state.discs);
+    var w0 = Math.sqrt(K / m);
+    var zeta = 0.55;
+    var steps = 4;
+    var hStep = Math.min(dt, MAX_FRAME) / steps;
+    for (var i = 0; i < steps; i++) {
+      var a = -w0 * w0 * (simA.ext - simA.target) - 2 * zeta * w0 * simA.vel;
+      simA.vel += a * hStep;
+      simA.ext += simA.vel * hStep;
+    }
+    if (Math.abs(simA.ext - simA.target) < 2e-5 && Math.abs(simA.vel) < 2e-4) {
+      simA.ext = simA.target;
+      simA.vel = 0;
+      simA.anim = false;
+    }
+    return true;
+  }
+
+  function stepB(dt) {
+    if (simB.phase === 'pull') {
+      simB.pullT += dt;
+      if (simB.pullT >= PULL_TIME) {
+        simB.phase = 'swing';
+        simB.t = 0;
+        simB.omega = 2 * Math.PI / simB.T;
+        simB.samples = [{ t: 0, x: PULL * 100 }];
+        simB.nextSample = 1 / SAMPLE_HZ;
+      }
+      return;
+    }
+    if (simB.phase !== 'swing') return;
+
+    var limit = CYCLES * simB.T;
+    var target = Math.min(limit, simB.t + dt * simB.speed);
+
+    while (simB.t < target - 1e-12) {
+      var hStep = Math.min(STEP_B, target - simB.t);
+      simB.t += hStep;
+      if (simB.t >= simB.nextSample) {
+        simB.nextSample += 1 / SAMPLE_HZ;
+        simB.samples.push({
+          t: simB.t,
+          x: PULL * 100 * Math.cos(simB.omega * simB.t) * Math.exp(-GAMMA * simB.t)
+        });
+      }
+    }
+
+    simB.shown = Math.min(CYCLES, Math.floor(simB.t / simB.T + 1e-9));
+    if (simB.t >= limit - 1e-9) finishOsc();
+  }
+
+  /* ---------------- CSV ---------------- */
 
   function csvCell(v) {
-    var s = v == null ? '' : String(v);
-    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    var s = String(v == null ? '' : v);
+    if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
   }
 
-  function csvText(rows) {
-    return rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
-  }
-
-  function downloadText(text, filename, mime) {
-    var blob = new Blob([text], { type: mime || 'text/csv;charset=utf-8' });
+  function downloadCSV(name, rows) {
+    var text = rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+    var blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = filename;
-    a.rel = 'noopener';
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   }
 
-  function buildTableCSV() {
-    var rows = [];
-    rows.push(['Physics Experiment Simulation: Determining g on an Incline']);
-    rows.push(['Exported', new Date().toLocaleString()]);
-    rows.push(['Apparatus used', apparatusText()]);
-    rows.push([]);
-    rows.push(['Incline length x (m)', TRACK_LENGTH.toFixed(3)]);
-    rows.push(['Riser block height (m)', BLOCK_HEIGHT.toFixed(4)]);
-    rows.push(['Selected riser height (m)', state.height.toFixed(4)]);
-    rows.push(['Detector sample rate (Hz)', SAMPLE_RATE]);
-    rows.push(['Motion model', modeLabel() + (MODE_MU[state.mode] === 0 ? ' (frictionless)' : '')]);
-    rows.push(['Rolling friction coefficient (-)', (MODE_MU[state.mode] || 0).toFixed(4)]);
-    rows.push([]);
-    rows.push([
-      'Riser height (cm)', 'Height h (m)', 'sin(theta)',
-      'Trial 1 acceleration (m/s^2)', 'Trial 2 acceleration (m/s^2)',
-      'Trial 3 acceleration (m/s^2)', 'Average acceleration (m/s^2)'
-    ]);
-    allHeights().forEach(function (hM) {
-      var st = setupFor(hM);
-      var tr = trialsFor(hM);
+  $('exportTable').addEventListener('click', function () {
+    if (!state.rows.length && !oscGroups().length) {
+      toast('Nothing to export yet — take a reading first');
+      return;
+    }
+
+    var fit = fitA();
+    var rows = [['Physics Experiment Simulation: Hooke\'s law'],
+      ['Apparatus used', apparatusText()], []];
+
+    rows.push(['Part A — spring elongation']);
+    rows.push(['Reading', 'Total mass (g)', 'Added load F (N)', 'Scale reading L (cm)', 'Elongation dL (cm)', 'k_i (N/m)']);
+    state.rows.slice().sort(function (a, b) { return a.discs - b.discs; }).forEach(function (r, i) {
+      var info = rowInfo(r);
       rows.push([
-        (st.h * 100).toFixed(2),
-        st.h.toFixed(4),
-        st.sin.toFixed(4),
-        tr[0] != null ? tr[0].toFixed(4) : '',
-        tr[1] != null ? tr[1].toFixed(4) : '',
-        tr[2] != null ? tr[2].toFixed(4) : '',
-        tr.length ? mean(tr).toFixed(4) : ''
+        i + 1,
+        (massFor(r.discs) * 1000).toFixed(0),
+        info.F.toFixed(4),
+        r.Lcm.toFixed(2),
+        info.dLcm != null ? info.dLcm.toFixed(3) : '',
+        info.k != null ? info.k.toFixed(2) : ''
       ]);
     });
-    var res = computeResults();
-    if (res && res.k != null) {
-      rows.push([]);
-      rows.push(['Extrapolated g (m/s^2)', res.k.toFixed(4)]);
-      rows.push(['Slope uncertainty (m/s^2)', res.sigma != null ? res.sigma.toFixed(4) : '']);
-      rows.push(['Fit R^2', res.r2.toFixed(5)]);
-      rows.push(['Accepted g (m/s^2)', G_ACC.toFixed(2)]);
-      rows.push(['Difference from accepted (%)', res.diffPct.toFixed(2)]);
-    }
-    return csvText(rows);
-  }
-
-  function buildRunCSV(run) {
-    var rows = [];
-    rows.push(['Run summary - Determining g on an Incline']);
-    rows.push(['Apparatus used', apparatusText()]);
-    rows.push(['Riser height (cm)', (run.setup.h * 100).toFixed(2)]);
-    rows.push(['Height h (m)', run.setup.h.toFixed(4)]);
-    rows.push(['Incline length x (m)', TRACK_LENGTH.toFixed(3)]);
-    rows.push(['sin(theta)', run.setup.sin.toFixed(4)]);
-    rows.push(['Angle (deg)', run.setup.thetaDeg.toFixed(3)]);
-    rows.push(['Motion model', run.setup.mu === 0 ? 'Ideal (frictionless)' : 'Realistic']);
-    rows.push(['Rolling friction coefficient (-)', run.setup.mu.toFixed(4)]);
-    rows.push(['Acceleration from v-t slope (m/s^2)', run.a.toFixed(4)]);
-    rows.push(['Fit intercept (m/s)', run.intercept.toFixed(4)]);
-    rows.push(['Fit R^2', run.r2.toFixed(5)]);
-    rows.push(['Descent time (s)', run.duration.toFixed(3)]);
-    rows.push(['Final speed (m/s)', run.vFinal.toFixed(3)]);
     rows.push([]);
-    rows.push(['Time (s)', 'Position from detector (m)', 'Velocity (m/s)']);
-    run.samples.forEach(function (s) {
-      rows.push([s.t.toFixed(4), s.d.toFixed(4), s.v.toFixed(4)]);
-    });
-    return csvText(rows);
-  }
+    rows.push(['F vs dL fit', 'slope k (N/m)', 'intercept (N)', 'R^2', 'mean k (N/m)', 'SD (N/m)']);
+    rows.push([
+      'least squares',
+      fit.k != null ? fit.k.toFixed(3) : '',
+      fit.b != null ? fit.b.toFixed(4) : '',
+      fit.r2 != null ? fit.r2.toFixed(5) : '',
+      fit.kAvg != null ? fit.kAvg.toFixed(3) : '',
+      fit.kSd != null ? fit.kSd.toFixed(3) : ''
+    ]);
 
-  $('exportTableBtn').addEventListener('click', function () {
-    downloadText(buildTableCSV(), 'g-on-incline-data.csv');
+    rows.push([]);
+    rows.push(['Part B — oscillating spring']);
+    rows.push(['Load (g)', 'Trial 1 (s)', 'Trial 2 (s)', 'Trial 3 (s)', 'Trial 4 (s)', 'Trial 5 (s)', 'Mean period (s)', 'k (N/m)']);
+    OSC.forEach(function (o) {
+      var arr = state.trials[o.g] || [];
+      if (!arr.length) return;
+      var grp = oscGroup(o.g);
+      var row = [o.g];
+      for (var i = 0; i < MAX_TRIALS; i++) row.push(arr[i] ? arr[i].total.toFixed(3) : '');
+      row.push(grp.T.toFixed(4));
+      row.push(grp.k.toFixed(2));
+      rows.push(row);
+    });
+
+    downloadCSV('hookes-law-data.csv', rows);
     toast('Data table exported as CSV');
   });
 
-  $('exportRunBtn').addEventListener('click', function () {
-    if (!state.lastRun) { toast('Release the cart first'); return; }
-    downloadText(buildRunCSV(state.lastRun), 'g-on-incline-run.csv');
-    toast('Run samples exported as CSV');
+  $('exportTrace').addEventListener('click', function () {
+    var tr = state.trace;
+    if (!tr) {
+      toast('Time an oscillation first — there is no trace yet');
+      return;
+    }
+    var restCm = lengthCm(tr.g / 1000);
+    var rows = [['Apparatus used', apparatusText()], [],
+      ['Time (s)', 'Displacement below rest (cm)', 'Spring length (cm)']];
+    tr.samples.forEach(function (s) {
+      rows.push([s.t.toFixed(4), s.x.toFixed(3), (restCm + s.x).toFixed(3)]);
+    });
+    downloadCSV('hookes-law-oscillation-trace.csv', rows);
+    toast('Oscillation trace exported as CSV');
   });
 
-  var CHART_NAMES = {
-    vt: 'g-on-incline-velocity-time',
-    xt: 'g-on-incline-position-time',
-    acc: 'g-on-incline-acceleration-vs-sin-theta'
-  };
+  /* ---------------- events ---------------- */
 
-  document.querySelectorAll('.export-btn').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var chart = charts[btn.dataset.chart];
+  minusBtn.addEventListener('click', function () { setLoad(state.discs - 1); });
+  plusBtn.addEventListener('click', function () { setLoad(state.discs + 1); });
+  recordBtn.addEventListener('click', recordA);
+  fillBtn.addEventListener('click', fillA);
+
+  oscBtn.addEventListener('click', function () {
+    /* Between auto trials running() is false for 220 ms, so starting a single run
+       here would clear autoLeft and leave the load short of its five trials. The
+       button reads Stop for the whole sequence, so keep it stopping. */
+    if (running() || simB.autoLeft > 0) {
+      stopRun();
+      return;
+    }
+    startOsc();
+  });
+
+  oscAuto.addEventListener('click', function () {
+    if (running() || simB.autoLeft > 0) {
+      if (simB.autoLeft > 0) stopRun();
+      return;
+    }
+    startAuto();
+  });
+
+  $('clearBtnA').addEventListener('click', clearAll);
+  $('clearBtnB').addEventListener('click', clearAll);
+
+  document.querySelectorAll('.part-tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (running() || simB.autoLeft > 0) return;
+      state.part = b.dataset.part;
+      if (state.part === 'B') {
+        simB.phase = 'idle';
+        simB.t = 0;
+        simB.shown = 0;
+        simB.autoLeft = 0;
+        simB.T = periodFor(state.massG);
+        simB.omega = 2 * Math.PI / simB.T;
+      }
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('.speed button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.speed = parseFloat(b.dataset.speed);
+      document.querySelectorAll('.speed button').forEach(function (o) {
+        o.classList.toggle('is-active', o === b);
+      });
+      if (running()) simB.speed = state.speed;
+    });
+  });
+
+  document.querySelectorAll('.export-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var chart = charts[b.dataset.chart];
       if (!chart) return;
-      var base = CHART_NAMES[btn.dataset.chart] || 'g-on-incline-plot';
+      var names = {
+        a: 'hookes-law-force-vs-elongation',
+        osc: 'hookes-law-t2-vs-mass',
+        trace: 'hookes-law-displacement-time'
+      };
       // The name goes on the graph, so the export asks for it before it saves.
       var who = window.prompt('Your name, to print on the exported graph:',
         ($('studentName') || { value: '' }).value.trim());
       if (who == null) return;
       who = who.replace(/\s+/g, ' ').trim();
       if (!who) { toast('Type your name so the graph says whose it is'); return; }
-      if (btn.dataset.format === 'png') {
-        chart.exportPNG(base, who);
+      if (b.dataset.format === 'png') {
+        chart.exportPNG(names[b.dataset.chart], who);
         toast('Plot exported as PNG with your name');
       } else {
-        chart.exportSVG(base, who);
+        chart.exportSVG(names[b.dataset.chart], who);
         toast('Plot exported as SVG with your name');
       }
     });
   });
 
-  var toastTimer = null;
-  function toast(msg) {
-    var el = $('toast');
-    el.textContent = msg;
-    el.classList.add('is-visible');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('is-visible'); }, 2300);
-  }
-
-  /* ---------------- render loop ---------------- */
+  /* ---------------- frame loop ---------------- */
 
   var lastFrame = performance.now();
-  var chartClock = 0;
 
   function frame(now) {
-    var dt = Math.min(0.25, (now - lastFrame) / 1000);
+    var dt = Math.min(MAX_FRAME, (now - lastFrame) / 1000);
     lastFrame = now;
 
-    if (sim.running) {
-      advanceSim(dt * sim.speed);
-      drawScene();
-      chartClock += dt;
-      if (chartClock > 0.11) {
-        chartClock = 0;
-        if (charts.vt) charts.vt.schedule();
-        if (charts.xt) charts.xt.schedule();
+    if (state.part === 'A') {
+      var wasAnimating = simA.anim;
+      stepA(dt);
+      if (wasAnimating) {
+        drawScene();
+        renderHud();
+        renderStatus();
+      }
+    } else if (running()) {
+      stepB(dt);
+      if (running()) {
+        drawScene();
+        renderHud();
+        renderStatus();
       }
     }
+
     requestAnimationFrame(frame);
   }
 
   /* ---------------- assignment (pre-lab / post-lab) ---------------- */
 
-  var WORK_KEY = 'g-incline-work';
-  var APPARATUS_KEY = 'g-incline-apparatus';
-
-  /* The readings belong to the track they were taken on, so a reload has to bring
-     the typed ramp back with the trials rather than restoring one without the other. */
-  function saveApparatus() {
-    try {
-      localStorage.setItem(APPARATUS_KEY, JSON.stringify({
-        riser: state.height, span: TRACK_LENGTH, mu: MODE_MU.realistic
-      }));
-    } catch (e) {}
-  }
-
-  function readApparatus() {
-    try {
-      var saved = JSON.parse(localStorage.getItem(APPARATUS_KEY) || 'null');
-      if (!saved) return;
-      var riser = Number(saved.riser);
-      var span = Number(saved.span);
-      var mu = Number(saved.mu);
-      state.height = clamp(isFinite(riser) ? riser : LAB_HEIGHT, 0.01, 0.15);
-      TRACK_LENGTH = clamp(isFinite(span) ? span : LAB_SPAN, 0.80, 2.00);
-      MODE_MU.realistic = clamp(isFinite(mu) ? mu : MU_ROLL, 0, 0.02);
-    } catch (e) {}
-  }
-  var LEGACY_ANSWER_KEY = 'g-incline-answers';
+  var WORK_KEY = 'hookes-law-work';
 
   /* The name, the answers and the recorded trials are one record, so a reload
      restores the whole sheet. The post-lab figures are computed from the trials
@@ -4235,9 +4647,6 @@ html[data-theme="dark"] .ico-moon { display: none; }
           if (parsed.trials && typeof parsed.trials === 'object') work.trials = parsed.trials;
           if (typeof parsed.name === 'string') work.name = parsed.name;
         }
-      } else {
-        var legacy = JSON.parse(localStorage.getItem(LEGACY_ANSWER_KEY) || 'null');
-        if (legacy && typeof legacy === 'object') work.answers = legacy;
       }
     } catch (e) {}
     return work;
@@ -4245,33 +4654,6 @@ html[data-theme="dark"] .ico-moon { display: none; }
 
   function writeWork(work) {
     try { localStorage.setItem(WORK_KEY, JSON.stringify(work)); } catch (e) {}
-  }
-
-  function saveTrials() {
-    var work = readWork();
-    var trials = {};
-    Object.keys(state.trials).forEach(function (key) {
-      if (state.trials[key].length) trials[key] = state.trials[key].slice();
-    });
-    work.trials = trials;
-    writeWork(work);
-  }
-
-  function restoreTrials() {
-    var saved = readWork().trials;
-    if (!saved) return;
-    Object.keys(saved).forEach(function (key) {
-      var arr = saved[key];
-      if (!Array.isArray(arr)) return;
-      var hM = Number(key);
-      if (!isFinite(hM) || hM <= 0) return;
-      // Older saves keyed the stations by block count (1-5); read those as the
-      // heights they stood for so a restored session keeps its trials.
-      if (hM <= 5 && Math.abs(hM - Math.round(hM)) < 1e-9) hM *= BLOCK_HEIGHT;
-      state.trials[heightKey(hM)] = arr
-        .filter(function (v) { return typeof v === 'number' && isFinite(v); })
-        .slice(0, MAX_TRIALS);
-    });
   }
 
   /* A textarea prints only the part that fits its box, so every answer is echoed
@@ -4369,167 +4751,190 @@ html[data-theme="dark"] .ico-moon { display: none; }
       })(fields[i]);
     }
 
+    /* Each answer box carries a Clear answer button: it empties the box and the
+       answer saved for it, so a question can be answered again. The field's own
+       listener does the saving, so dispatching input clears the record and the
+       copy the sheet prints with it. */
+    Array.prototype.forEach.call(document.querySelectorAll('.q-field'), function (box) {
+      var field = box.querySelector('textarea[data-answer]');
+      if (!field) return;
+      var clear = document.createElement('button');
+      clear.type = 'button';
+      clear.className = 'q-clear';
+      clear.textContent = 'Clear answer';
+      clear.setAttribute('aria-label', 'Clear answer to ' +
+        (field.getAttribute('aria-label') || 'this question').replace(/^Your answer to /, ''));
+      clear.addEventListener('click', function () {
+        field.value = '';
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        field.focus();
+      });
+      box.appendChild(clear);
+    });
+
     syncPrintHead();
   }
 
-  /* The post-lab questions are about the student's own numbers, so the work is
-     filled in from the same trials the table and plots use. */
+  /* Live figures are written as plain lines so they survive into print. */
+  function assignmentLines(el, lines) {
+    el.textContent = '';
+    lines.forEach(function (text) {
+      var p = document.createElement('p');
+      p.className = 'work-line';
+      p.innerHTML = text;
+      el.appendChild(p);
+    });
+  }
+  function saveTrials() {
+    var work = readWork();
+    var trials = {
+      rows: state.rows.map(function (r) { return { discs: r.discs, Lcm: r.Lcm }; }),
+      osc: {}
+    };
+    OSC.forEach(function (o) {
+      var arr = state.trials[o.g] || [];
+      if (arr.length) {
+        trials.osc[o.g] = arr.map(function (t) {
+          return { total: t.total, period: t.period, k: t.k };
+        });
+      }
+    });
+    work.trials = trials;
+    writeWork(work);
+  }
+
+  function restoreTrials() {
+    var saved = readWork().trials || {};
+    if (Array.isArray(saved.rows)) {
+      state.rows = saved.rows.filter(function (r) {
+        return r && typeof r.discs === 'number' && typeof r.Lcm === 'number' && isFinite(r.Lcm);
+      }).slice();
+      state.rows.sort(function (a, b) { return a.discs - b.discs; });
+    }
+    if (saved.osc && typeof saved.osc === 'object') {
+      OSC.forEach(function (o) {
+        var arr = saved.osc[o.g];
+        if (!Array.isArray(arr)) return;
+        state.trials[o.g] = arr.filter(function (t) {
+          return t && typeof t.period === 'number' && isFinite(t.period) && t.period > 0;
+        }).slice(0, MAX_TRIALS).map(function (t) {
+          return {
+            total: typeof t.total === 'number' ? t.total : t.period * CYCLES,
+            period: t.period,
+            k: typeof t.k === 'number' ? t.k : 4 * Math.PI * Math.PI * (o.g / 1000) / (t.period * t.period)
+          };
+        });
+      });
+    }
+  }
+
+  /* The post-lab questions are about the student's own readings, so the work is
+     filled in from the same fits the result card and plots use. */
   function renderAssignmentWork() {
-    var res = computeResults();
-
-    var sinEl = $('workSin');
-    if (sinEl) {
-      sinEl.textContent = '';
-      var heights = allHeights();
-      for (var i = 0; i < heights.length; i++) {
-        var hM = heights[i];
-        var st = setupFor(hM);
-        var tr = trialsFor(hM);
-        var p = document.createElement('p');
-        p.className = 'work-line';
-        p.innerHTML = (st.h * 100).toFixed(2) + ' cm:' + ' h = ' + st.h.toFixed(3) +
-          ' m / x = ' + TRACK_LENGTH.toFixed(2) + ' m = <strong>sin θ = ' + st.sin.toFixed(3) + '</strong>' +
-          (tr.length
-            ? ' → mean a = ' + mean(tr).toFixed(3) + ' m/s² (' + tr.length + '/3 trials)'
-            : ' → no trials yet');
-        sinEl.appendChild(p);
+    var aEl = $('workA');
+    if (aEl) {
+      var aLines = [];
+      if (!state.rows.length) {
+        aLines.push('No readings yet — record the initial 50 g reading in Part A.');
+      } else {
+        state.rows.slice().sort(function (a, b) { return a.discs - b.discs; }).forEach(function (r) {
+          var info = rowInfo(r);
+          aLines.push((massFor(r.discs) * 1000).toFixed(0) + ' g: L = ' + r.Lcm.toFixed(2) + ' cm · ' +
+            (info.dLcm == null
+              ? 'ΔL needs the 50 g reading'
+              : 'ΔL = <strong>' + info.dLcm.toFixed(2) + ' cm</strong> · k = ' +
+                (info.k == null ? '—' : info.k.toFixed(1) + ' N/m')));
+        });
       }
+      assignmentLines(aEl, aLines);
     }
 
-    var plotEl = $('workPlot');
-    if (plotEl) {
-      if (res) {
-        plotEl.textContent = res.pts.length + ' height' + (res.pts.length > 1 ? 's' : '') +
-          ' recorded, sin θ from ' + res.pts[0].s.toFixed(3) + ' to ' +
-          res.pts[res.pts.length - 1].s.toFixed(3) +
-          '. The Acceleration vs sin θ plot below already carries the axis to sin θ = 1.';
+    var fit = fitA();
+    var fitEl = $('workFit');
+    if (fitEl) {
+      var fitLines = [];
+      if (fit.k != null) {
+        fitLines.push('k = slope of F vs ΔL = <strong>' + fit.k.toFixed(2) + ' N/m</strong> · intercept = ' +
+          fit.b.toFixed(3) + ' N · R² = ' + fit.r2.toFixed(4));
+        fitLines.push('mean k per reading = <strong>' + fit.kAvg.toFixed(2) + ' N/m</strong> ± ' +
+          fit.kSd.toFixed(2) + ' N/m');
       } else {
-        plotEl.textContent = 'No trials yet — record heights to build the graph.';
+        fitLines.push('Needs the 50 g reading plus at least two added loads — ' + fit.n + ' point(s) so far.');
       }
+      assignmentLines(fitEl, fitLines);
     }
 
-    var slopeEl = $('workSlope');
-    if (slopeEl) {
-      slopeEl.textContent = '';
-      var slopeLine = document.createElement('p');
-      slopeLine.className = 'work-line';
-      if (res && res.k != null) {
-        slopeLine.innerHTML = 'k = Σ(a · sin θ) / Σ(sin² θ) = <strong>' + res.k.toFixed(3) +
-          ' m/s²</strong> · R² = ' + res.r2.toFixed(4);
-      } else if (res) {
-        slopeLine.textContent = 'One height recorded — a line needs at least two heights.';
+    var oscEl = $('workOsc');
+    if (oscEl) {
+      var gs = oscGroups();
+      var oscLines = [];
+      if (!gs.length) {
+        oscLines.push('No oscillations timed yet — run Part B.');
       } else {
-        slopeLine.textContent = 'No trials yet — record a height to start the fit.';
+        gs.forEach(function (g) {
+          oscLines.push(g.g + ' g: T = <strong>' + g.T.toFixed(3) + ' s</strong> · k = 4π²m/T² = <strong>' +
+            g.k.toFixed(1) + ' N/m</strong> (' + g.n + '/' + MAX_TRIALS + ' trials)');
+        });
+        var fo = fitOsc();
+        if (fo.k != null) {
+          oscLines.push('T² vs m slope = ' + fo.slope.toFixed(3) + ' s²/kg · k = 4π²/slope = <strong>' +
+            fo.k.toFixed(1) + ' N/m</strong>');
+        }
       }
-      slopeEl.appendChild(slopeLine);
+      assignmentLines(oscEl, oscLines);
     }
 
-    var gEl = $('workG');
-    if (gEl) {
-      gEl.textContent = '';
-      var gLine = document.createElement('p');
-      gLine.className = 'work-line';
-      if (res && res.k != null) {
-        gLine.innerHTML = 'g = <strong>' + res.k.toFixed(2) + ' m/s²</strong> · ' +
-          (res.k >= G_ACC ? '+' : '−') + Math.abs(res.k - G_ACC).toFixed(1) + '% from 9.80 m/s² · ' +
-          (MODE_MU[state.mode] === 0
-            ? 'ideal track, μ = 0'
-            : 'realistic track, μ = ' + MODE_MU.realistic.toFixed(4));
+    var cmpEl = $('workCompare');
+    if (cmpEl) {
+      var cmpLines = [];
+      var oscK = oscAvg();
+      if (fit.k != null && oscK != null) {
+        var diff = (oscK - fit.k) / fit.k * 100;
+        cmpLines.push('static k = ' + fit.k.toFixed(1) + ' N/m · oscillation k = ' + oscK.toFixed(1) +
+          ' N/m · difference = <strong>' + (diff >= 0 ? '+' : '−') + Math.abs(diff).toFixed(1) + '%</strong>');
       } else {
-        gLine.textContent = 'Needs at least two recorded heights to extrapolate.';
+        cmpLines.push('Both a static fit and at least one timed load are needed to compare the methods.');
       }
-      gEl.appendChild(gLine);
+      assignmentLines(cmpEl, cmpLines);
     }
   }
-
-  /* ---------------- explore mode ---------------- */
-
-  // Explore mode lets the student build the ramp instead of picking a block stack.
-  // The trials are a measurement of the apparatus, so changing its height, span or
-  // friction clears them; old readings cannot be relabelled as the new track's.
-  function applyExplore() {
-    var riserCm = parseFloat(exploreRiser.value);
-    var spanM = parseFloat(exploreSpan.value);
-    var mu = parseFloat(exploreMu.value);
-    if (!isFinite(riserCm) || !isFinite(spanM) || !isFinite(mu)) {
-      exploreHint.textContent = 'Enter a number in every field.';
-      return;
-    }
-    if (sim.running || state.auto) {
-      exploreHint.textContent = 'Wait for the run to finish before changing the apparatus.';
-      return;
-    }
-    TRACK_LENGTH = clamp(spanM, 0.80, 2.00);
-    MODE_MU.realistic = clamp(mu, 0, 0.02);
-    state.height = clamp(riserCm, 1.0, 15.0) / 100;
-    exploreRiser.value = (state.height * 100).toFixed(2);
-    exploreSpan.value = TRACK_LENGTH.toFixed(3);
-    exploreMu.value = MODE_MU.realistic.toFixed(4);
-
-    state.trials = {};
-    presetHeights().forEach(trialsFor);
-    saveTrials();
-    saveApparatus();
-    state.lastRun = null;
-    sim.t = 0;
-    sim.s = travelStart();
-    sim.v = 0;
-    sim.samples = [];
-    sim.nextIndex = 0;
-    sim.setup = setupFor(state.height);
-    sim.duration = durationFor(sim.setup.accel);
-    setBadge('idle', 'Idle');
-    updateModeUI();
-    updateHud();
-    renderAll();
-    drawScene();
-    exploreHint.textContent = 'Applied: riser ' + (state.height * 100).toFixed(2) +
-      ' cm, span ' + TRACK_LENGTH.toFixed(3) + ' m, μ = ' +
-      MODE_MU.realistic.toFixed(4) + '. Recorded trials cleared.';
-  }
-
-  function resetExplore() {
-    exploreRiser.value = (LAB_HEIGHT * 100).toFixed(2);
-    exploreSpan.value = LAB_SPAN.toFixed(3);
-    exploreMu.value = MU_ROLL.toFixed(3);
-    applyExplore();
-    exploreHint.textContent = 'Back to the lab track: ' + (LAB_HEIGHT * 100).toFixed(2) +
-      ' cm riser, ' + LAB_SPAN.toFixed(3) + ' m span, μ = ' + MU_ROLL.toFixed(3) + '.';
-  }
-
-  exploreToggle.addEventListener('click', function () {
-    var open = explorePanel.hidden;
-    explorePanel.hidden = !open;
-    exploreToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-  $('exploreApply').addEventListener('click', applyExplore);
-  $('exploreReset').addEventListener('click', resetExplore);
 
   /* ---------------- init ---------------- */
 
-  function init() {
+  // The apparatus a saved session was measured with comes back with it, so a reload
+  // does not draw the lab's spring around readings taken from another one.
+  function restoreApparatus() {
     try {
-      var savedMode = localStorage.getItem('g-incline-mode');
-      if (MODE_MU[savedMode] != null) state.mode = savedMode;
+      var a = JSON.parse(localStorage.getItem('hookes-law-apparatus') || 'null');
+      if (!a || typeof a !== 'object') return;
+      if (isFinite(a.k)) K = clamp(a.k, 45, 60);
+      if (isFinite(a.mass)) SPRING_MASS = clamp(a.mass, 0, 0.040);
+      if (isFinite(a.damping)) GAMMA = clamp(a.damping, 0, 0.15);
+      M_EFF = SPRING_MASS / 3;
+      exploreK.value = K.toFixed(0);
+      exploreMass.value = (SPRING_MASS * 1000).toFixed(0);
+      exploreDamping.value = GAMMA.toFixed(2);
+      simA.ext = eqExt(HANGER);
+      simA.target = simA.ext;
     } catch (e) {}
-    readApparatus();
+  }
+
+  function init() {
+    restoreApparatus();
     restoreTrials();
-    buildBlockButtons();
     setupAssignments();
-    charts.vt = ChartKit.create(chartVT, cfgVT);
-    charts.xt = ChartKit.create(chartXT, cfgXT);
-    charts.acc = ChartKit.create(chartACC, cfgACC);
+    charts.a = ChartKit.create($('chartA'), cfgA);
+    charts.osc = ChartKit.create($('chartOsc'), cfgOsc);
+    charts.trace = ChartKit.create($('chartTrace'), cfgTrace);
 
     themeToggle.setAttribute(
       'aria-label',
       document.documentElement.dataset.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
     );
 
-    sim.setup = setupFor(state.height);
-    sim.duration = durationFor(sim.setup.accel);
-    exploreRiser.value = (state.height * 100).toFixed(2);
-    exploreSpan.value = TRACK_LENGTH.toFixed(3);
-    exploreMu.value = MODE_MU.realistic.toFixed(4);
+    simB.mass = state.massG / 1000;
+    simB.T = periodFor(state.massG);
+    simB.omega = 2 * Math.PI / simB.T;
 
     resizeScene();
     if (window.ResizeObserver) new ResizeObserver(resizeScene).observe(canvasWrap);
@@ -4538,10 +4943,7 @@ html[data-theme="dark"] .ico-moon { display: none; }
       setTimeout(resizeScene, 120);
     });
 
-    updateModeUI();
-    updateHud();
     renderAll();
-    drawScene();
     requestAnimationFrame(frame);
   }
 

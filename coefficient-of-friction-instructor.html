@@ -1,0 +1,2195 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070d18">
+<title>Coefficient of Friction Lab · Instructor</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#070d18; --card:#0f1a2b; --card2:#0b1524; --line:#1e2c44;
+  --txt:#e9f0ff; --muted:#8ea2c6; --accent:#4fb8ff; --accent-ink:#04121f;
+  --good:#34d399; --bad:#fb7185; --gold:#fbbf24; --heat:#ff9a3c;
+  --wood:#c89155; --wood-dark:#9a6a3a; --brass:#d9a441; --brass-dark:#a97a26;
+  --shadow:0 14px 38px rgba(0,0,0,.45); --radius:16px; color-scheme:dark;
+}
+/* Light theme: the page, the cards and the sheets go light. The bench stays a dark instrument panel, because
+   its captions, arrows and bench top are drawn for that background. */
+html[data-theme="light"]{
+  --bg:#eef3fb; --card:#ffffff; --card2:#f5f9ff; --line:#d7e1f1;
+  --txt:#0f1c33; --muted:#5b6b88; --accent:#0b7fd4; --accent-ink:#ffffff;
+  --good:#0f9d63; --bad:#d6455d; --gold:#a9741a; --heat:#c26a12;
+  --shadow:0 12px 30px rgba(20,40,80,.13); color-scheme:light;
+}
+html[data-theme="light"] .btn.primary{color:#fff}
+html[data-theme="light"] .pill.done b{color:#fff}
+html[data-theme="light"] .modal{background:rgba(20,35,60,.32)}
+html[data-theme="light"] .scene{background:#0a1422}
+html[data-theme="light"] .scenetag{color:#7cc4ff}
+html[data-theme="light"] .caplegend{color:#8ea2c6}
+html[data-theme="light"] .trace{background:#0b1524;border-top-color:#1e2c44}
+html[data-theme="light"] .tracehead{color:#8ea2c6}
+html[data-theme="light"] .tracehead b{color:#e9f0ff}
+html[data-theme="light"] .tracenote{color:#8ea2c6}
+html[data-theme="light"] .benchsum{color:#93a7c2;border-top-color:#1e2c44}
+body{
+  margin:0; color:var(--txt); background:var(--bg);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased; min-height:100vh;
+  background-image:radial-gradient(900px 500px at 8% -10%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%),
+                   radial-gradient(700px 420px at 100% 0%, color-mix(in srgb, var(--good) 8%, transparent), transparent 70%);
+  background-attachment:fixed;
+}
+h1,h2,h3,h4{margin:0;line-height:1.25;font-weight:700;letter-spacing:-.01em}
+p{margin:.5em 0}
+button{font:inherit;color:inherit;cursor:pointer}
+.hidden{display:none !important}
+
+.topbar{
+  position:sticky; top:0; z-index:30; display:flex; align-items:center; gap:10px;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  background:color-mix(in srgb, var(--bg) 84%, transparent);
+  backdrop-filter:blur(14px); border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
+.brand>div{min-width:0}
+.brand h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo{
+  width:40px;height:40px;flex:0 0 40px;border-radius:12px;display:grid;place-items:center;font-size:20px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 30%,transparent),color-mix(in srgb,var(--good) 18%,transparent));
+  border:1px solid var(--line);
+}
+.brand h1{font-size:16px}
+.brand .sub{margin:0;font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+.brand .sub .sublabel{white-space:nowrap}
+@media (max-width:1100px){ .brand .sub .sublabel{display:none} }
+.iconbtn{
+  height:40px;padding:0 13px;border-radius:11px;border:1px solid var(--line);background:var(--card);
+  font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;
+}
+.iconbtn:active{transform:scale(.96)}
+/* A built copy says which version it is, in the top bar. The master has both flags
+   off, so it shows no chip. */
+.verchip{
+  display:none;height:26px;padding:0 10px;border-radius:999px;align-items:center;
+  font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;
+  border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);
+  background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);
+}
+.verchip.on{display:inline-flex}
+@media (min-width:601px) and (max-width:1050px){
+  .topbar{flex-wrap:wrap;gap:8px}
+  .brand{flex:1 1 100%}
+  .iconbtn{flex:0 1 auto;padding:0 10px;font-size:12px}
+}
+@media (max-width:600px){
+  .topbar{flex-wrap:wrap;gap:8px;padding-bottom:9px}
+  .brand{flex:1 1 100%}
+  .brand .sub{display:none}
+  .iconbtn{flex:1 1 calc(50% - 4px);padding:0 9px;font-size:12px}
+}
+
+.app{max-width:1460px;margin:0 auto;padding:14px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr) 384px;align-items:start}
+@media (max-width:1020px){ .app{grid-template-columns:1fr} }
+.benchcol{min-width:0}
+.benchhead{display:flex;align-items:center;gap:10px;margin-bottom:9px;flex-wrap:wrap}
+.benchhead .btn{padding:7px 11px;font-size:12px;flex:0 0 auto}
+.rail{display:flex;gap:5px;flex-wrap:wrap;flex:1}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;
+  padding:5px 9px;border-radius:99px;border:1px solid var(--line);background:var(--card2);color:var(--muted);
+}
+.pill b{font-size:10px;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--muted)}
+.pill.done{color:var(--good);border-color:color-mix(in srgb,var(--good) 42%,var(--line))}
+.pill.done b{background:var(--good);color:#04120a}
+.pill.now{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 10%,var(--card2))}
+.pill.now b{background:var(--accent);color:var(--accent-ink)}
+.massstrip{display:flex;gap:6px;flex-wrap:wrap}
+.mchip{font-size:11px;font-weight:700;padding:4px 8px;border-radius:8px;background:var(--card2);border:1px solid var(--line);color:var(--muted)}
+.mchip b{color:var(--txt);font-variant-numeric:tabular-nums}
+
+.scene{
+  position:relative;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+  background:#0a1422; box-shadow:var(--shadow);container-type:inline-size;
+}
+.scene svg{display:block;width:100%;height:auto}
+.scenetag{
+  position:absolute;left:12px;top:11px;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;
+  color:color-mix(in srgb,var(--accent) 85%,#fff);font-weight:800;opacity:.75;
+}
+.benchsum{
+  margin:0;padding:10px 14px 12px;font-size:12.5px;line-height:1.55;color:#93a7c2;
+  border-top:1px solid var(--line);
+}
+/* A caption is 12.5 units in a 960-unit scene: 9px of caption needs a 696px bench, and the two-column layout hands
+   the bench 595px at a 1021px window but 854px at 1280px, so the query follows the bench, not the window. */
+.caplegend{display:none;padding:9px 14px 0;font-size:11px;line-height:1.5;color:#8ea2c6}
+@container (max-width:695px){
+  .cap{display:none}
+  .caplegend{display:block}
+}
+
+.panel{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;
+  position:sticky;top:76px;max-height:calc(100dvh - 92px);
+}
+@media (max-width:1020px){ .panel{position:static;max-height:none} }
+.phead{padding:14px 16px 11px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);font-weight:800}
+.phead h2{font-size:18px;margin-top:3px}
+.pbody{padding:14px 16px;overflow:auto;flex:1;-webkit-overflow-scrolling:touch}
+.pfoot{padding:11px 16px calc(13px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card2)}
+.gate{margin:0 0 8px;font-size:12px;color:var(--gold);min-height:0}
+.gate:empty{display:none}
+
+.instr{font-size:13.5px;color:var(--muted);margin:0 0 12px;line-height:1.6}
+.small{font-size:12px;color:var(--muted)}
+.task{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:9px}
+.task.active{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--card2))}
+.taskhead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:700;margin-bottom:6px}
+.taskhead .tag{font-size:11px;font-weight:700;color:var(--muted);padding:2px 7px;border-radius:6px;border:1px solid var(--line)}
+
+.checks{list-style:none;padding:0;margin:6px 0 10px;display:grid;gap:3px}
+.checks li{font-size:12.5px;color:var(--muted);display:flex;gap:7px;align-items:flex-start}
+.checks li::before{content:"○";color:var(--line);font-weight:700}
+.checks li.done{color:var(--txt)}
+.checks li.done::before{content:"✓";color:var(--good)}
+
+.btn{
+  border:1px solid var(--line);background:var(--card2);border-radius:11px;padding:10px 13px;
+  font-size:13.5px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  transition:transform .1s,border-color .12s,background .12s;
+}
+.btn:active{transform:scale(.975)}
+.btn.primary{background:linear-gradient(160deg,var(--accent),color-mix(in srgb,var(--accent) 76%,#000 14%));color:var(--accent-ink);border-color:transparent;font-weight:800}
+.btn.big{width:100%;padding:14px;font-size:15px;border-radius:13px}
+.btn.ghost{background:transparent}
+.btn.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card2))}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.row{display:flex;gap:7px;flex-wrap:wrap}
+.row>.btn{flex:1 1 104px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.grid2 .btn{flex-direction:column;gap:1px;padding:9px 8px;font-size:12.5px}
+.grid2 .btn .small{font-size:10.5px;white-space:nowrap}
+
+.obs{
+  font-size:12.5px;border-radius:9px;padding:8px 10px;margin-top:8px;
+  border:1px solid var(--line);background:var(--card);color:var(--muted);
+}
+.obs.got{border-color:color-mix(in srgb,var(--good) 40%,var(--line));color:var(--txt);
+  background:color-mix(in srgb,var(--good) 7%,var(--card))}
+
+.results{max-width:1080px;margin:0 auto;padding:14px 14px 60px}
+.rhead{text-align:center;padding:14px 6px 18px}
+.rhead h2{font-size:25px;margin:6px 0 4px}
+.rhead p{color:var(--muted);font-size:13.5px;margin:0}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+/* A results card can hold a table wider than the screen it is read on. min-width:0 stops the grid item
+   from growing to fit that table, and the card scrolls its own table instead of pushing the page wide. */
+.rgrid > *{min-width:0}
+.rgrid .card{overflow-x:auto}
+@media (max-width:880px){ .rgrid{grid-template-columns:1fr} }
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h3{font-size:14px;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.card h3 .n{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+table.data{width:100%;border-collapse:collapse;font-size:13px}
+table.data td,table.data th{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+table.data th{font-size:10.5px;letter-spacing:.04em;color:var(--muted);font-weight:700}
+table.data tr:last-child td{border-bottom:0}
+table.data td:first-child{color:var(--muted)}
+table.data td.n,table.data th.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+table.data tr.part td{color:var(--accent);font-weight:700;background:color-mix(in srgb,var(--accent) 7%,transparent);border-bottom-color:var(--line)}
+/* A long post-lab answer wraps instead of running past the edge; the label column keeps a fixed share
+   so its short answers stay on one line. */
+table.data[data-nb="Post-lab"] td:last-child{white-space:normal}
+table.data[data-nb="Post-lab"] td:first-child{width:58%}
+table.data[data-nb="Post-lab"] td:last-child{width:42%}
+table.data tr.key td{color:var(--gold)}
+.math{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.4px;line-height:1.75;color:var(--txt);
+  background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-x:auto;white-space:pre;margin:8px 0}
+.math .c{color:var(--muted)}
+.math .h{color:var(--accent);font-weight:700}
+.math .g{color:var(--good);font-weight:700}
+.yieldbox{text-align:center;padding:10px 0 4px}
+.yieldbox .big{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.yieldbox .big.good{color:var(--good)}
+.yieldbox .cap{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-top:6px}
+.note{font-size:12.5px;color:var(--muted);line-height:1.6}
+.errlist{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:var(--muted);line-height:1.65}
+.errlist li{margin-bottom:4px}
+.errlist b{color:var(--txt);font-weight:650}
+.rfoot{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.rfoot .btn{min-width:170px}
+@media (max-width:880px){
+  .rfoot{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;margin:10px auto 0}
+  .rfoot .btn{min-width:0;width:100%}
+  .rhead{padding:18px 10px 24px}
+  .rhead h2{font-size:22px;text-wrap:balance}
+  .rhead p{text-wrap:balance}
+}
+@media (max-width:520px){ .rfoot{grid-template-columns:1fr;max-width:360px} }
+
+/* ---------- pre-lab and post-lab sheets ---------- */
+.prelab{max-width:900px;margin:0 auto;padding:14px 14px 60px}
+.plhead{text-align:center;padding:8px 6px 16px}
+.plhead h2{font-size:24px;margin:6px 0 4px}
+.plhead p{color:var(--muted);font-size:13.5px;margin:0}
+/* The name the work is recorded under: on the panel while it runs, and at the head of every sheet it prints. */
+.who{font-size:12px;color:var(--muted);font-weight:650;margin:5px 0 0;letter-spacing:.01em}
+#whoTag:empty{display:none}
+.pfoot .repeat{width:100%;margin-bottom:8px;font-size:12.5px;padding:8px 10px}
+.pfoot .repeat.arm{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card2))}
+.pfoot .repeat[disabled]{display:none}
+.pf{display:grid;grid-template-columns:1fr 176px;gap:6px 10px;align-items:center;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);margin-bottom:6px}
+.pf .plab{font-size:12.5px;color:var(--muted);font-weight:600}
+.pfield{display:flex;align-items:center;gap:6px;justify-self:end}
+.pfield input{width:96px;text-align:right;background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--txt);font:inherit;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;padding:6px 8px;outline:0}
+.pfield input:focus{border-color:var(--accent)}
+.pfield em{font-style:normal;font-size:11px;color:var(--muted);width:38px}
+.pfield input.ok{border-color:var(--good);color:var(--good)}
+.pfield input.bad{border-color:var(--bad);color:var(--bad)}
+.pf.ok{border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+.pf.bad{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.pf-fix{font-size:11px;color:var(--bad);grid-column:1/-1}
+.pf-fix:empty{display:none}
+.pf-fix.key{color:var(--gold)}
+.pf-fix .key{color:var(--gold)}
+/* A definition needs a sentence, not a number field: the term row stacks, and its answer is a text area. */
+.pf.stack{grid-template-columns:1fr;gap:6px}
+.pf.stack .pfield{justify-self:stretch}
+.pfield textarea{width:100%;min-height:48px;resize:vertical;background:var(--card);border:1px solid var(--line);
+  border-radius:8px;color:var(--txt);font:inherit;font-size:12.5px;line-height:1.5;padding:8px 10px;outline:0}
+.pfield textarea:focus{border-color:var(--accent)}
+.pf.ok .pfield textarea{border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+.pf.bad .pfield textarea{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.pf .picks{grid-column:1/-1}
+@media (max-width:600px){
+  .pf{grid-template-columns:1fr;gap:4px;padding:8px 10px}
+  .pfield{justify-self:stretch}
+  .pfield input{flex:1;width:auto;text-align:left}
+  .pfield em{width:46px;text-align:right}
+}
+.picks{display:flex;gap:7px;flex-wrap:wrap;margin:6px 0 2px}
+.picks .btn.on{border-color:var(--good);color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--card2))}
+.picks .btn.bad{border-color:var(--bad);color:var(--bad)}
+.scorebar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px}
+#prelabScore,#postlabScore{font-size:13px;font-weight:700;color:var(--muted)}
+#prelabScore.ok,#postlabScore.ok{color:var(--good)}
+#prelabScore.bad,#postlabScore.bad{color:var(--gold)}
+
+/* ---------- notebook ---------- */
+.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,7,15,.66);backdrop-filter:blur(3px)}
+.modalcard{width:100%;max-width:720px;max-height:86vh;background:var(--card);border:1px solid var(--line);
+  border-radius:20px 20px 0 0;display:flex;flex-direction:column;animation:slideup .22s ease-out}
+@keyframes slideup{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+.modalhead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.modalhead h2{font-size:16px;flex:1}
+.modalbody{overflow:auto;padding:14px 16px calc(20px + env(safe-area-inset-bottom))}
+/* Six columns in a 720px card: the hand-in sheet keeps them all, with tighter cells instead of a scroller. */
+.modalbody table.data{font-size:11.5px}
+.modalbody table.data td{padding:5px 3px}
+.modalbody h3{margin:14px 0 8px}
+.modalbody h3:first-of-type{margin-top:4px}
+.nbacts{display:flex;gap:8px;margin-top:16px}
+.nbacts .btn{flex:1}
+.nbid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.nbid label{display:flex;flex-direction:column;gap:3px;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.nbid input{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;color:var(--txt);font:inherit;font-size:12.5px;font-weight:600}
+.pdiscuss{width:100%;resize:vertical;background:var(--card2);border:1px solid var(--line);border-radius:10px;
+  color:var(--txt);font:inherit;font-size:13px;line-height:1.65;padding:10px 12px;outline:0}
+.pdiscuss:focus{border-color:var(--accent)}
+/* Printing hands in only the notebook, on a light page. */
+@media print{
+  /* With background graphics on, the root canvas (dark, from :root's color-scheme) inks the page
+     margins around the white sheet. A light root makes that canvas white, edge to edge, and body
+     inherits it. */
+  html:has(body.nb-open){color-scheme:light}
+  body.nb-open{background-image:none;
+    --bg:#fff;--card:#fff;--card2:#fff;--line:#c9d2e0;--txt:#101828;--muted:#475467;
+    --accent:#0b5fa5;--good:#067647;--bad:#b42318;--gold:#8a5a00}
+  body.nb-open .topbar,body.nb-open main,body.nb-open .modalhead,body.nb-open .nbacts,body.nb-open .toast{display:none !important}
+  body.nb-open .modal{position:static;inset:auto;background:none;backdrop-filter:none;display:block}
+  /* Printing during the card's open animation would ink it at partial opacity; print it settled. */
+  body.nb-open .modalcard{max-width:none;max-height:none;border:0;background:#fff;box-shadow:none;animation:none}
+  body.nb-open .modalbody{overflow:visible;padding:0}
+  /* The whole sheet is six parts of four loads, so it is tightened to sit on one page: the readings on the
+     first, the averages and the post-lab on the second. A split still repeats the column names. */
+  body.nb-open table.data td{padding:3px 4px;font-size:11px}
+  body.nb-open table.data thead th{break-after:avoid}
+  body.nb-open .nbid{margin-bottom:10px;padding-bottom:9px}
+  body.nb-open tr.part{break-after:avoid}
+  body.nb-open .errlist{font-size:11px;line-height:1.5}
+  body.nb-open h3{break-after:avoid}
+  body.nb-open .nb-break{break-before:page}
+  body.nb-open .pdiscuss{resize:none}
+  body.nb-open .nbid input{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;
+    padding:0 0 2px;color:var(--txt)}
+  body.nb-open .pdiscuss{background:none;border-color:var(--line)}
+  /* A pre-lab or post-lab sheet prints on its own light page. The top bar and the buttons go, so the page
+     reads like the paper it copies. */
+  html:has(body.sheet-print){color-scheme:light}
+  body.sheet-print{background-image:none;
+    --bg:#fff;--card:#fff;--card2:#fff;--line:#c9d2e0;--txt:#101828;--muted:#475467;
+    --accent:#0b5fa5;--good:#067647;--bad:#b42318;--gold:#8a5a00}
+  body.sheet-print .topbar,body.sheet-print .toast,body.sheet-print #modal,
+  body.sheet-print .scorebar .btn{display:none !important}
+  body.sheet-print .prelab{padding:0;max-width:none}
+  body.sheet-print .card{border:0;box-shadow:none;padding:0;margin-bottom:12px}
+  body.sheet-print .pf,body.sheet-print table.data tr{break-inside:avoid}
+  body.sheet-print input:focus,body.sheet-print textarea:focus{outline:0}
+  body.sheet-print .pfield input,body.sheet-print .pfield textarea{background:none;border:0;
+    border-bottom:1px solid var(--line);border-radius:0;color:var(--txt)}
+  body.sheet-print .pfield textarea{min-height:0}
+  @page{margin:14mm}
+}
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%) translateY(6px);bottom:24px;
+  background:var(--card);border:1px solid var(--line);color:var(--txt);padding:9px 15px;border-radius:12px;
+  font-size:13px;font-weight:600;box-shadow:var(--shadow);z-index:70;opacity:0;transition:.22s;pointer-events:none;max-width:88vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- calculator ---------- */
+.calc{
+  position:fixed; left:14px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:45;
+  width:min(336px, calc(100vw - 24px)); background:var(--card); border:1px solid var(--line);
+  border-radius:16px; box-shadow:var(--shadow); overflow:hidden; animation:pop .14s ease-out;
+  max-height:min(560px, calc(100dvh - 108px)); overflow-y:auto; overscroll-behavior:contain;
+}
+@keyframes pop{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}
+.calchead{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);cursor:grab;background:var(--card2);touch-action:none}
+.calchead .t{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);flex:1}
+.mini{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:3px 7px;font-size:11px;font-weight:800;color:var(--txt)}
+.mini.on{color:var(--accent);border-color:var(--accent)}
+.calcdisp{padding:9px 12px 7px;background:var(--card2);border-bottom:1px solid var(--line)}
+.calcdisp .expr{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--muted);min-height:19px;overflow-x:auto;white-space:nowrap}
+.calcdisp .out{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:25px;font-weight:800;text-align:right;min-height:33px;overflow-x:auto;white-space:nowrap}
+.calckeypad{padding:8px;display:grid;gap:5px}
+.calcgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.calckey{
+  border:1px solid var(--line);background:var(--card2);border-radius:9px;padding:11px 0;
+  font-size:14px;font-weight:700;text-align:center;user-select:none;color:var(--txt);
+}
+.calckey:active{background:color-mix(in srgb,var(--accent) 26%,var(--card2))}
+.calckey.op{color:var(--accent)}
+.calckey.fn{font-size:12px;color:var(--muted)}
+.calckey.eq{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+html[data-theme="light"] .calckey.eq{color:#fff}
+.calckey.clr{color:var(--bad)}
+.calcknow{font-size:10.5px;color:var(--muted);text-align:center;padding:0 0 2px}
+@media print{ .calc{display:none !important} }
+
+/* The force-time trace under the bench: the scale's reading while one pull plays out. */
+.trace{border-top:1px solid var(--line);background:var(--card2);padding:10px 14px 4px}
+.tracehead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:10.5px;
+  text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:800}
+.tracehead b{font-size:13px;letter-spacing:0;text-transform:none;color:var(--txt);font-variant-numeric:tabular-nums}
+.trace svg{display:block;width:100%;height:auto}
+.tracenote{margin:0;font-size:11.5px;line-height:1.5;color:var(--muted)}
+</style>
+<script>
+/* The saved theme goes on the root before first paint, so a light page never flashes dark. */
+try { if (localStorage.getItem('experiment-simulation.theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">μ</div>
+    <div>
+      <h1>Coefficient&nbsp;of Friction</h1>
+      <p class="sub"><span class="sublabel">Static &amp; kinetic friction · </span>fs = μs n &nbsp;·&nbsp; fk = μk n</p>
+    </div>
+  </div>
+  <span class="verchip" id="verChip"></span>
+  <button class="iconbtn" id="btnIntro">📘 Introduction</button>
+  <button class="iconbtn" id="btnPrelab">📝 Pre-lab</button>
+  <button class="iconbtn" id="btnPostlab">🧾 Post-lab</button>
+  <button class="iconbtn" id="btnNotebook">📓 Notebook</button>
+  <button class="iconbtn" id="btnCalc" title="Scientific calculator" aria-label="Scientific calculator">🧮 Calculator</button>
+  <button class="iconbtn" id="btnTheme" title="Switch to light theme" aria-label="Switch to light theme">☀️</button>
+</header>
+
+<div class="calc hidden" id="calcPanel" role="dialog" aria-label="Scientific calculator">
+  <div class="calchead" id="calcHead">
+    <span class="t">Scientific calculator</span>
+    <button class="mini on" id="calcAngle" title="Angle mode">deg</button>
+    <button class="mini" id="calcClose" aria-label="Close calculator">✕</button>
+  </div>
+  <div class="calcdisp">
+    <div class="expr" id="calcExpr">0</div>
+    <div class="out" id="calcOut">0</div>
+  </div>
+  <div class="calckeypad">
+    <div class="calcgrid" id="calcSci" style="margin-bottom:5px"></div>
+    <div class="calcgrid" id="calcMain"></div>
+    <div class="calcknow">drag the title bar to move · Ans = last result</div>
+  </div>
+</div>
+
+<main>
+<div class="app" id="labView">
+  <div class="benchcol">
+    <div class="benchhead">
+      <div class="rail" id="stepRail"></div>
+      <button class="btn" id="btnExport" title="Save the bench and the force-time graph as a PDF">⬇ Export bench + graph</button>
+    </div>
+    <div class="scene">
+      <div class="scenetag" id="sceneTag">Bench 1 · level board</div>
+      <svg id="scene" viewBox="0 0 960 400" role="img" aria-label="The friction board with the wooden block, brass weights and a spring scale"></svg>
+      <div class="caplegend"></div>
+      <div class="trace">
+        <div class="tracehead"><span>Force vs time</span><b id="traceNow">—</b></div>
+        <svg id="trace" viewBox="0 0 960 170" role="img" aria-label="Spring-scale reading against time for the pull"></svg>
+        <p class="tracenote" id="traceNote"></p>
+      </div>
+      <p class="benchsum" id="benchSummary"></p>
+    </div>
+    <div class="benchhead" style="margin-top:10px">
+      <div class="massstrip" id="massStrip"></div>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <div class="phead">
+      <span class="eyebrow" id="stepLabel">Step 1 of 6</span>
+      <h2 id="panelTitle">Static on the level board</h2>
+      <p class="who" id="whoTag"></p>
+    </div>
+    <div class="pbody" id="panelBody"></div>
+    <div class="pfoot">
+      <p class="gate" id="gateHint"></p>
+      <button class="btn ghost repeat" id="btnRepeat">↺ Repeat this part</button>
+      <button class="btn primary big" id="btnNext" disabled>Continue →</button>
+    </div>
+  </aside>
+</div>
+
+<section class="results hidden" id="resultsView"></section>
+<section class="prelab hidden" id="introView"></section>
+<section class="prelab hidden" id="prelabView"></section>
+<section class="prelab hidden" id="postlabView"></section>
+</main>
+
+<div class="modal hidden" id="modal" role="dialog" aria-modal="true">
+  <div class="modalcard">
+    <div class="modalhead">
+      <h2 id="modalTitle">Lab notebook</h2>
+      <button class="btn ghost" id="modalClose" style="padding:6px 10px">✕</button>
+    </div>
+    <div class="modalbody" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* Set to true only in the instructor copy. sync-lab.sh flips exactly this line to build
+   coefficient-of-friction-instructor.html; nothing else in the two files differs. */
+const INSTRUCTOR = true;
+/* Set to true only in the student copy (coefficient-of-friction-student.html), which records what
+   the bench measures and observes and calculates nothing; sync-pages.sh flips it. */
+const STUDENT = false;
+/* ==========================================================================
+   Coefficient of Friction Lab — static and kinetic friction
+     fs = μs n        fk = μk n
+   On the incline the board is raised RISER_CM over BOARD_CM, so
+     n = W cos θ      and the scale also carries W sin θ.
+   ========================================================================== */
+
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const f2 = v => (v == null || !isFinite(v) ? '—' : v.toFixed(2));
+const f3 = v => (v == null || !isFinite(v) ? '—' : v.toFixed(3));
+
+const G = 9.81;              /* m/s² */
+const BLOCK_G = 150;         /* the wooden block, in g */
+const WEIGHT_G = 100;        /* each brass weight, in g */
+const BOARD_CM = 90.0;       /* the friction board */
+const RISER_CM = 15.0;       /* the wooden block under one end, which makes the incline */
+const THETA = Math.asin(RISER_CM / BOARD_CM);
+const COS_T = Math.cos(THETA), SIN_T = Math.sin(THETA);
+const SCALE_STEP = 0.02;     /* N, the smallest division of the 5 N spring scale */
+const SCALE_MAX = 5;
+
+const LOADS = [
+  { w: 0, label: 'Block alone' },
+  { w: 1, label: '+ 1 weight' },
+  { w: 2, label: '+ 2 weights' },
+  { w: 3, label: '+ 3 weights' }
+];
+
+/* One entry per step. `value` is the true coefficient the board and faces give this part; the bench reads it
+   with a small scatter and the scale's own division, so the four readings of a part never agree exactly. */
+const PARTS = [
+  { id: 'A1', short: 'Static · level board',  face: 'broad',  incline: false, mode: 'static',  value: 0.352 },
+  { id: 'A2', short: 'Static · narrow face',  face: 'narrow', incline: false, mode: 'static',  value: 0.341 },
+  { id: 'A3', short: 'Static · incline',      face: 'broad',  incline: true,  mode: 'static',  value: 0.351 },
+  { id: 'A4', short: 'Static · paper face',   face: 'paper',  incline: false, mode: 'static',  value: 0.472 },
+  { id: 'B1', short: 'Kinetic · level board', face: 'broad',  incline: false, mode: 'kinetic', value: 0.284 },
+  { id: 'B2', short: 'Kinetic · incline',     face: 'broad',  incline: true,  mode: 'kinetic', value: 0.283 }
+];
+
+const STEPS = [
+  { t: 'Static on the level board', tag: 'Bench 1 · level board', hint: 'Pull the block on its broad wooden face and record the reading at the moment it starts to move, for all four loads.' },
+  { t: 'Turn the block on its side', tag: 'Bench 1 · narrow face', hint: 'The block on its side: a smaller contact area, and a different face of the wood. Record all four loads and compare the average with the broad face.' },
+  { t: 'Raise one end of the board', tag: 'Bench 1 · incline', hint: `A ${RISER_CM} cm riser under the ${BOARD_CM} cm board. The normal force is now W cos θ, and part of the pull is W sin θ. Record all four loads.` },
+  { t: 'Tape paper on the contact face', tag: 'Bench 1 · paper face', hint: 'Paper covers the wooden face. Record all four loads on this different surface.' },
+  { t: 'Kinetic on the level board', tag: 'Bench 1 · level board', hint: 'Pull the block at a steady speed and record the constant reading, for all four loads.' },
+  { t: 'Kinetic on the incline', tag: 'Bench 1 · incline', hint: 'A steady speed up the incline. Record the constant reading for all four loads.' }
+];
+
+/* ---------- experiment state ---------- */
+/* Both the boot state and restart() come from here, so the two cannot drift apart. */
+function defaults() {
+  const data = {};
+  PARTS.forEach(p => { data[p.id] = LOADS.map(() => null); });
+  return {
+    step: 0, load: 0, data, pull: null,
+    name: '', course: '', section: '',
+    terms: {}, nums: {}, markPre: {}, preScore: null,
+    post: {}, markPost: {}, postScore: null, discussion: ''
+  };
+}
+const S = defaults();
+
+function toast(msg, ms) {
+  const t = $('#toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), ms || 2100);
+}
+
+/* ---------- the model ---------- */
+/* The scatter is fixed by the part and the load, so a reload shows the same bench, and the instructor key
+   matches the numbers the student saw. */
+function hash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) / 4294967296;
+}
+const scatter = (id, w) => (hash(id + ':' + w) - 0.5) * 0.022;
+/* A reading error of its own, so the scale's 0.02 N division does not bias a part's mean: the four loads do not
+   all round the same way. */
+const pointer = (id, w) => (hash(id + ':' + w + ':r') - 0.5) * 0.014;
+
+/* What one pull reads. The block and its weights set W; the normal force and the part of the pull along the
+   slope follow from the board's angle; the scale then rounds to its own division. */
+function reading(part, w) {
+  const m = (BLOCK_G + w * WEIGHT_G) / 1000;
+  const W = m * G;
+  const n = part.incline ? W * COS_T : W;
+  const along = part.incline ? W * SIN_T : 0;
+  const mu = part.value + scatter(part.id, w);
+  const scale = Math.min(SCALE_MAX, Math.round((mu * n + along + pointer(part.id, w)) / SCALE_STEP) * SCALE_STEP);
+  const f = Math.max(0, scale - along);
+  return { m, W, n, along, scale, f, mu: f / n };
+}
+
+/* One place that turns the four readings of a part into its average. The coefficient card, the data table,
+   the bench summary and the post-lab answers all read this. */
+function stats(id) {
+  const rows = S.data[id].filter(Boolean);
+  if (!rows.length) return null;
+  const mus = rows.map(r => r.mu);
+  const mean = mus.reduce((a, b) => a + b, 0) / mus.length;
+  return {
+    rows, n: rows.length, mean,
+    min: Math.min(...mus), max: Math.max(...mus),
+    spread: Math.max(...mus) - Math.min(...mus)
+  };
+}
+const meanOf = id => { const st = stats(id); return st ? st.mean : null; };
+const partDone = id => S.data[id].every(Boolean);
+const allDone = () => PARTS.every(p => partDone(p.id));
+const doneCount = () => PARTS.filter(p => partDone(p.id)).length;
+
+/* ==========================================================================
+   The bench
+   ========================================================================== */
+const BENCH = 265;              /* the bench top, in scene units */
+const SCENE_H = 400;            /* the board is a low, wide rig; the bench face runs on below the captions so the
+                                   weight arrow has clear space where the incline puts the block lower */
+const BOARD_L = 140, BOARD_R = 760, BOARD_T = 12;     /* the friction board, seen from the side */
+const RISE = (BOARD_R - BOARD_L) * SIN_T;            /* the left end's lift on the riser */
+const DEG = THETA * 180 / Math.PI;
+const BLOCK_X = 250;                                 /* the block's place along the board */
+
+/* One pull, played from the click. Static: the reading climbs to the peak and the block gives way a little.
+   Kinetic: the reading reaches a steady value, then the block crosses the board at a constant speed. */
+const PULL_MS = { static: 1500, kinetic: 2800 };
+const SLIP_AT = 0.72;                            /* the static pull breaks free here */
+const RAMP_AT = 0.18;                            /* the kinetic pull reaches its steady reading here */
+const SLIP_DIST = 16;                            /* scene units the block gives way when it breaks free */
+const RIG_LEN = 314;                             /* from the block's right face: string, spring scale, handle */
+
+/* How far the block may slide. The rig has to end on the board: on the incline the board is tilted, so a rig that
+   runs past its end would tip down into the bench. The narrow face is shorter and leaves the block more room. */
+function slideDist(p) {
+  const bw = p.face === 'narrow' ? 60 : 118;
+  return Math.max(48, Math.min(140, BOARD_R - 12 - (BLOCK_X + bw + RIG_LEN)));
+}
+/* The marks the block leaves at equal times: a third of the way each. */
+const trailMarks = p => [1, 2, 3].map(i => (slideDist(p) * i) / 3);
+
+function defs() {
+  return `<defs>
+  <linearGradient id="benchtop" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#26364c"/><stop offset="1" stop-color="#111a28"/>
+  </linearGradient>
+  <radialGradient id="wallglow"><stop offset="0" stop-color="#123049" stop-opacity=".9"/><stop offset="1" stop-color="#0a1422" stop-opacity="0"/></radialGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#d09a63"/><stop offset=".55" stop-color="#c08a53"/><stop offset="1" stop-color="#a3713e"/>
+  </linearGradient>
+  <linearGradient id="woodside" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#a3713e"/><stop offset="1" stop-color="#7d5228"/>
+  </linearGradient>
+  <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f7fbff"/><stop offset="1" stop-color="#d9e6f2"/>
+  </linearGradient>
+  <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#8d6519"/><stop offset=".35" stop-color="#e8bc5e"/><stop offset=".6" stop-color="#f6d492"/><stop offset="1" stop-color="#9a7024"/>
+  </linearGradient>
+  <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#93aac1"/><stop offset=".5" stop-color="#5d748c"/><stop offset="1" stop-color="#37485c"/>
+  </linearGradient>
+  <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+    <stop offset=".28" stop-color="#fff" stop-opacity=".22"/>
+    <stop offset=".4" stop-color="#fff" stop-opacity=".04"/>
+    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  </defs>`;
+}
+
+const CAP_Y = BENCH + 68;
+const cap = (x, t) =>
+  `<text class="cap" x="${x}" y="${CAP_Y}" text-anchor="middle" font-size="12.5" font-weight="650" fill="#8ea2c6">${t}</text>`;
+
+function bg() {
+  return `<rect x="0" y="0" width="960" height="${SCENE_H}" fill="#0a1422"/>
+  <rect x="0" y="0" width="960" height="${SCENE_H}" fill="url(#wallglow)"/>
+  <rect x="0" y="${BENCH}" width="960" height="${SCENE_H - BENCH}" fill="url(#benchtop)"/>
+  <rect x="0" y="${BENCH}" width="960" height="2.5" fill="#4a6482"/>
+  <rect x="0" y="${BENCH + 2.5}" width="960" height="16" fill="#0d1726" opacity=".5"/>`;
+}
+
+/* A labelled arrow: the physics the part is about, drawn on the block. */
+function arrow(x1, y1, x2, y2, color, label, below) {
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  const bx = x2 - Math.cos(a) * 10, by = y2 - Math.sin(a) * 10;
+  return `<g stroke="${color}" stroke-width="3" stroke-linecap="round" fill="none">
+    <line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}"/>
+    <path d="M${x2} ${y2} L${bx - Math.sin(a) * 5.5} ${by + Math.cos(a) * 5.5} L${bx + Math.sin(a) * 5.5} ${by - Math.cos(a) * 5.5} Z" fill="${color}" stroke="none"/>
+  </g>
+  <text x="${(x1 + x2) / 2}" y="${below ? y2 + 20 : (y1 < y2 ? y1 - 10 : y2 - 12)}" text-anchor="middle"
+    font-size="12.5" font-weight="700" fill="${color}">${label}</text>`;
+}
+
+/* The spring scale: a hook on the block's string, a barrel, a window with the reading, and a needle that keeps
+   the last reading while the pull is held. */
+function springScale(hookX, cy, shown, needle) {
+  const x0 = hookX + 16, bw = 168, bh = 38;
+  return `<g>
+    <path d="M${hookX - 4} ${cy} q-9 -10 0 -18 q9 -8 0 -14" fill="none" stroke="#c6d3e3" stroke-width="3"/>
+    <rect x="${x0}" y="${cy - bh / 2}" width="${bw}" height="${bh}" rx="9" fill="url(#metal)" stroke="#2a3a4d"/>
+    <rect x="${x0 + 10}" y="${cy - 12}" width="${bw - 34}" height="24" rx="5" fill="#0b1624" stroke="#48627e"/>
+    <text id="scaleRead" x="${x0 + 14 + (bw - 34) / 2 - 6}" y="${cy + 5}" text-anchor="middle" font-size="15"
+      font-weight="800" fill="#8fe9c8" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">${f2(shown)}</text>
+    <text x="${x0 + bw - 16}" y="${cy + 5}" text-anchor="end" font-size="11" font-weight="700" fill="#c6d3e3">N</text>
+    <line id="needle" x1="${x0 + 10 + (bw - 34) * (needle / SCALE_MAX)}" y1="${cy - 12}" x2="${x0 + 10 + (bw - 34) * (needle / SCALE_MAX)}" y2="${cy + 12}" stroke="#ff6b8a" stroke-width="2.4"/>
+    <rect x="${x0}" y="${cy - bh / 2}" width="${bw}" height="${bh}" rx="9" fill="url(#sheen)"/>
+    <path d="M${x0 + bw} ${cy} q12 0 12 -9" fill="none" stroke="#9fb2c6" stroke-width="3.4"/>
+  </g>`;
+}
+
+function sceneSVG() {
+  const p = PARTS[S.step];
+  const w = S.load;
+  const rec = S.data[p.id][w];
+  const pulling = !!(S.pull && S.pull.id === p.id && S.pull.load === w);
+  const k = pulling ? S.pull.k : (rec ? 1 : 0);
+  const peak = pulling ? S.pull.peak : (rec ? rec.scale : 0);
+  const r = rec || reading(p, w);
+  /* The scale reads the force of this moment. After a static pull it holds the reading it fell to, not the peak:
+     the peak is what the record keeps, and the trace marks it. */
+  const shown = pulling ? pullForce(p.mode, peak, k) : (rec ? pullForce(p.mode, rec.scale, 1) : 0);
+  const fNow = Math.max(0, shown - r.along);
+  const off = (pulling || rec) ? pullOffset(p, k) : 0;
+  /* Before a pull there is no reading yet, so the applied and friction arrows carry no number. */
+  const have = !!rec;
+  const tilt = p.incline ? ` transform="rotate(${(-DEG).toFixed(2)} ${BOARD_R} ${BENCH})"` : '';
+
+  /* The block: a broad face is wide and low, the narrow face is a taller cube, paper wraps the wide face. */
+  const bh = p.face === 'narrow' ? 62 : 46;
+  const bw = p.face === 'narrow' ? 60 : 118;
+  const top = BENCH - BOARD_T;              /* the board's top surface, board-local */
+  const by = top - bh;                      /* the block's top, board-local */
+  const mid = top - bh / 2;
+  const brass = LOADS[w].w;
+  const strings = `<line x1="${BLOCK_X + bw}" y1="${mid}" x2="${BLOCK_X + bw + 118}" y2="${mid}" stroke="#c6d3e3" stroke-width="2.4"/>`;
+  /* Kinetic: the marks the block leaves at equal times. Even spacing on the board is what a constant speed
+     looks like, so the eye can check it against the block's own motion. */
+  const trail = p.mode === 'kinetic' && (pulling || rec)
+    ? trailMarks(p).map((m, i) => `<line id="trail${i}" x1="${BLOCK_X + m}" y1="${top + 1.5}" x2="${BLOCK_X + m}" y2="${top + 10.5}"
+        stroke="#8fe9c8" stroke-width="4.5" stroke-linecap="round" opacity="${off >= m ? .85 : 0}"/>`).join('')
+    : '';
+
+  const weights = Array.from({ length: brass }, (_, i) => {
+    const cx = BLOCK_X + bw / 2 + (i - (brass - 1) / 2) * 28;
+    return `<ellipse cx="${cx}" cy="${by - 9}" rx="12.5" ry="4.4" fill="url(#brass)" stroke="#7a5716" stroke-width="1"/>
+      <rect x="${cx - 12.5}" y="${by - 18}" width="25" height="9" fill="url(#brass)" stroke="#7a5716" stroke-width="1"/>
+      <ellipse cx="${cx}" cy="${by - 18}" rx="12.5" ry="4.4" fill="#e8bc5e" stroke="#7a5716" stroke-width="1"/>`;
+  }).join('');
+
+  const paperSheet = p.face === 'paper'
+    ? `<rect x="${BLOCK_X - 3}" y="${top - 5}" width="${bw + 6}" height="7" rx="1.5" fill="url(#paper)" stroke="#b9c9d8"/>
+       <rect x="${BLOCK_X + bw}" y="${by + 6}" width="7" height="${bh}" rx="1.5" fill="url(#paper)" stroke="#b9c9d8"/>
+       <rect x="${BLOCK_X - 10}" y="${by}" width="7" height="${bh}" rx="1.5" fill="url(#paper)" stroke="#b9c9d8"/>`
+    : '';
+
+  return `${defs()}
+  ${bg()}
+
+  ${p.incline ? `<rect x="${BOARD_L + 8}" y="${BENCH - RISE}" width="42" height="${RISE}" rx="3" fill="url(#woodside)" stroke="#5e3d1c"/>
+    <line x1="${BOARD_L + 8}" y1="${BENCH - RISE * .55}" x2="${BOARD_L + 50}" y2="${BENCH - RISE * .55}" stroke="#8a5c2c" stroke-width="1.2" opacity=".7"/>` : ''}
+
+  <g${tilt}>
+    <rect x="${BOARD_L}" y="${top}" width="${BOARD_R - BOARD_L}" height="${BOARD_T}" rx="2" fill="url(#wood)" stroke="#6d4a24"/>
+    ${Array.from({ length: 9 }, (_, i) =>
+      `<line x1="${BOARD_L + 24 + i * 68}" y1="${top + 2.2}" x2="${BOARD_L + 24 + i * 68}" y2="${top + BOARD_T - 2.2}" stroke="#8a5c2c" stroke-width=".9" opacity=".45"/>`).join('')}
+    <rect x="${BOARD_L}" y="${top}" width="${BOARD_R - BOARD_L}" height="3" fill="#e2b184" opacity=".5"/>
+
+    ${trail}
+    <g id="pullGroup" transform="translate(${off.toFixed(1)} 0)">
+      ${paperSheet}
+      <g>
+        <rect x="${BLOCK_X}" y="${by}" width="${bw}" height="${bh}" rx="3" fill="url(#wood)" stroke="#6d4a24" stroke-width="1.4"/>
+        <rect x="${BLOCK_X + 6}" y="${by + 5}" width="${bw - 12}" height="${bh - 10}" rx="2" fill="url(#sheen)"/>
+        ${Array.from({ length: Math.max(2, Math.round(bw / 30)) }, (_, i) =>
+          `<line x1="${BLOCK_X + 10 + i * 28}" y1="${by + 4}" x2="${BLOCK_X + 10 + i * 28}" y2="${by + bh - 4}" stroke="#a3713e" stroke-width=".8" opacity=".5"/>`).join('')}
+      </g>
+      ${weights}
+      ${strings}
+      ${springScale(BLOCK_X + bw + 118, mid, shown, shown)}
+
+      ${arrow(BLOCK_X + bw + 26, mid - 26, BLOCK_X + bw + 108, mid - 26, '#4fb8ff', have ? `F = ${f2(shown)} N` : 'F', false)}
+      ${arrow(BLOCK_X - 8, top - 14, BLOCK_X - 78, top - 14, '#fb7185', have ? `f = ${f2(fNow)} N` : 'f', false)}
+      ${arrow(BLOCK_X + bw / 2, by - (brass ? 26 : 6), BLOCK_X + bw / 2, by - (brass ? 66 : 46), '#34d399', `n = ${f2(r.n)} N`, false)}
+      ${arrow(BLOCK_X + bw / 2, top + 8, BLOCK_X + bw / 2, top + 50, '#fbbf24', '', true)}
+      <text x="${BLOCK_X + bw / 2 + 12}" y="${top + 30}" font-size="12.5" font-weight="700" fill="#fbbf24">W = ${f2(r.W)} N</text>
+    </g>
+  </g>
+
+  ${p.incline ? `<line x1="${BOARD_L}" y1="${BENCH - RISE}" x2="${BOARD_L}" y2="${BENCH}" stroke="#5a7692" stroke-dasharray="4 4"/>
+    <text x="${BOARD_L - 8}" y="${BENCH - RISE / 2 + 4}" text-anchor="end" font-size="11.5" fill="#8ea2c6">h = ${RISER_CM.toFixed(1)} cm</text>` : ''}
+
+  ${cap(BOARD_L + 40, p.face === 'paper' ? 'paper on wood' : (p.face === 'narrow' ? 'wood · narrow face' : 'wood · broad face'))}
+  ${cap(BOARD_R - 120, p.incline ? `board ${BOARD_CM.toFixed(1)} cm on a riser · θ = ${DEG.toFixed(1)}°` : `board ${BOARD_CM.toFixed(1)} cm`)}`;
+}
+/* ==========================================================================
+   The lab view
+   ========================================================================== */
+function renderRail() {
+  $('#stepRail').innerHTML = PARTS.map((p, i) => {
+    const cls = partDone(p.id) ? 'done' : (i === S.step ? 'now' : '');
+    return `<span class="pill ${cls}"><b>${i + 1}</b>${p.short}</span>`;
+  }).join('');
+}
+
+function renderStrip() {
+  const p = PARTS[S.step];
+  const r = S.data[p.id][S.load] || reading(p, S.load);
+  $('#massStrip').innerHTML = [
+    `block <b>${BLOCK_G} g</b>`,
+    `weights <b>${LOADS[S.load].w} × ${WEIGHT_G} g</b>`,
+    `W <b>${f2(r.W)} N</b>`,
+    `n <b>${f2(r.n)} N</b>`,
+    `θ <b>${p.incline ? DEG.toFixed(1) : '0.0'}°</b>`
+  ].map(t => `<span class="mchip">${t}</span>`).join('');
+}
+
+/* The bench line under the scene. It states the same numbers the card and the table show, from the same
+   function, so the three cannot disagree. */
+function summaryText() {
+  const p = PARTS[S.step], st = stats(p.id);
+  const r = S.data[p.id][S.load] || reading(p, S.load);
+  const where = p.incline
+    ? `On the incline (θ = ${DEG.toFixed(1)}°), n = W cos θ = ${f2(r.n)} N, and the scale carries W sin θ = ${f2(r.along)} N as well as the friction.`
+    : `On the level board the normal force is the block's weight, n = W = ${f2(r.n)} N.`;
+  const head = STUDENT
+    ? `${p.short}: ${st ? st.n : 0} of 4 loads recorded.`
+    : (st
+      ? `${p.short}: ${st.n} of 4 loads recorded, μ = ${f3(st.mean)} (range ${f3(st.min)}–${f3(st.max)}).`
+      : `${p.short}: no readings yet.`);
+  return `${head} ${where}`;
+}
+
+function panelHTML() {
+  const p = PARTS[S.step], st = stats(p.id);
+  const rec = S.data[p.id][S.load];
+  const loadBtns = LOADS.map((l, i) => {
+    const got = S.data[p.id][i];
+    return `<button class="btn${i === S.load ? ' on' : ''}" data-load="${i}" ${S.pull ? 'disabled' : ''}>
+      ${l.label}<br><span class="small">${got ? f2(got.scale) + ' N' : 'not pulled'}</span></button>`;
+  }).join('');
+  const checks = LOADS.map((l, i) => {
+    const got = S.data[p.id][i];
+    const detail = !got ? '' : (STUDENT ? ` — F = ${f2(got.scale)} N` : ` — F = ${f2(got.scale)} N, μ = ${f3(got.mu)}`);
+    return `<li class="${got ? 'done' : ''}">${l.label}${detail}</li>`;
+  }).join('');
+  const obs = rec
+    ? (STUDENT
+      ? `<div class="obs got">F = ${f2(rec.scale)} N recorded for ${LOADS[S.load].label.toLowerCase()}.</div>`
+      : `<div class="obs got">${p.mode === 'static' ? 'Peak F' : 'F'} = ${f2(rec.scale)} N, n = ${f2(rec.n)} N → μ${p.mode === 'static' ? 's' : 'k'} = ${f3(rec.mu)}</div>`)
+    : `<div class="obs">${p.mode === 'static'
+      ? 'The scale climbs until the block slips. The reading at that moment is the maximum static friction.'
+      : 'The scale holds steady while the block slides. That constant reading is the kinetic friction.'}</div>`;
+  return `<p class="instr">${STEPS[S.step].hint}</p>
+  <div class="task active">
+    <div class="taskhead"><span>Load on the block</span><span class="tag">${st ? st.n : 0} / 4</span></div>
+    <div class="grid2">${loadBtns}</div>
+  </div>
+  <div class="task">
+    <div class="taskhead"><span>${p.mode === 'static' ? 'Pull until it just moves' : 'Pull at a steady speed'}</span><span class="tag">${p.incline ? 'incline' : 'level'}</span></div>
+    ${rec
+      ? `<button class="btn big" id="btnRedo">↺ Measure this load again</button>`
+      : `<button class="btn primary big" id="btnPull" ${S.pull ? 'disabled' : ''}>${S.pull ? 'Pulling…' : 'Pull the block'}</button>`}
+    ${obs}
+  </div>
+  <ul class="checks">${checks}</ul>`;
+}
+
+function bindPanel() {
+  document.querySelectorAll('[data-load]').forEach(b => {
+    b.onclick = () => { if (S.pull) return; S.load = Number(b.dataset.load); render(); };
+  });
+  const pullBtn = $('#btnPull');
+  if (pullBtn) pullBtn.onclick = pullBlock;
+  /* A reading can be taken again: clear this one load and pull it once more. */
+  const redo = $('#btnRedo');
+  if (redo) redo.onclick = () => {
+    const p = PARTS[S.step];
+    S.data[p.id][S.load] = null;
+    render();
+    pullBlock();
+  };
+}
+
+/* A pull is one timeline. k runs from 0 to 1 over PULL_MS, and both the block's place and the scale's
+   reading are functions of it, so the picture and the trace can never tell different stories. */
+function pullForce(mode, peak, k) {
+  if (!peak) return 0;
+  if (mode === 'static') {
+    if (k <= SLIP_AT) return peak * (k / SLIP_AT);
+    /* The block breaks free: the reading drops at once to what it takes to keep it moving. */
+    if (k < SLIP_AT + 0.06) return peak * (1 - 0.22 * (k - SLIP_AT) / 0.06);
+    return peak * 0.78;
+  }
+  return k < RAMP_AT ? peak * (k / RAMP_AT) : peak;
+}
+
+function pullOffset(p, k) {
+  if (p.mode === 'static') {
+    /* Still until the peak, then it gives way and stops again a little forward. */
+    return k <= SLIP_AT ? 0 : SLIP_DIST * Math.min(1, (k - SLIP_AT) / 0.16);
+  }
+  /* Nothing while the reading climbs, then a steady speed to the end of the pull. */
+  return k <= RAMP_AT ? 0 : slideDist(p) * ((k - RAMP_AT) / (1 - RAMP_AT));
+}
+
+let pullFrame = 0;
+
+function pullBlock() {
+  const p = PARTS[S.step], li = S.load;
+  if (S.pull || S.data[p.id][li]) return;
+  const r = reading(p, li);
+  S.pull = { id: p.id, load: li, peak: r.scale, k: 0, t0: performance.now(), dur: PULL_MS[p.mode] };
+  render();
+  pullFrame = requestAnimationFrame(stepPull);
+}
+
+function stepPull() {
+  const a = S.pull;
+  if (!a) return;
+  a.k = clamp((performance.now() - a.t0) / a.dur, 0, 1);
+  paintPull(a);
+  if (a.k >= 1) arrive(PARTS[S.step], a.load);
+  else pullFrame = requestAnimationFrame(stepPull);
+}
+
+/* What one frame changes: the block's place, the scale, the trail marks and the trace. The rest of the scene is
+   left alone, so the board and the weights are not rebuilt sixty times a second. */
+function paintPull(a) {
+  const p = PARTS.find(x => x.id === a.id) || PARTS[S.step];
+  const off = pullOffset(p, a.k);
+  const f = pullForce(p.mode, a.peak, a.k);
+  const g = document.getElementById('pullGroup');
+  if (g) g.setAttribute('transform', `translate(${off.toFixed(1)} 0)`);
+  const read = document.getElementById('scaleRead');
+  if (read) read.textContent = f2(f);
+  const nd = document.getElementById('needle');
+  if (nd) {
+    const bw = p.face === 'narrow' ? 60 : 118;
+    const nx = BLOCK_X + bw + 118 + 16 + 10 + (168 - 34) * (f / SCALE_MAX);
+    nd.setAttribute('x1', nx.toFixed(1));
+    nd.setAttribute('x2', nx.toFixed(1));
+  }
+  trailMarks(p).forEach((m, i) => {
+    const t = document.getElementById('trail' + i);
+    if (t) t.setAttribute('opacity', off >= m ? '.85' : '0');
+  });
+  renderTrace();
+}
+
+function arrive(p, li) {
+  if (!p) return;
+  cancelAnimationFrame(pullFrame);
+  pullFrame = 0;
+  S.data[p.id][li] = reading(p, li);
+  S.pull = null;
+  render();
+}
+
+/* The trace under the bench: the scale's reading against time, for the pull that is playing or the one this
+   load recorded. Time runs 0 to the pull's own length, so the static and kinetic shapes sit on one axis. */
+function traceSVG(mode, peak, k) {
+  const W = 960, H = 170, L = 62, R = 26, T = 18, B = 30;
+  const maxF = Math.max(0.6, peak * 1.3);
+  const x = t => L + t * (W - L - R);
+  const y = f => T + (1 - f / maxF) * (H - T - B);
+  const col = mode === 'static' ? '#4fb8ff' : '#34d399';
+  let s = '';
+  [0, 0.5, 1].forEach(part => {
+    const gy = y(part * maxF);
+    s += `<line x1="${L}" y1="${gy}" x2="${W - R}" y2="${gy}" stroke="#1e2c44" stroke-width="1"/>`;
+    s += `<text x="${L - 8}" y="${gy + 4}" text-anchor="end" font-size="11" fill="#8ea2c6">${f2(part * maxF)}</text>`;
+  });
+  s += `<line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="#44546c" stroke-width="1.2"/>`;
+  s += `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="#44546c" stroke-width="1.2"/>`;
+  s += `<text x="${L - 8}" y="${T - 4}" text-anchor="end" font-size="10.5" font-weight="700" fill="#8ea2c6">F (N)</text>`;
+  s += `<text x="${L}" y="${H - 10}" font-size="10.5" fill="#8ea2c6">0</text>`;
+  s += `<text x="${W - R}" y="${H - 10}" text-anchor="end" font-size="10.5" fill="#8ea2c6">${(PULL_MS[mode] / 1000).toFixed(1)} s</text>`;
+
+  if (!peak) {
+    s += `<text x="${(L + W - R) / 2}" y="${(T + H - B) / 2 + 4}" text-anchor="middle" font-size="12.5" fill="#61758f">Pull the block to draw the trace.</text>`;
+    return s;
+  }
+
+  s += `<line x1="${L}" y1="${y(peak)}" x2="${W - R}" y2="${y(peak)}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 4" opacity=".7"/>`;
+  s += `<text x="${W - R}" y="${y(peak) - 7}" text-anchor="end" font-size="11.5" font-weight="700" fill="${col}">peak ${f2(peak)} N</text>`;
+  const mark = x(mode === 'static' ? SLIP_AT : RAMP_AT);
+  s += `<line x1="${mark}" y1="${T}" x2="${mark}" y2="${H - B}" stroke="#8ea2c6" stroke-width="1" stroke-dasharray="3 4" opacity=".7"/>`;
+  s += `<text x="${mark + 6}" y="${T + 12}" font-size="11" fill="#8ea2c6">${mode === 'static' ? 'block slips' : 'steady speed'}</text>`;
+
+  if (k > 0) {
+    const pts = [];
+    for (let i = 0; i <= 48; i++) {
+      const t = (i / 48) * k;
+      pts.push(`${x(t).toFixed(1)},${y(pullForce(mode, peak, t)).toFixed(1)}`);
+    }
+    s += `<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const last = pts[pts.length - 1].split(',');
+    s += `<circle cx="${last[0]}" cy="${last[1]}" r="4.5" fill="${col}"/>`;
+  }
+  return s;
+}
+
+function renderTrace() {
+  const p = PARTS[S.step], w = S.load;
+  const rec = S.data[p.id][w];
+  const pulling = !!(S.pull && S.pull.id === p.id && S.pull.load === w);
+  const k = pulling ? S.pull.k : (rec ? 1 : 0);
+  const peak = pulling ? S.pull.peak : (rec ? rec.scale : 0);
+  const t = $('#trace');
+  if (t) t.innerHTML = traceSVG(p.mode, peak, k);
+  const now = $('#traceNow');
+  if (now) now.textContent = !peak ? '—' : `${f2(pullForce(p.mode, peak, k))} N`;
+  const note = $('#traceNote');
+  if (note) {
+    note.textContent = p.mode === 'static'
+      ? 'The reading climbs while the block is still. It peaks at the moment the block slips, then falls: the block is moving, and kinetic friction is smaller.'
+      : 'The reading rises to a steady value and stays there while the block moves at a constant speed.';
+  }
+}
+
+function render() {
+  renderRail();
+  $('#sceneTag').textContent = STEPS[S.step].tag;
+  $('#scene').innerHTML = sceneSVG();
+  $('#benchSummary').textContent = summaryText();
+  renderTrace();
+  const who = $('#whoTag');
+  if (who) who.textContent = [String(S.name || '').trim(), String(S.course || '').trim()].filter(Boolean).join(' · ');
+  const rep = $('#btnRepeat');
+  if (rep) rep.disabled = !!S.pull || !stats(PARTS[S.step].id);
+  $('#stepLabel').textContent = `Step ${S.step + 1} of ${STEPS.length}`;
+  $('#panelTitle').textContent = STEPS[S.step].t;
+  $('#panelBody').innerHTML = panelHTML();
+  const legend = $('.caplegend');
+  if (legend) {
+    const p = PARTS[S.step];
+    const face = { broad: 'wood · broad face', narrow: 'wood · narrow face', paper: 'paper on wood' }[p.face];
+    legend.textContent = `${face}. ${p.incline ? `Board on the ${RISER_CM.toFixed(1)} cm riser, θ = ${DEG.toFixed(1)}°.` : `Board flat, ${BOARD_CM.toFixed(1)} cm.`}`;
+  }
+  renderStrip();
+  const done = partDone(PARTS[S.step].id);
+  const last = S.step === STEPS.length - 1;
+  $('#btnNext').disabled = !done;
+  $('#btnNext').textContent = last ? 'See the results →' : 'Continue →';
+  $('#gateHint').textContent = done ? '' : 'Record all four loads to continue.';
+  bindPanel();
+}
+
+function showView(id) {
+  ['labView', 'resultsView', 'introView', 'prelabView', 'postlabView']
+    .forEach(v => $('#' + v).classList.toggle('hidden', v !== id));
+  window.scrollTo({ top: 0 });
+}
+
+/* ==========================================================================
+   PDF export
+   A sheet, the notebook or the bench leaves as a PDF file, written here in the page. The text is drawn on a
+   canvas with the student's name at the head, the bench and its graph come in as pictures, and the canvas is
+   cut into A4 pages. Nothing goes to a server.
+   ========================================================================== */
+const A4 = { w: 595.28, h: 841.89 };
+const SHEET_W = 1240, SHEET_PAD = 72, SHEET_INNER = SHEET_W - SHEET_PAD * 2;
+const FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+const INK = '#101828', SOFT = '#475467', RULE = '#d0d5dd', GOOD = '#067647', BAD = '#b42318';
+const safeFile = () => (String(S.name || '').trim() || 'student').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+
+/* The name line that heads every file. */
+const whoText = () => {
+  const bits = [];
+  if (hasName()) bits.push('Name: ' + S.name.trim());
+  if (String(S.course || '').trim()) bits.push('Course: ' + S.course.trim());
+  if (String(S.section || '').trim()) bits.push('Section: ' + S.section.trim());
+  return bits.join(' · ');
+};
+
+/* A white sheet that grows as it is written on, then is cut to the height it used. */
+function sheet() {
+  const c = document.createElement('canvas');
+  c.width = SHEET_W;
+  c.height = 6000;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  let y = SHEET_PAD;
+  const font = (size, weight) => `${weight || 400} ${size}px ${FONT}`;
+  const wrap = (txt, f, max) => {
+    g.font = f;
+    const out = [];
+    String(txt == null ? '' : txt).split('\n').forEach(par => {
+      let line = '';
+      par.trim().split(/\s+/).forEach(word => {
+        const next = line ? line + ' ' + word : word;
+        if (g.measureText(next).width > max && line) { out.push(line); line = word; }
+        else line = next;
+      });
+      out.push(line);
+    });
+    return out;
+  };
+  return {
+    h1(t) { g.fillStyle = INK; g.font = font(38, 700); g.fillText(t, SHEET_PAD, y + 38); y += 54; },
+    h2(t) { y += 12; g.fillStyle = INK; g.font = font(23, 700); g.fillText(t, SHEET_PAD, y + 24); y += 38; },
+    who(t) { g.fillStyle = SOFT; g.font = font(17, 600); g.fillText(t, SHEET_PAD, y + 17); y += 32; },
+    p(t, o) {
+      o = o || {};
+      g.fillStyle = o.color || SOFT;
+      g.font = font(o.size || 18, o.bold ? 700 : 400);
+      wrap(t, g.font, SHEET_INNER).forEach(line => { g.fillText(line, SHEET_PAD, y + 18); y += o.bold ? 26 : 27; });
+      y += o.tight ? 2 : 7;
+    },
+    /* A question on the left and its answer on the right, as the post-lab sheet reads. */
+    pair(label, value) {
+      const lf = font(18), rf = font(18, 700);
+      const L = wrap(label, lf, SHEET_INNER * 0.6);
+      const R = wrap(value == null || value === '' ? '—' : value, rf, SHEET_INNER * 0.34);
+      g.font = lf;
+      g.fillStyle = SOFT;
+      L.forEach((t, i) => g.fillText(t, SHEET_PAD, y + 18 + i * 26));
+      g.font = rf;
+      g.fillStyle = INK;
+      R.forEach((t, i) => g.fillText(t, SHEET_PAD + SHEET_INNER * 0.63, y + 18 + i * 26));
+      y += Math.max(L.length, R.length) * 26 + 9;
+    },
+    table(head, rows, widths) {
+      const xs = [];
+      let acc = 0;
+      widths.forEach(w => { xs.push(SHEET_PAD + acc * SHEET_INNER); acc += w; });
+      g.font = font(15, 700);
+      g.fillStyle = '#667085';
+      head.forEach((t, i) => g.fillText(t, xs[i], y + 16));
+      y += 22;
+      g.strokeStyle = RULE;
+      g.beginPath();
+      g.moveTo(SHEET_PAD, y);
+      g.lineTo(SHEET_PAD + SHEET_INNER, y);
+      g.stroke();
+      y += 5;
+      rows.forEach(r => {
+        r.forEach((t, i) => {
+          if (t == null) return;
+          g.fillStyle = i === 0 ? SOFT : INK;
+          g.font = font(17, i === 0 ? 400 : 700);
+          g.fillText(String(t), xs[i], y + 18);
+        });
+        y += 28;
+      });
+      y += 9;
+    },
+    image(cv) {
+      const h = cv.height * (SHEET_INNER / cv.width);
+      if (y + h > 5900) return;
+      g.drawImage(cv, SHEET_PAD, y, SHEET_INNER, h);
+      y += h + 14;
+    },
+    finish() {
+      const h = Math.min(6000, Math.ceil(y + SHEET_PAD));
+      const out = document.createElement('canvas');
+      out.width = SHEET_W;
+      out.height = h;
+      out.getContext('2d').drawImage(c, 0, 0);
+      return out;
+    }
+  };
+}
+
+/* The browser can compress the picture, which keeps a four-page file near a hundred kilobytes. */
+async function deflate(bytes) {
+  if (typeof CompressionStream === 'undefined') return null;
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/* A4 pages, one picture each, written by hand: catalog, page tree, then per page a page, an image and the little
+   stream that lays the image on the paper. */
+async function pdfFromCanvas(canvas) {
+  const pageH = Math.floor(canvas.width * (A4.h / A4.w));
+  const w = canvas.width;
+  const px = canvas.getContext('2d').getImageData(0, 0, w, canvas.height).data;
+  const blank = y => {
+    const row = y * w * 4, end = row + w * 4;
+    for (let i = row; i < end; i += 8) {
+      if (px[i] < 250 || px[i + 1] < 250 || px[i + 2] < 250) return false;
+    }
+    return true;
+  };
+  /* A page ends on a blank row just above its own height, so no line is cut in two and no page is too tall. */
+  const cuts = [0];
+  while (cuts[cuts.length - 1] + pageH < canvas.height) {
+    const edge = cuts[cuts.length - 1] + pageH;
+    let pick = edge;
+    for (let d = 1; d <= 170; d++) {
+      if (blank(edge - d)) { pick = edge - d; break; }
+    }
+    cuts.push(pick);
+  }
+  cuts.push(canvas.height);
+  const pages = [];
+  for (let n = 0; n < cuts.length - 1; n++) {
+    const top = cuts[n], h = cuts[n + 1] - top;
+    const rgb = new Uint8Array(w * h * 3);
+    for (let y = 0, j = 0, src = top * w * 4; y < h; y++) {
+      for (let x = 0; x < w; x++, src += 4) { rgb[j++] = px[src]; rgb[j++] = px[src + 1]; rgb[j++] = px[src + 2]; }
+    }
+    const zip = await deflate(rgb);
+    pages.push({ w, h, bytes: zip || rgb, filter: zip ? '/Filter/FlateDecode' : '' });
+  }
+  const enc = new TextEncoder();
+  const parts = [];
+  let len = 0;
+  const add = b => { parts.push(b); len += b.length; };
+  const addS = s => add(enc.encode(s));
+  const offsets = [];
+  const obj = (n, head, body) => {
+    offsets[n] = len;
+    addS(n + ' 0 obj\n' + head);
+    if (body) { add(body); addS('\nendstream'); }
+    addS('\nendobj\n');
+  };
+  addS('%PDF-1.4\n');
+  const kids = pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ');
+  obj(1, '<</Type/Catalog/Pages 2 0 R>>');
+  obj(2, `<</Type/Pages/Kids[${kids}]/Count ${pages.length}>>`);
+  pages.forEach((pg, i) => {
+    const pn = 3 + i * 3, im = pn + 1, cs = pn + 2;
+    obj(pn, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${A4.w} ${A4.h}]`
+      + `/Resources<</XObject<</Im0 ${im} 0 R>>>>/Contents ${cs} 0 R>>`);
+    obj(im, `<</Type/XObject/Subtype/Image/Width ${pg.w}/Height ${pg.h}/ColorSpace/DeviceRGB`
+      + `/BitsPerComponent 8${pg.filter}/Length ${pg.bytes.length}>>\nstream\n`, pg.bytes);
+    const ph = pg.h * (A4.w / pg.w);
+    const stream = `q ${A4.w} 0 0 ${ph} 0 ${A4.h - ph} cm /Im0 Do Q`;
+    obj(cs, `<</Length ${stream.length}>>\nstream\n${stream}\nendstream`);
+  });
+  const xref = len;
+  let table = 'xref\n0 ' + (pages.length * 3 + 3) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= pages.length * 3 + 2; i++) {
+    table += String(offsets[i] || 0).padStart(10, '0') + ' 00000 n \n';
+  }
+  addS(table);
+  addS(`trailer\n<</Size ${pages.length * 3 + 3}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+function saveFile(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/* The page hands the file to the browser but cannot see what the browser does with it: a block leaves no signal.
+   So it says only what is certain, the file is made, and tells the student where to look and what to do if it is
+   missing. It never says the file was saved. */
+function finishPDF(s, label) {
+  const file = `cof-${label}-${safeFile()}.pdf`;
+  pdfFromCanvas(s.finish())
+    .then(blob => {
+      saveFile(blob, file);
+      toast('Made ' + file + '. Look in Downloads. If it is not there, allow downloads for this page and send it again.', 8000);
+    })
+    .catch(e => toast('The PDF could not be made: ' + e.message));
+}
+
+/* An SVG from the page as a canvas. No HTML goes in, so the picture stays clean and the canvas can be read. */
+function svgCanvas(el, scale) {
+  const box = el.getBoundingClientRect();
+  const w = Math.round(box.width) || 960, h = Math.round(box.height) || 400;
+  const xml = new XMLSerializer().serializeToString(el)
+    .replace('<svg ', `<svg style="font-family:${FONT.replace(/"/g, '&quot;')}" `);
+  const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
+  return new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = Math.round(w * scale);
+      c.height = Math.round(h * scale);
+      const g = c.getContext('2d');
+      g.fillStyle = '#0a1422';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('the picture could not be drawn')); };
+    img.src = url;
+  });
+}
+
+function exportPrelabPDF() {
+  if (!hasName()) { askName(exportPrelabPDF); return; }
+  const s = sheet();
+  s.h1('Pre-lab · coefficient of friction');
+  s.who(whoText());
+  s.p('Experiment 4. Answer the assignment before you start pulling the block.', { color: SOFT });
+  s.h2('1 · Define the terms');
+  PRELAB_TERMS.forEach((t, i) => {
+    const marked = S.markPre.term ? S.markPre.term[i] : null;
+    s.p((i + 1) + '. ' + t.term, { bold: true, size: 19, color: INK, tight: true });
+    s.p('Your answer: ' + (S.terms[i] || '—'));
+    if (marked != null) s.p('Model answer: ' + t.model, { color: marked ? GOOD : BAD });
+  });
+  s.h2('2 · Two numbers');
+  PRELAB_NUMS.forEach((q, i) => {
+    s.p((i + 1) + '. ' + q.ask, { bold: true, size: 19, color: INK, tight: true });
+    s.p('Your answer: ' + (S.nums[q.id] || '—'));
+    if (S.markPre[q.id] != null) s.p('Key: ' + q.key, { color: SOFT, size: 16 });
+  });
+  finishPDF(s, 'pre-lab');
+}
+
+function exportPostlabPDF() {
+  if (!hasName()) { askName(exportPostlabPDF); return; }
+  const s = sheet();
+  s.h1('Post-lab · coefficient of friction');
+  s.who(whoText());
+  if (STUDENT) {
+    s.p('This edition records readings only. The answers below are what the bench measured.', { color: SOFT });
+  }
+  POSTLAB.forEach(q => s.pair(q.n + '. ' + q.ask, answerText(q)));
+  finishPDF(s, 'post-lab');
+}
+
+function exportNotebookPDF() {
+  if (!hasName()) { askName(exportNotebookPDF); return; }
+  const s = sheet();
+  s.h1('Lab notebook · coefficient of friction');
+  s.who(whoText());
+  s.p('Date: ' + new Date().toLocaleDateString(), { color: SOFT, size: 16 });
+  s.h2('Data · all six parts');
+  const head = STUDENT ? ['Load', 'm (g)', 'n (N)', 'F (N)'] : ['Load', 'm (g)', 'n (N)', 'F (N)', 'f (N)', 'μ'];
+  const rows = [];
+  PARTS.forEach(p => {
+    rows.push([p.short]);
+    S.data[p.id].forEach((r, i) => {
+      const row = [LOADS[i].label, r ? (r.m * 1000).toFixed(0) : '—', r ? f2(r.n) : '—', r ? f2(r.scale) : '—'];
+      if (!STUDENT) row.push(r ? f2(r.f) : '—', r ? f3(r.mu) : '—');
+      rows.push(row);
+    });
+  });
+  s.table(head, rows, STUDENT ? [0.4, 0.2, 0.2, 0.2] : [0.32, 0.13, 0.13, 0.14, 0.14, 0.14]);
+  if (!STUDENT) {
+    s.h2('Averages');
+    s.table(['Part', 'μ'], PARTS.map(p => {
+      const st = stats(p.id);
+      return [p.short, st ? f3(st.mean) : '—'];
+    }), [0.7, 0.3]);
+    s.h2('Post-lab');
+    POSTLAB.forEach(q => s.pair(q.n + '. ' + q.ask, answerText(q)));
+    s.h2('Discussion');
+    s.p(S.discussion || '—');
+  }
+  finishPDF(s, 'notebook');
+}
+
+/* The bench: the part, the name, the picture of the rig and the force-time graph under it. */
+function exportBenchPDF() {
+  if (!hasName()) { askName(exportBenchPDF); return; }
+  const p = PARTS[S.step];
+  const scene = document.querySelector('#scene'), trace = document.querySelector('#trace');
+  if (!scene || !trace) return;
+  toast('Making the PDF…');
+  Promise.all([svgCanvas(scene, 2), svgCanvas(trace, 2)]).then(([sc, tr]) => {
+    const s = sheet();
+    s.h1('Bench · ' + p.short);
+    s.who(whoText());
+    s.p(STEPS[S.step].tag + (p.incline ? ' · θ = ' + DEG.toFixed(1) + '°' : '') + ' · ' + new Date().toLocaleDateString(), { color: SOFT, size: 16 });
+    s.image(sc);
+    s.image(tr);
+    s.p(summaryText(), { color: SOFT, size: 16 });
+    finishPDF(s, 'bench');
+  }).catch(e => toast('The PDF could not be made: ' + e.message));
+}
+
+
+function nextStep() {
+  if (!partDone(PARTS[S.step].id)) return;
+  if (S.step === STEPS.length - 1) { showResults(); return; }
+  S.step++;
+  const next = S.data[PARTS[S.step].id].findIndex(x => !x);
+  S.load = next >= 0 ? next : 0;
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ==========================================================================
+   Results
+   ========================================================================== */
+function resultsHTML() {
+  if (STUDENT) return studentResultsHTML();
+  const st = stats('A1');
+  const woodS = st ? f3(st.mean) : null;
+  const rows = PARTS.map(p => {
+    const s = stats(p.id);
+    return `<tr><td>${p.short}</td><td class="n">${s ? f3(s.mean) : '—'}</td><td class="n">${s ? f3(s.spread) : '—'}</td><td class="n">${s ? s.n : 0} / 4</td></tr>`;
+  }).join('');
+  return `<div class="rhead">
+    <h2>Coefficient of friction</h2>
+    <p>${doneCount()} of ${PARTS.length} parts recorded · ${PARTS.reduce((a, p) => a + (stats(p.id) ? stats(p.id).n : 0), 0)} readings</p>
+  </div>
+  <div class="rgrid">
+    <div class="card">
+      <h3><span class="n">1</span>The coefficient, part by part</h3>
+      <div class="yieldbox">
+        <div class="big good">${woodS || '—'}</div>
+        <div class="cap">static · wood on wood · level board</div>
+      </div>
+      <table class="data">
+        <tr><th>Part</th><th class="n">μ</th><th class="n">Range</th><th class="n">Readings</th></tr>
+        ${rows}
+      </table>
+      <p class="note">Each μ is the mean of that part's four loads, so the range shows how far the readings spread.</p>
+    </div>
+
+    <div class="card">
+      <h3><span class="n">2</span>Sources of error</h3>
+      <ul class="errlist">
+        <li><b>The slip is a moment.</b> The peak lasts a fraction of a second, so the reading is taken while the block is still straining. A slow pull makes it easier to catch.</li>
+        <li><b>The string must run parallel to the board.</b> A pull at an angle also lifts the block, so part of the reading is not friction.</li>
+        <li><b>θ comes from h and L.</b> A tape error of 1 mm in the riser changes cos θ by less than 0.1 %, but a wrong h is a wrong normal force in every incline row.</li>
+        <li><b>The scale reads to ${SCALE_STEP} N.</b> At the lightest load that division alone moves μ by about ${f3(SCALE_STEP / (BLOCK_G / 1000 * G))}.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3><span class="n">3</span>Data table</h3>
+      <table class="data">
+        <tr><th>Load</th><th class="n">mass (g)</th><th class="n">n (N)</th><th class="n">F (N)</th><th class="n">f (N)</th><th class="n">μ</th></tr>
+        ${dataRowsHTML()}
+      </table>
+      <p class="note">F is the spring-scale reading. On the level board f = F. On the incline f = F − W sin θ, and n = W cos θ.</p>
+    </div>
+
+    <div class="card">
+      <h3><span class="n">4</span>One reading, worked</h3>
+      ${mathHTML()}
+      <p class="note">Every μ in the table is this calculation on its own reading. The incline rows use the normal force from cos θ, not the block's weight.</p>
+    </div>
+  </div>
+  <div class="rfoot">
+    <button class="btn" id="btnPrelab2">📝 Pre-lab</button>
+    <button class="btn" id="btnPostlab2">🧾 Post-lab</button>
+    <button class="btn" id="btnNotebook2">📓 Notebook</button>
+    <button class="btn ghost" id="btnRestart">Start over</button>
+  </div>`;
+}
+
+function dataRowsHTML() {
+  return PARTS.map(p => {
+    const rows = S.data[p.id].map((r, i) => `<tr>
+      <td>${LOADS[i].label}</td>
+      <td class="n">${r ? (r.m * 1000).toFixed(0) : '—'}</td>
+      <td class="n">${r ? f2(r.n) : '—'}</td>
+      <td class="n">${r ? f2(r.scale) : '—'}</td>
+      <td class="n">${r ? f2(r.f) : '—'}</td>
+      <td class="n">${r ? f3(r.mu) : '—'}</td>
+    </tr>`).join('');
+    return `<tr class="part"><td colspan="6">${p.short}</td></tr>${rows}`;
+  }).join('');
+}
+
+function mathHTML() {
+  const level = S.data.A1[0] || reading(PARTS[0], 0);
+  const inc = S.data.A3[0] || reading(PARTS[2], 0);
+  return `<div class="math"><span class="c">level board, block alone</span>
+µs = f / n
+   = ${f2(level.f)} N / ${f2(level.n)} N
+   = <span class="g">${f3(level.mu)}</span>
+
+<span class="c">incline, block alone</span>
+n  = W cos θ = ${f2(inc.W)} × cos ${DEG.toFixed(1)}° = ${f2(inc.n)} N
+fs = F − W sin θ = ${f2(inc.scale)} − ${f2(inc.along)} = ${f2(inc.f)} N
+µs = <span class="g">${f3(inc.mu)}</span></div>`;
+}
+
+function studentResultsHTML() {
+  return `<div class="rhead">
+    <h2>Recorded readings</h2>
+    <p>This edition records what the bench measured. Calculate the coefficients on paper.</p>
+  </div>
+  <div class="card">
+    <h3><span class="n">1</span>Data table</h3>
+    <table class="data">
+      <tr><th>Load</th><th class="n">m (g)</th><th class="n">n (N)</th><th class="n">F (N)</th></tr>
+      ${PARTS.map(p => {
+        const rows = S.data[p.id].map((r, i) => `<tr><td>${LOADS[i].label}</td>
+          <td class="n">${r ? (r.m * 1000).toFixed(0) : '—'}</td>
+          <td class="n">${r ? f2(r.n) : '—'}</td>
+          <td class="n">${r ? f2(r.scale) : '—'}</td></tr>`).join('');
+        return `<tr class="part"><td colspan="4">${p.short}</td></tr>${rows}`;
+      }).join('')}
+    </table>
+  </div>
+  <div class="rfoot">
+    <button class="btn" id="btnPrelab2">📝 Pre-lab</button>
+    <button class="btn" id="btnPostlab2">🧾 Post-lab</button>
+    <button class="btn" id="btnNotebook2">📓 Notebook</button>
+    <button class="btn ghost" id="btnRestart">Start over</button>
+  </div>`;
+}
+
+function showResults() {
+  showView('resultsView');
+  $('#resultsView').innerHTML = resultsHTML();
+  bindResultButtons();
+}
+
+function bindResultButtons() {
+  const on = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
+  on('btnPrelab2', showPrelab);
+  on('btnPostlab2', showPostlab);
+  on('btnNotebook2', openNotebook);
+  on('btnRestart', () => {
+    if (!confirm('Erase every reading and start the lab again?')) return;
+    Object.assign(S, defaults());
+    showView('labView');
+    render();
+  });
+}
+/* ==========================================================================
+   Sheets: introduction, pre-lab, post-lab, notebook
+   ========================================================================== */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g,
+  c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = s => {
+  const v = parseFloat(String(s == null ? '' : s).replace(/[^0-9eE+\-.]/g, ''));
+  return isFinite(v) ? v : null;
+};
+
+function showIntro() {
+  showView('introView');
+  $('#introView').innerHTML = `<div class="plhead">
+      <h2>Introduction</h2>
+      <p>Experiment 4 · coefficient of friction</p>
+    </div>
+    <div class="card">
+      <h3>Purpose</h3>
+      <p class="note">Find the coefficient of static friction, then the coefficient of kinetic friction, between a
+      wooden block and a wooden board. Then test what changes them and what hardly does: a smaller contact area, a
+      paper surface, and the same board raised on an incline.</p>
+      <div class="math">fs = μs n        <span class="c">static friction, at the moment the block slips</span>
+fk = μk n        <span class="c">kinetic friction, at a steady speed</span>
+n  = W cos θ     <span class="c">on an incline, with θ from h and L</span></div>
+      <p class="note">Both coefficients are constants for a pair of surfaces. They are large when the surfaces are
+      rough and small when they are smooth. They hardly depend on the contact area: this block reads only a few per
+      cent lower on its narrow face, though that face is much smaller. The surface itself matters far more — paper on
+      wood reads well above wood on wood.</p>
+    </div>
+    <div class="card">
+      <h3>Apparatus</h3>
+      <table class="data">
+        <tr><td>Wooden friction board</td><td class="n">${BOARD_CM.toFixed(1)} cm</td></tr>
+        <tr><td>Wooden friction block</td><td class="n">${BLOCK_G} g</td></tr>
+        <tr><td>Brass weights</td><td class="n">3 × ${WEIGHT_G} g</td></tr>
+        <tr><td>Spring scale</td><td class="n">5 N · ${SCALE_STEP} N</td></tr>
+        <tr><td>Riser under one end</td><td class="n">${RISER_CM.toFixed(1)} cm</td></tr>
+        <tr><td>Paper and adhesive tape</td><td class="n">for the paper face</td></tr>
+      </table>
+      <p class="note"><b>Care.</b> Handle the friction board and block with care. Keep their faces in the plastic bags
+      between uses, so scratches, dust and dirt do not change the surfaces. Store the apparatus in a cool, dry place.</p>
+    </div>
+    <div class="card">
+      <h3>Procedure</h3>
+      <ol class="errlist">
+        <li>Lay the board flat. Put the block on its broad face and pull with the scale, increasing the force until the
+        block just starts to move. Record that reading.</li>
+        <li>Add one brass weight at a time, up to three, and repeat.</li>
+        <li>Turn the block onto its narrow face, so a smaller area touches the board, and repeat all four loads.</li>
+        <li>Raise one end of the board on the riser and repeat all four loads on the incline.</li>
+        <li>Tape paper over the contact face, with no tape on the paper that touches the board, and repeat.</li>
+        <li>Pull the block at a steady speed on the level board, and then on the incline, recording the constant
+        reading for all four loads.</li>
+      </ol>
+    </div>
+    <div class="rfoot">
+      <button class="btn primary" id="introBack">Back to the bench</button>
+      <button class="btn" id="introPrelab">📝 Open the pre-lab</button>
+    </div>`;
+  $('#introBack').onclick = () => { showView('labView'); render(); };
+  $('#introPrelab').onclick = showPrelab;
+}
+
+/* ---------- pre-lab ---------- */
+const PRELAB_TERMS = [
+  { term: 'Friction force',
+    need: [['parallel', 'along', 'surface', 'contact'], ['resist', 'oppos', 'slow', 'stop', 'prevent']],
+    model: 'The force between two surfaces in contact, parallel to them, that opposes sliding.' },
+  { term: 'Static friction',
+    need: [['rest', 'still', 'stationary', 'not moving', 'stay'], ['keep', 'hold', 'prevent', 'resist']],
+    model: 'The friction on a body at rest that keeps it from starting to move.' },
+  { term: 'Coefficient of static friction',
+    need: [['ratio', 'proportional', 'constant', 'divide', 'fs/n', 'f/n'], ['normal']],
+    model: 'μs = fs / n: the constant ratio of the maximum static friction to the normal force.' },
+  { term: 'Kinetic friction',
+    need: [['moving', 'motion', 'slide', 'sliding', 'speed'], ['oppos', 'resist', 'constant']],
+    model: 'The friction on a body that is already sliding, which opposes its motion.' },
+  { term: 'Coefficient of kinetic friction',
+    need: [['ratio', 'proportional', 'constant', 'divide', 'fk/n', 'f/n'], ['normal']],
+    model: 'μk = fk / n: the constant ratio of the kinetic friction to the normal force.' }
+];
+const PRELAB_NUMS = [
+  { id: 'ps', ask: 'A force of 14.5 N starts a 1.50 kg object on glass. What is μs?', want: 14.5 / (1.50 * G), tol: 0.035, key: 'μs = 14.5 N / (1.50 kg × 9.81 m/s²) = 0.985' },
+  { id: 'pk', ask: 'Once it moves, 12.6 N keeps it at a constant speed. What is μk?', want: 12.6 / (1.50 * G), tol: 0.030, key: 'μk = 12.6 N / 14.7 N = 0.856' }
+];
+
+function termOk(text, need) {
+  const t = ' ' + String(text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  if (t.trim().length < 3) return false;
+  return need.every(group => group.some(k => t.includes(k)));
+}
+
+function prelabHTML() {
+  const terms = PRELAB_TERMS.map((t, i) => {
+    const ok = S.markPre.term ? S.markPre.term[i] : null;
+    return `<div class="pf stack${ok === true ? ' ok' : ok === false ? ' bad' : ''}">
+      <span class="plab">${t.term}</span>
+      <div class="pfield"><textarea id="term-${i}" rows="2" placeholder="one sentence">${esc(S.terms[i] || '')}</textarea></div>
+      <span class="pf-fix${INSTRUCTOR ? ' key' : ''}">${INSTRUCTOR ? 'Key: ' + t.model : ''}</span>
+    </div>`;
+  }).join('');
+  const nums = PRELAB_NUMS.map(q => {
+    const ok = S.markPre[q.id];
+    return `<div class="pf${ok === true ? ' ok' : ok === false ? ' bad' : ''}">
+      <span class="plab">${q.ask}</span>
+      <div class="pfield"><input id="pre-${q.id}" type="text" inputmode="decimal" placeholder="0.000"
+        value="${esc(S.nums[q.id] || '')}"><em>μ</em></div>
+      <span class="pf-fix${INSTRUCTOR ? ' key' : ''}">${INSTRUCTOR ? 'Key: ' + q.key : ''}</span>
+    </div>`;
+  }).join('');
+  const score = S.preScore;
+  return `<div class="plhead"><h2>Pre-lab</h2><p>Answer the assignment before you start pulling the block.</p>${whoLine()}</div>
+  <div class="card"><h3>1 · Define the terms</h3>
+    <p class="note">One sentence each. The check looks for the key ideas, and ${INSTRUCTOR ? 'the key is under each term' : 'a model answer appears when you check'}.</p>
+    ${terms}</div>
+  <div class="card"><h3>2 · Two numbers</h3>
+    <p class="note">Use g = 9.81 m/s². On a level surface the normal force is the object's weight.</p>
+    ${nums}</div>
+  <div class="scorebar">
+    <span id="prelabScore" class="${score ? (score.ok === score.total ? 'ok' : 'bad') : ''}">${score ? `${score.ok} of ${score.total} correct` : 'Not checked yet'}</span>
+    <button class="btn primary" id="preCheck">Check answers</button>
+    <button class="btn" id="preClear">Clear</button>
+    <button class="btn" id="prePrint">⬇ Download PDF</button>
+    <button class="btn" id="preBack">Back to the bench</button>
+  </div>`;
+}
+
+function showPrelab() {
+  showView('prelabView');
+  $('#prelabView').innerHTML = prelabHTML();
+  bindPrelab();
+}
+
+function bindPrelab() {
+  PRELAB_TERMS.forEach((t, i) => {
+    const el = $('#term-' + i);
+    if (el) el.oninput = () => { S.terms[i] = el.value; };
+  });
+  PRELAB_NUMS.forEach(q => {
+    const el = $('#pre-' + q.id);
+    if (el) el.oninput = () => { S.nums[q.id] = el.value; };
+  });
+  $('#preCheck').onclick = checkPrelab;
+  $('#preClear').onclick = () => {
+    S.terms = {}; S.nums = {}; S.markPre = {}; S.preScore = null;
+    showPrelab();
+  };
+  $('#prePrint').onclick = exportPrelabPDF;
+  $('#preBack').onclick = () => { showView('labView'); render(); };
+}
+
+function checkPrelab() {
+  let ok = 0, total = 0;
+  const mark = [];
+  PRELAB_TERMS.forEach((t, i) => {
+    const good = termOk(S.terms[i], t.need);
+    mark[i] = good;
+    total++;
+    if (good) ok++;
+  });
+  PRELAB_NUMS.forEach(q => {
+    const v = num(S.nums[q.id]);
+    if (v == null) { S.markPre[q.id] = undefined; return; }
+    const good = Math.abs(v - q.want) <= q.tol;
+    S.markPre[q.id] = good;
+    total++;
+    if (good) ok++;
+  });
+  S.markPre.term = mark;
+  S.preScore = { ok, total };
+  $('#prelabView').innerHTML = prelabHTML();
+  bindPrelab();
+  toast(ok === total ? 'Every answer is right.' : `${ok} of ${total} right — the marked ones need another look.`);
+}
+
+/* ---------- post-lab ---------- */
+const POSTLAB = [
+  { id: 'q1', n: '1', ask: 'Average μs between block and board, broad face, level board.', kind: 'num', unit: 'μ',
+    want: () => meanOf('A1'), tol: 0.005, key: 'Mean of fs / n over the four loads of part A(I).' },
+  { id: 'q2', n: '2', ask: 'Average μs with the smaller contact area (block on its side).', kind: 'num', unit: 'μ',
+    want: () => meanOf('A2'), tol: 0.005, key: 'Mean of fs / n over the four loads of the sideways block.' },
+  { id: 'q3', n: '3', ask: 'How do the two averages compare, and what does that say about contact area?', kind: 'pick',
+    options: ['The narrow face gives a slightly lower μs', 'About the same — area does not change μs', 'The narrow face gives a much lower μs'], want: 0,
+    key: 'The narrow face reads a little lower than the broad face. Its area is much smaller, yet the drop is only a few per cent, so the contact area is not what sets μs. The block\u2019s side is also a different piece of wood, which accounts for the small difference.' },
+  { id: 'q4', n: '4', ask: 'Average μs on the incline, broad face (use n = W cos θ).', kind: 'num', unit: 'μ',
+    want: () => meanOf('A3'), tol: 0.02, key: 'Each reading first loses W sin θ; the rest is friction over W cos θ.' },
+  { id: 'q5', n: '5', ask: 'How does the incline average compare with the level board?', kind: 'pick',
+    options: ['About the same', 'Larger on the incline', 'Smaller on the incline'], want: 0,
+    key: 'The same pair of surfaces gives the same coefficient. Only the normal force changes, and cos θ accounts for it.' },
+  { id: 'q6', n: '6', ask: 'Average μs on the paper face, and how it compares with the wood faces.', kind: 'num', unit: 'μ',
+    want: () => meanOf('A4'), tol: 0.02, key: 'Paper is the rougher surface here, so its μs is larger than the wood on wood value.' },
+  { id: 'q7', n: '7', ask: 'Average μk on the level board.', kind: 'num', unit: 'μ',
+    want: () => meanOf('B1'), tol: 0.02, key: 'The steady reading is fk; n is the weight.' },
+  { id: 'q8', n: '8', ask: 'Average μk on the incline.', kind: 'num', unit: 'μ',
+    want: () => meanOf('B2'), tol: 0.02, key: 'The steady reading less W sin θ, over W cos θ.' },
+  { id: 'q9', n: '9', ask: 'How does μk compare with μs for the same surfaces?', kind: 'pick',
+    options: ['Smaller — a moving block is held less strongly', 'Equal', 'Larger'], want: 0,
+    key: 'μk is smaller than μs: once the block moves, the surfaces do not have to be broken apart again.' },
+  { id: 'q10', n: '10', ask: 'Predict μk for the paper face, without measuring it.', kind: 'num', unit: 'μ',
+    want: () => 0.42, tol: 0.05, key: 'A little below the paper value of μs (about 0.42), for the same reason μk is below μs on wood.' },
+  { id: 'q11', n: '11', ask: 'A resting object needs 100.0 N to start and 75.0 N to keep moving at a constant speed. Its mass is 150.0 kg.', kind: 'num3',
+    parts: [
+      { label: '(a) μs', want: 0.0680, tol: 0.003 },
+      { label: '(b) μk', want: 0.0510, tol: 0.003 },
+      { label: '(c) force to start it up a 30° incline (N)', want: 822, tol: 16 },
+      { label: '(c) force to keep it moving up the incline (N)', want: 800, tol: 16 }
+    ],
+    key: 'W = 1470 N; μs = 100.0/1470 = 0.0680; μk = 75.0/1470 = 0.0510. On 30°: n = 1470 cos 30° = 1273 N, W sin 30° = 735 N. Start: 0.0680 × 1273 + 735 = 822 N. Moving: 0.0510 × 1273 + 735 = 800 N.' }
+];
+
+function markLine(q, key) {
+  const mark = S.markPost[key];
+  const parts = [];
+  if (mark === true) parts.push('<span style="color:var(--good)">✓ correct</span>');
+  if (mark === false) parts.push('<span style="color:var(--bad)">✗ not yet</span>');
+  if (INSTRUCTOR) parts.push('<span class="key">Key: ' + esc(q.key) + '</span>');
+  return `<span class="pf-fix">${parts.join(' ')}</span>`;
+}
+
+function postlabHTML() {
+  if (STUDENT) {
+    return `<div class="plhead"><h2>Post-lab</h2><p>Answer on your own sheet. This edition records readings only.</p>${whoLine()}</div>
+    <div class="card"><ol class="errlist">${POSTLAB.map(q => `<li>${esc(q.ask)}</li>`).join('')}</ol></div>
+    <div class="scorebar"><button class="btn" id="postPrint">⬇ Download PDF</button>
+      <button class="btn" id="postBack">Back to the bench</button></div>`;
+  }
+  const items = POSTLAB.map(q => {
+    if (q.kind === 'pick') {
+      const picked = S.post[q.id];
+      return `<div class="pf">
+        <span class="plab"><b>${q.n}.</b> ${esc(q.ask)}</span>
+        <div class="pfield"></div>
+        <div class="picks">${q.options.map((o, i) =>
+          `<button class="btn${picked === i ? ' on' : ''}" data-pick="${q.id}" data-i="${i}">${o}</button>`).join('')}</div>
+        ${markLine(q, q.id)}
+      </div>`;
+    }
+    if (q.kind === 'num3') {
+      return `<div class="pf"><span class="plab"><b>${q.n}.</b> ${esc(q.ask)}</span><div class="pfield"></div>${markLine(q, q.id + ':0')}</div>
+      ${q.parts.map((pt, i) => `<div class="pf">
+        <span class="plab">${esc(pt.label)}</span>
+        <div class="pfield"><input id="post-${q.id}-${i}" type="text" inputmode="decimal" placeholder="0"
+          value="${esc(S.post[q.id + ':' + i] || '')}"><em>${i < 2 ? 'μ' : 'N'}</em></div>
+        ${markLine(q, q.id + ':' + i)}
+      </div>`).join('')}`;
+    }
+    const want = q.want();
+    return `<div class="pf">
+      <span class="plab"><b>${q.n}.</b> ${esc(q.ask)}</span>
+      <div class="pfield"><input id="post-${q.id}" type="text" inputmode="decimal" placeholder="${want == null ? 'no data' : '0.000'}"
+        value="${esc(S.post[q.id] || '')}" ${want == null ? 'disabled' : ''}><em>${q.unit || ''}</em></div>
+      ${markLine(q, q.id)}
+    </div>`;
+  }).join('');
+  const score = S.postScore;
+  return `<div class="plhead"><h2>Post-lab</h2><p>Answer from your own readings. The averages come from the six parts.</p>${whoLine()}</div>
+  <div class="card">${items}</div>
+  <div class="scorebar">
+    <span id="postlabScore" class="${score ? (score.ok === score.total ? 'ok' : 'bad') : ''}">${score ? `${score.ok} of ${score.total} correct` : 'Not checked yet'}</span>
+    <button class="btn primary" id="postCheck">Check answers</button>
+    <button class="btn" id="postClear">Clear</button>
+    <button class="btn" id="postPrint">⬇ Download PDF</button>
+    <button class="btn" id="postBack">Back to the bench</button>
+  </div>`;
+}
+
+function showPostlab() {
+  showView('postlabView');
+  $('#postlabView').innerHTML = postlabHTML();
+  bindPostlab();
+}
+
+function bindPostlab() {
+  document.querySelectorAll('[data-pick]').forEach(b => {
+    b.onclick = () => {
+      S.post[b.dataset.pick] = Number(b.dataset.i);
+      showPostlab();
+    };
+  });
+  document.querySelectorAll('[id^="post-"]').forEach(el => {
+    if (!/^post-(q\d+(-\d)?)$/.test(el.id)) return;
+    el.oninput = () => {
+      const key = el.id.replace(/^post-/, '').replace(/-(?=\d+$)/, ':');
+      S.post[key] = el.value;
+    };
+  });
+  const chk = $('#postCheck'), clr = $('#postClear'), back = $('#postBack'), pr = $('#postPrint');
+  if (chk) chk.onclick = checkPostlab;
+  if (clr) clr.onclick = () => { S.post = {}; S.markPost = {}; S.postScore = null; showPostlab(); };
+  if (pr) pr.onclick = exportPostlabPDF;
+  if (back) back.onclick = () => { showView('labView'); render(); };
+}
+
+function checkPostlab() {
+  let ok = 0, total = 0;
+  POSTLAB.forEach(q => {
+    if (q.kind === 'pick') {
+      const v = S.post[q.id];
+      if (v == null) return;
+      total++;
+      S.markPost[q.id] = v === q.want;
+      if (S.markPost[q.id]) ok++;
+      return;
+    }
+    if (q.kind === 'num3') {
+      q.parts.forEach((pt, i) => {
+        const key = q.id + ':' + i;
+        const v = num(S.post[key]);
+        if (v == null) return;
+        total++;
+        S.markPost[key] = Math.abs(v - pt.want) <= pt.tol;
+        if (S.markPost[key]) ok++;
+      });
+      return;
+    }
+    const want = q.want();
+    if (want == null) return;
+    const v = num(S.post[q.id]);
+    if (v == null) return;
+    total++;
+    S.markPost[q.id] = Math.abs(v - want) <= q.tol;
+    if (S.markPost[q.id]) ok++;
+  });
+  S.postScore = { ok, total };
+  $('#postlabView').innerHTML = postlabHTML();
+  bindPostlab();
+  toast(total ? `${ok} of ${total} right.` : 'No answers to check yet.');
+}
+
+/* ---------- notebook ---------- */
+function answerText(q) {
+  if (q.kind === 'pick') {
+    const v = S.post[q.id];
+    return v == null ? '—' : q.options[v];
+  }
+  if (q.kind === 'num3') return q.parts.map((pt, i) => `${pt.label}: ${S.post[q.id + ':' + i] || '—'}`).join(' · ');
+  return S.post[q.id] || '—';
+}
+
+function notebookHTML() {
+  if (!allDone()) {
+    return `<p class="note">The notebook needs all six parts. ${doneCount()} of ${PARTS.length} are recorded.</p>
+      <div class="nbacts"><button class="btn primary" id="nbClose">Close</button></div>`;
+  }
+  /* The student copy records readings only, so its sheet carries the measured columns and nothing worked out from
+     them: no friction, no coefficient, no averages. */
+  const cols = STUDENT ? 4 : 6;
+  const data = PARTS.map(p => `<tr class="part"><td colspan="${cols}">${p.short}</td></tr>
+    ${S.data[p.id].map((r, i) => `<tr><td>${LOADS[i].label}</td>
+      <td class="n">${r ? (r.m * 1000).toFixed(0) : '—'}</td><td class="n">${r ? f2(r.n) : '—'}</td>
+      <td class="n">${r ? f2(r.scale) : '—'}</td>${STUDENT ? '' : `<td class="n">${r ? f2(r.f) : '—'}</td><td class="n">${r ? f3(r.mu) : '—'}</td>`}</tr>`).join('')}`).join('');
+  const avg = STUDENT ? '' : PARTS.map(p => {
+    const s = stats(p.id);
+    return `<tr><td>${p.short}</td><td class="n">${s ? f3(s.mean) : '—'}</td></tr>`;
+  }).join('');
+  const post = STUDENT ? '' : POSTLAB.map(q => `<tr><td>${q.n}. ${esc(q.ask)}</td><td>${esc(answerText(q))}</td></tr>`).join('');
+  return `<div class="nbid">
+    <label>Name<input id="nbName" value="${esc(S.name)}"></label>
+    <label>Course<input id="nbCourse" value="${esc(S.course)}"></label>
+    <label>Section<input id="nbSection" value="${esc(S.section)}"></label>
+    <label>Date<input value="${new Date().toLocaleDateString()}"></label>
+  </div>
+  <h3>Data · all six parts</h3>
+  <table class="data">
+    <thead><tr><th>Load</th><th class="n">m (g)</th><th class="n">n (N)</th><th class="n">F (N)</th>${STUDENT ? '' : '<th class="n">f (N)</th><th class="n">μ</th>'}</tr></thead>
+    <tbody>${data}</tbody>
+  </table>${STUDENT ? '' : `
+  <h3 class="nb-break">Averages</h3>
+  <table class="data">${avg}</table>
+  <h3 class="nb-postlab">Post-lab</h3>
+  <table class="data" data-nb="Post-lab">${post}</table>`}
+  <h3>Discussion</h3>
+  <textarea class="pdiscuss" id="nbDiscuss" rows="7" placeholder="Compare μs with μk, and say what the incline and the paper face showed.">${esc(S.discussion)}</textarea>
+  <div class="nbacts">
+    <button class="btn primary" id="nbPrint">⬇ Download the notebook PDF</button>
+    <button class="btn" id="nbClose">Close</button>
+  </div>`;
+}
+
+function openNotebook() {
+  document.body.classList.add('nb-open');
+  $('#modalTitle').textContent = 'Lab notebook';
+  $('#modalBody').innerHTML = notebookHTML();
+  $('#modal').classList.remove('hidden');
+  const byId = id => $('#' + id);
+  if (byId('nbName')) byId('nbName').oninput = e => { S.name = e.target.value; };
+  if (byId('nbCourse')) byId('nbCourse').oninput = e => { S.course = e.target.value; };
+  if (byId('nbSection')) byId('nbSection').oninput = e => { S.section = e.target.value; };
+  if (byId('nbDiscuss')) byId('nbDiscuss').oninput = e => { S.discussion = e.target.value; };
+  if (byId('nbPrint')) byId('nbPrint').onclick = exportNotebookPDF;
+  if (byId('nbClose')) byId('nbClose').onclick = closeNotebook;
+  $('#modalClose').style.display = '';
+  $('#modalClose').onclick = closeNotebook;
+}
+
+function closeNotebook() {
+  document.body.classList.remove('nb-open');
+  $('#modal').classList.add('hidden');
+}
+
+/* ==========================================================================
+   The student's name
+   A sheet with no name on it is no use to anyone, so the lab asks once, before the bench is used, and every
+   sheet it prints carries the answer.
+   ========================================================================== */
+let nameGate = false;
+
+const hasName = () => !!String(S.name || '').trim();
+
+/* The line at the head of a sheet. What was left empty is left out, so a name on its own is enough. */
+const whoLine = () => {
+  const bits = [];
+  if (hasName()) bits.push('Name: ' + S.name.trim());
+  if (String(S.course || '').trim()) bits.push('Course: ' + S.course.trim());
+  if (String(S.section || '').trim()) bits.push('Section: ' + S.section.trim());
+  return bits.length ? `<p class="who">${esc(bits.join(' · '))}</p>` : '';
+};
+
+function askName(then) {
+  nameGate = true;
+  const close = $('#modalClose');
+  if (close) close.style.display = 'none';
+  $('#modalTitle').textContent = 'Your name';
+  $('#modalBody').innerHTML = `
+    <p class="note">Write your name before you start. The bench records the readings under it, and every sheet you
+    print carries it.</p>
+    <div class="nbid" style="grid-template-columns:1fr">
+      <label>Name<input id="whoName" value="${esc(S.name)}" placeholder="First and last name" autocomplete="name"></label>
+      <label>Course<input id="whoCourse" value="${esc(S.course)}" placeholder="e.g. CHEM 1211"></label>
+      <label>Section<input id="whoSection" value="${esc(S.section)}" placeholder="e.g. 04"></label>
+    </div>
+    <p class="pf-fix" id="whoFix"></p>
+    <div class="nbacts"><button class="btn primary" id="whoGo">Start the experiment</button></div>`;
+  $('#modal').classList.remove('hidden');
+  const go = () => {
+    const name = $('#whoName').value.trim();
+    if (!name) { $('#whoFix').textContent = 'Write your name to start.'; $('#whoName').focus(); return; }
+    S.name = name;
+    S.course = $('#whoCourse').value.trim();
+    S.section = $('#whoSection').value.trim();
+    nameGate = false;
+    if (close) close.style.display = '';
+    $('#modal').classList.add('hidden');
+    render();
+    if (then) then();
+  };
+  $('#whoGo').onclick = go;
+  $('#whoName').onkeydown = e => { if (e.key === 'Enter') go(); };
+  $('#whoName').focus();
+}
+
+/* ==========================================================================
+   Theme
+   ========================================================================== */
+const THEME_KEY = 'experiment-simulation.theme';
+
+function applyTheme() {
+  const dark = document.documentElement.dataset.theme !== 'light';
+  const btn = $('#btnTheme');
+  if (btn) {
+    btn.textContent = dark ? '☀️' : '🌙';
+    btn.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    btn.setAttribute('aria-label', btn.title);
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', dark ? '#070d18' : '#eef3fb');
+}
+
+function toggleTheme() {
+  const toLight = document.documentElement.dataset.theme !== 'light';
+  document.documentElement.dataset.theme = toLight ? 'light' : 'dark';
+  try { localStorage.setItem(THEME_KEY, toLight ? 'light' : 'dark'); } catch (e) {}
+  applyTheme();
+}
+
+/* ==========================================================================
+   Scientific calculator
+   The bench records f and n; the student turns them into μ. This does the arithmetic, with the functions a
+   friction calculation needs: square roots, powers and the sine and cosine of the board's angle.
+   ========================================================================== */
+const calc = { expr: '', out: '0', ans: 0, deg: true, fresh: false };
+
+function calcFmt(n) {
+  if (!isFinite(n)) return 'Error';
+  const a = Math.abs(n);
+  if (a !== 0 && (a >= 1e9 || a < 1e-6)) return n.toExponential(6).replace(/(\.\d*?)0+e/, '$1e').replace(/\.e/, 'e');
+  return String(Number(n.toPrecision(12)));
+}
+
+function calcEval(expr) {
+  let s = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/π/g, 'pi');
+  s = s.replace(/\^/g, '**');
+  s = s.replace(/(\d|\))\s*(?=(pi|Ans|sin|cos|tan|ln|log|sqrt|abs|\())/g, '$1*');
+  if (!/^[0-9a-zA-Z+\-*/().,\s]*$/.test(s)) throw new Error('bad character');
+  const ids = s.match(/[a-zA-Z]+/g) || [];
+  const allowed = ['sin', 'cos', 'tan', 'ln', 'log', 'sqrt', 'abs', 'pi', 'Ans', 'e'];
+  ids.forEach(id => { if (allowed.indexOf(id) < 0) throw new Error('bad token'); });
+  const rad = Math.PI / 180;
+  const fn = new Function('sin', 'cos', 'tan', 'ln', 'log', 'sqrt', 'abs', 'pi', 'e', 'Ans', 'return (' + s + ');');
+  const val = fn(
+    x => calc.deg ? Math.sin(x * rad) : Math.sin(x),
+    x => calc.deg ? Math.cos(x * rad) : Math.cos(x),
+    x => calc.deg ? Math.tan(x * rad) : Math.tan(x),
+    x => Math.log(x), x => Math.log10(x), x => Math.sqrt(x), x => Math.abs(x),
+    Math.PI, Math.E, calc.ans
+  );
+  if (typeof val !== 'number' || !isFinite(val)) throw new Error('bad result');
+  return val;
+}
+
+function calcShow() {
+  $('#calcExpr').textContent = calc.expr || '0';
+  $('#calcOut').textContent = calc.out || '0';
+}
+
+function calcPreview() {
+  if (!calc.expr) { calc.out = '0'; calcShow(); return; }
+  try { calc.out = calcFmt(calcEval(calc.expr)); }
+  catch (e) { calc.out = '…'; }
+  calcShow();
+}
+
+function calcPress(k) {
+  if (k === 'AC') { calc.expr = ''; calc.out = '0'; calc.fresh = false; calcShow(); return; }
+  if (k === 'back') {
+    calc.expr = calc.expr.slice(0, -1);
+    calc.fresh = false;
+    if (calc.expr) calcPreview(); else { calc.out = '0'; calcShow(); }
+    return;
+  }
+  if (k === '=') {
+    if (!calc.expr) return;
+    try {
+      const val = calcEval(calc.expr);
+      calc.ans = val;
+      calc.out = calcFmt(val);
+      calc.fresh = true;
+    } catch (e) {
+      calc.out = 'Error';
+      calc.fresh = true;
+    }
+    calcShow();
+    return;
+  }
+  const isOp = ['+', '−', '×', '÷', '^', '^2', '^(-1)'].indexOf(k) >= 0;
+  if (calc.fresh) {
+    if (isOp) calc.expr = 'Ans';
+    else calc.expr = '';
+    calc.fresh = false;
+  }
+  calc.expr += k;
+  calcPreview();
+}
+
+function buildCalc() {
+  const sci = [
+    ['sin', 'sin(', 'fn'], ['cos', 'cos(', 'fn'], ['tan', 'tan(', 'fn'], ['√', 'sqrt(', 'fn'],
+    ['ln', 'ln(', 'fn'], ['log', 'log(', 'fn'], ['x²', '^2', 'fn'], ['xʸ', '^', 'fn'],
+    ['(', '(', 'op'], [')', ')', 'op'], ['π', 'π', 'fn'], ['e', 'e', 'fn'],
+    ['AC', 'AC', 'clr'], ['⌫', 'back', 'op'], ['Ans', 'Ans', 'fn'], ['1/x', '^(-1)', 'fn']
+  ];
+  const main = [
+    ['7', '7', ''], ['8', '8', ''], ['9', '9', ''], ['÷', '÷', 'op'],
+    ['4', '4', ''], ['5', '5', ''], ['6', '6', ''], ['×', '×', 'op'],
+    ['1', '1', ''], ['2', '2', ''], ['3', '3', ''], ['−', '−', 'op'],
+    ['0', '0', ''], ['.', '.', ''], ['=', '=', 'eq'], ['+', '+', 'op']
+  ];
+  const key = ([t, v, c]) => `<button type="button" class="calckey ${c || ''}" data-k="${v}">${t}</button>`;
+  $('#calcSci').innerHTML = sci.map(key).join('');
+  $('#calcMain').innerHTML = main.map(key).join('');
+  $('#calcPanel').addEventListener('click', e => {
+    const b = e.target.closest('.calckey');
+    if (b) calcPress(b.dataset.k);
+  });
+  $('#calcAngle').addEventListener('click', e => {
+    e.stopPropagation();
+    calc.deg = !calc.deg;
+    const btn = $('#calcAngle');
+    btn.textContent = calc.deg ? 'deg' : 'rad';
+    btn.classList.toggle('on', calc.deg);
+  });
+  $('#calcClose').addEventListener('click', () => $('#calcPanel').classList.add('hidden'));
+  $('#btnCalc').addEventListener('click', () => $('#calcPanel').classList.toggle('hidden'));
+
+  /* Drag it by the title bar, so it never covers the numbers it is working on. */
+  const panel = $('#calcPanel'), head = $('#calcHead');
+  let start = null;
+  head.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    const r = panel.getBoundingClientRect();
+    panel.style.left = r.left + 'px';
+    panel.style.top = r.top + 'px';
+    panel.style.right = 'auto';
+    start = { x: e.clientX, y: e.clientY, l: r.left, t: r.top };
+    head.setPointerCapture(e.pointerId);
+  });
+  head.addEventListener('pointermove', e => {
+    if (!start) return;
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    const l = Math.min(Math.max(6, start.l + e.clientX - start.x), window.innerWidth - w - 6);
+    const t = Math.min(Math.max(6, start.t + e.clientY - start.y), window.innerHeight - h - 6);
+    panel.style.left = l + 'px';
+    panel.style.top = t + 'px';
+  });
+  const stop = () => { start = null; };
+  head.addEventListener('pointerup', stop);
+  head.addEventListener('pointercancel', stop);
+  /* Back to its own corner when the window changes shape; a dragged spot may be off screen. */
+  window.addEventListener('resize', () => {
+    panel.style.left = '';
+    panel.style.top = '';
+    panel.style.right = '';
+    panel.style.bottom = '';
+  });
+  calcShow();
+}
+
+/* ==========================================================================
+   Start
+   ========================================================================== */
+$('#btnIntro').onclick = showIntro;
+$('#btnPrelab').onclick = showPrelab;
+$('#btnPostlab').onclick = showPostlab;
+$('#btnNotebook').onclick = openNotebook;
+$('#btnNext').onclick = nextStep;
+$('#btnTheme').onclick = toggleTheme;
+$('#btnExport').onclick = exportBenchPDF;
+
+/* Repeat a part: the four readings of this step are cleared, and the student measures them again. Two presses,
+   because one press that throws away good data should not be possible. */
+let repeatTimer = 0;
+$('#btnRepeat').onclick = () => {
+  const p = PARTS[S.step], b = $('#btnRepeat');
+  if (S.pull) return;
+  if (!b.classList.contains('arm')) {
+    b.classList.add('arm');
+    b.textContent = 'Press again to clear the four readings';
+    clearTimeout(repeatTimer);
+    repeatTimer = setTimeout(() => { b.classList.remove('arm'); b.textContent = '↺ Repeat this part'; }, 4000);
+    return;
+  }
+  clearTimeout(repeatTimer);
+  cancelAnimationFrame(pullFrame);
+  pullFrame = 0;
+  S.data[p.id] = LOADS.map(() => null);
+  S.load = 0;
+  S.pull = null;
+  render();
+  toast(`${p.short} cleared — pull the four loads again.`);
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || nameGate) return;
+  if (!$('#calcPanel').classList.contains('hidden')) { $('#calcPanel').classList.add('hidden'); return; }
+  closeNotebook();
+});
+
+/* The instructor and student copies name themselves in the top bar, so a file that
+   travels on its own still says which version it is. */
+if (INSTRUCTOR || STUDENT) {
+  const chip = $('#verChip');
+  if (chip) {
+    chip.textContent = INSTRUCTOR ? 'Instructor version' : 'Student version';
+    chip.classList.add('on');
+  }
+}
+
+applyTheme();
+buildCalc();
+render();
+if (!hasName()) askName();
+</script>
+</body>
+</html>
