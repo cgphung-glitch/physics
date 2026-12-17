@@ -177,6 +177,8 @@
     align-items: start;
   }
 
+  .board-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
   .board-card {
     position: relative;
     background: var(--panel);
@@ -266,6 +268,23 @@
     color: var(--accent);
     background: var(--accent-soft);
   }
+
+  @media (max-width: 560px) {
+    .board-bar { flex-wrap: wrap; }
+    .status { flex: 1 1 100%; }
+    .board-actions { margin-left: auto; }
+  }
+  .board-switch { display: inline-flex; align-items: center; gap: 6px; margin: 0 2px 0 4px; }
+  .board-switch[hidden] { display: none; }
+  .board-switch-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .board-switch .switch-visual { width: 40px; height: 24px; }
+  .board-switch .switch-visual::after { width: 16px; height: 16px; }
+  .board-switch .switch-visual[aria-pressed="true"]::after { transform: translateX(16px); }
 
   /* ---------- board size popover ---------- */
   .size-pop {
@@ -362,7 +381,7 @@
   }
   .size-reset:hover { border-color: var(--accent); color: var(--accent); }
 
-  /* ---------- export popover (in the header) ---------- */
+  /* ---------- export popover (with the board) ---------- */
   .export-wrap { position: relative; }
   .export-pop {
     position: absolute;
@@ -754,7 +773,30 @@
   .btn.danger:hover { border-color: var(--danger); }
   .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .btn-row .btn { flex: 1 1 auto; }
+  .btn[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ---------- between two points ---------- */
+  .pair-box { display: flex; flex-direction: column; gap: 8px; }
+  .pair-box .hint { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+  .pair-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 9px;
+    border-radius: 9px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .pair-line strong { font-size: 16px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
 
   .toggle {
     display: flex;
@@ -824,6 +866,12 @@
     stroke: var(--gold);
     stroke-width: 5;
   }
+  .wire-handle {
+    fill: var(--board);
+    stroke: var(--accent);
+    stroke-width: 3;
+    pointer-events: none;
+  }
   .lead { stroke: var(--ink); stroke-width: 3.4; fill: none; stroke-linecap: round; }
   .body { stroke: var(--ink); stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .plate-short { stroke: var(--ink); stroke-width: 6.5; fill: none; stroke-linecap: round; }
@@ -865,9 +913,31 @@
     stroke-linejoin: round;
     pointer-events: none;
   }
+  .label-text {
+    fill: var(--ink);
+    font-size: 18px;
+    font-weight: 800;
+    paint-order: stroke;
+    stroke: var(--board);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+  .dot-mark {
+    fill: var(--ink);
+    stroke: var(--board);
+    stroke-width: 3px;
+    pointer-events: none;
+  }
+  #board[data-tool="select"] .label-point,
+  #board[data-tool="select"] .dot-point { cursor: grab; }
+  #board[data-tool="select"] .label-point.is-selected,
+  #board[data-tool="select"] .dot-point.is-selected { cursor: grabbing; }
   .draft { stroke: var(--accent); stroke-width: 4.4; stroke-dasharray: 8 7; stroke-linecap: round; fill: none; }
   .draft-dot { fill: var(--accent); stroke: var(--board); stroke-width: 3; }
   .draft-ring { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0.6; }
+  .pair-ring { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-dasharray: 5 4; pointer-events: none; }
+  .pair-dot { fill: var(--accent); stroke: var(--board); stroke-width: 2; pointer-events: none; }
   .tip { fill: var(--gold); }
 
   /* ---------- toast ---------- */
@@ -959,26 +1029,6 @@
     </div>
   </div>
   <div class="top-actions">
-    <div class="export-wrap">
-      <button class="icon-btn" id="exportBtn" type="button" aria-label="File" title="File" aria-haspopup="true" aria-expanded="false" aria-controls="exportPop">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 3.5v10.5"/><path d="m7.6 10 4.4 4.4 4.4-4.4"/><path d="M4 16.5V20h16v-3.5"/>
-        </svg>
-      </button>
-      <div class="export-pop" id="exportPop" role="group" aria-label="File" hidden>
-        <div class="size-head">
-          <span>File</span>
-        </div>
-        <button class="btn primary" id="exportAllBtn" type="button">Save PNG + readings CSV</button>
-        <button class="btn" id="exportSvgBtn" type="button">Save as SVG (vector)</button>
-        <button class="btn" id="exportPngBtn" type="button">Save as PNG (image)</button>
-        <button class="btn" id="exportCsvBtn" type="button">Save readings as CSV</button>
-        <p class="export-note">The images include parts, wires, labels and the current theme; meter readings appear in Simulation mode.</p>
-        <p class="export-sep">Circuit file</p>
-        <button class="btn" id="exportJsonBtn" type="button">Save circuit file (.json)</button>
-        <button class="btn" id="openJsonBtn" type="button">Open circuit file (.json)</button>
-      </div>
-    </div>
     <button class="icon-btn theme-btn" id="themeBtn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
@@ -992,6 +1042,7 @@
 </header>
 
 <main class="app">
+  <div class="board-col">
   <section class="board-card" aria-label="Circuit drawing board">
     <div class="board-bar">
       <div class="status">
@@ -1047,6 +1098,30 @@
             <path d="M4 7h16M9.5 7V4.8h5V7M18 7l-.9 13H6.9L6 7"/><path d="M10 11v5.5M14 11v5.5"/>
           </svg>
         </button>
+        <span class="board-switch" id="boardSwitch" hidden>
+          <span class="board-switch-label" id="boardSwitchLabel">Switch</span>
+          <button type="button" class="switch-visual" id="boardSwitchBtn" aria-label="Toggle the switch" aria-pressed="false"></button>
+        </span>
+        <div class="export-wrap">
+          <button class="icon-btn" id="exportBtn" type="button" aria-label="File" title="File" aria-haspopup="true" aria-expanded="false" aria-controls="exportPop">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3.5v10.5"/><path d="m7.6 10 4.4 4.4 4.4-4.4"/><path d="M4 16.5V20h16v-3.5"/>
+            </svg>
+          </button>
+          <div class="export-pop" id="exportPop" role="group" aria-label="File" hidden>
+            <div class="size-head">
+              <span>File</span>
+            </div>
+            <button class="btn primary" id="exportAllBtn" type="button">Save PNG + readings CSV</button>
+            <button class="btn" id="exportSvgBtn" type="button">Save as SVG (vector)</button>
+            <button class="btn" id="exportPngBtn" type="button">Save as PNG (image)</button>
+            <button class="btn" id="exportCsvBtn" type="button">Save readings as CSV</button>
+            <p class="export-note">The images show only the drawing, cropped around it, always in the light theme; meter readings appear in Simulation mode.</p>
+            <p class="export-sep">Circuit file</p>
+            <button class="btn" id="exportJsonBtn" type="button">Save circuit file (.json)</button>
+            <button class="btn" id="openJsonBtn" type="button">Open circuit file (.json)</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1077,6 +1152,18 @@
     </div>
 
   </section>
+
+  <section class="panel" aria-label="Between two points">
+    <div class="panel-title">
+      <span>Between two points</span>
+      <span>Resistance &amp; capacitance</span>
+    </div>
+    <div class="pair-box">
+      <button class="btn" id="pairBtn" type="button" aria-pressed="false">Pick two dots</button>
+      <div id="pairResult" aria-live="polite"></div>
+    </div>
+  </section>
+  </div>
 
   <aside class="side">
     <section class="panel palette-panel" aria-label="Parts palette">
@@ -1168,6 +1255,8 @@
     ['switch', 'Switch'],
     ['voltmeter', 'Voltmeter'],
     ['ammeter', 'Ammeter'],
+    ['label', 'Label'],
+    ['point', 'Point'],
     ['arrow', 'Arrow']
   ];
 
@@ -1176,7 +1265,7 @@
 
   const HINTS = {
     select: 'Tap a part to move it or change its values.',
-    wire: 'Tap two dots, or drag from one dot to another.',
+    wire: 'Tap two dots, or drag from one dot to another, in any direction.',
     battery: 'Tap the board to place a voltage source.',
     resistor: 'Tap the board to place a resistor.',
     capacitor: 'Tap the board to place a capacitor.',
@@ -1184,6 +1273,8 @@
     switch: 'Tap the board to place a switch.',
     voltmeter: 'Place a voltmeter across the points to measure.',
     ammeter: 'Place an ammeter in series to measure current.',
+    label: 'Tap the board to place a text label on the diagram.',
+    point: 'Tap the board to place a big dot on the diagram.',
     arrow: 'Place an arrow to mark the current direction.'
   };
 
@@ -1196,6 +1287,8 @@
     switch: 'SWITCH',
     voltmeter: 'VOLTMETER',
     ammeter: 'AMMETER',
+    label: 'LABEL POINT',
+    point: 'POINT',
     arrow: 'CURRENT ARROW'
   };
 
@@ -1208,6 +1301,8 @@
     tool: 'select',
     selected: null,
     wireStart: null,
+    pair: null,         // { a: {x, y}, b: {x, y} } chosen by the pair tool
+    pairStart: null,
     mode: 'sim',        // 'draw' | 'sim'
     realism: 'ideal'    // 'ideal' | 'realistic'
   };
@@ -1237,6 +1332,7 @@
       resistorAmps: new Map(),
       resistorR: new Map(),
       sourceR: new Map(),
+      capCharge: new Map(),
       note: ''
     };
   }
@@ -1256,6 +1352,9 @@
     rotateBtn: document.getElementById('rotateBtn'),
     clearBtn: document.getElementById('clearBtn'),
     deleteBtn: document.getElementById('deleteBtn'),
+    boardSwitch: document.getElementById('boardSwitch'),
+    boardSwitchLabel: document.getElementById('boardSwitchLabel'),
+    boardSwitchBtn: document.getElementById('boardSwitchBtn'),
     modelSeg: document.getElementById('modelSeg'),
     modeHint: document.getElementById('modeHint'),
     sizeBtn: document.getElementById('sizeBtn'),
@@ -1267,6 +1366,8 @@
     themeBtn: document.getElementById('themeBtn'),
     exportBtn: document.getElementById('exportBtn'),
     exportPop: document.getElementById('exportPop'),
+    pairBtn: document.getElementById('pairBtn'),
+    pairResult: document.getElementById('pairResult'),
     buildSeg: document.getElementById('buildSeg'),
     buildBtn: document.getElementById('buildBtn'),
     buildCount: document.getElementById('buildCount'),
@@ -1313,8 +1414,77 @@
     return a && b && a.x === b.x && a.y === b.y;
   }
 
-  function isAxisAligned(a, b) {
-    return a.x === b.x || a.y === b.y;
+  function gcd(a, b) {
+    while (b) { const t = a % b; a = b; b = t; }
+    return a;
+  }
+
+  /* Every grid dot a wire passes through, from one end to the other. A wire
+     may run along a row or column or across the grid; a crossing wire joins
+     the dots it lands on. */
+  function wireDots(w) {
+    const dx = w.x2 - w.x1;
+    const dy = w.y2 - w.y1;
+    const g = gcd(Math.abs(dx), Math.abs(dy));
+    if (!g) return [{ x: w.x1, y: w.y1 }];
+    const sx = dx / g;
+    const sy = dy / g;
+    const dots = [];
+    for (let k = 0; k <= g; k++) dots.push({ x: w.x1 + sx * k, y: w.y1 + sy * k });
+    return dots;
+  }
+
+  /* True when two wires cross between dots. A meeting on a grid dot joins
+     them; parallel wires and wires on the same line do not cross. */
+  function wiresCross(w1, w2) {
+    const rx = w1.x2 - w1.x1;
+    const ry = w1.y2 - w1.y1;
+    const sx = w2.x2 - w2.x1;
+    const sy = w2.y2 - w2.y1;
+    const denom = rx * sy - ry * sx;
+    if (denom === 0) return false;
+    const qx = w2.x1 - w1.x1;
+    const qy = w2.y1 - w1.y1;
+    let numT = qx * sy - qy * sx;
+    let numU = qx * ry - qy * rx;
+    let den = denom;
+    if (den < 0) { den = -den; numT = -numT; numU = -numU; }
+    if (numT < 0 || numT > den || numU < 0 || numU > den) return false;
+    // The meeting point is a grid dot when both offsets are whole steps.
+    return (rx * numT) % den !== 0 || (ry * numT) % den !== 0;
+  }
+
+  const WIRE_CROSS_NOTE = 'A wire cannot cross another wire — join it at a dot';
+
+  function crossesAnyWire(candidate, ignoreId) {
+    for (const item of state.items) {
+      if (item.type !== 'wire' || item.id === ignoreId) continue;
+      if (wiresCross(candidate, item)) return true;
+    }
+    return false;
+  }
+
+  /* A crossing wire cannot load: keep the earlier wire and leave out any
+     wire that would cross it. */
+  function dropCrossingWires(items) {
+    const kept = [];
+    let dropped = 0;
+    for (const item of items) {
+      if (item.type === 'wire' && kept.some(function (w) {
+        return w.type === 'wire' && wiresCross(item, w);
+      })) {
+        dropped++;
+        continue;
+      }
+      kept.push(item);
+    }
+    return { items: kept, dropped: dropped };
+  }
+
+  function crossingNote(dropped) {
+    return dropped === 1
+      ? '1 crossing wire was left out'
+      : dropped + ' crossing wires were left out';
   }
 
   /* Compact display for set values and component labels. */
@@ -1371,8 +1541,36 @@
     return prefix + (highest + 1);
   }
 
+  /* Point labels are letters: A, B, C, ... then AA, AB, ... Each labelled
+     point moves the sequence on, and a letter already in use is skipped. */
+  function nextPointLabel(items) {
+    const used = new Set();
+    let count = 0;
+    for (const item of items || state.items) {
+      if (item.type !== 'point') continue;
+      const label = String(item.label || '').trim();
+      if (!label) continue;
+      used.add(label);
+      count++;
+    }
+    for (let n = count; ; n++) {
+      let k = n;
+      let label = '';
+      do {
+        label = String.fromCharCode(65 + (k % 26)) + label;
+        k = Math.floor(k / 26) - 1;
+      } while (k >= 0);
+      if (!used.has(label)) return label;
+    }
+  }
+
   function cleanLabel(text) {
     return String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, LABEL_MAX);
+  }
+
+  /* Label points and points are drawing markers: no terminals, not in the circuit. */
+  function isMarker(type) {
+    return type === 'label' || type === 'point';
   }
 
   /* Boards saved before labels existed get default designators once; after
@@ -1384,7 +1582,7 @@
       if (label) taken.add(label);
     }
     for (const item of items) {
-      if (item.type === 'wire' || cleanLabel(item.label)) continue;
+      if (item.type === 'wire' || isMarker(item.type) || cleanLabel(item.label)) continue;
       const known = Array.from(taken).map(function (label) { return { label: label }; });
       item.label = nextDesignator(item.type, known);
       taken.add(item.label);
@@ -1392,9 +1590,16 @@
   }
 
   function createItem(type, x, y, rot) {
+    if (isMarker(type)) {
+      return {
+        id: uid(), type: type, x: x, y: y, rot: 0,
+        label: type === 'label' ? 'Label' : nextPointLabel()
+      };
+    }
     const base = { id: uid(), type: type, x: x, y: y, rot: rot || 0, label: nextDesignator(type) };
     if (type === 'battery') return Object.assign(base, { mode: 'voltage', volts: 9, amps: 1 });
     if (type === 'resistor') return Object.assign(base, { ohms: 100 });
+    if (type === 'capacitor') return Object.assign(base, { microfarads: 10 });
     if (type === 'switch') return Object.assign(base, { closed: false });
     return base;
   }
@@ -1411,6 +1616,11 @@
     const p = clampPlacement(rotOf(item), item);
     item.x = p.x;
     item.y = p.y;
+  }
+
+  /* A marker sits on any dot, edges included. */
+  function clampMarker(point) {
+    return { x: clamp(point.x, 0, COLS), y: clamp(point.y, 0, ROWS) };
   }
 
   function selectedItem() {
@@ -1483,6 +1693,15 @@
         '<path d="M12 5l14 17-7.4.9 3.9 7.4-3.9 2-3.9-7.6L12 30z" fill="currentColor" opacity=".92"/>' +
         '</svg>';
     }
+    if (type === 'label') {
+      return '<svg class="p-icon" viewBox="0 0 58 30" aria-hidden="true">' +
+        '<text x="29" y="22" text-anchor="middle" font-size="20" font-weight="800" fill="currentColor">Aa</text>' +
+        '</svg>';
+    }
+    if (type === 'point') {
+      return '<svg class="p-icon" viewBox="0 0 58 30" aria-hidden="true">' +
+        '<circle cx="29" cy="15" r="8" fill="currentColor"/></svg>';
+    }
     return '<svg class="p-icon" viewBox="-50 -30 100 60" aria-hidden="true">' +
       symbolMarkup({ type: type, rot: 0, closed: false }) +
       '</svg>';
@@ -1529,6 +1748,9 @@
       if (item.type === 'wire') {
         cols = Math.max(cols, item.x1, item.x2);
         rows = Math.max(rows, item.y1, item.y2);
+      } else if (isMarker(item.type)) {
+        cols = Math.max(cols, item.x);
+        rows = Math.max(rows, item.y);
       } else {
         const t = terminals(item);
         cols = Math.max(cols, t[0].x, t[1].x);
@@ -1625,6 +1847,9 @@
     if (item.type === 'resistor') {
       return { text: fmtNum(item.ohms, 'Ω'), cls: 'val' };
     }
+    if (item.type === 'capacitor') {
+      return { text: fmtNum(item.microfarads, 'µF'), cls: 'val' };
+    }
     if (item.type === 'voltmeter' || item.type === 'ammeter') {
       if (!metersLive()) return null;
       const value = item.type === 'voltmeter'
@@ -1633,6 +1858,15 @@
       return { text: value, cls: 'reading' };
     }
     return null;
+  }
+
+  /* A capacitor's charge Q = C × V in microcoulombs, shown once the switch
+     closes the circuit. */
+  function chargeLabel(item) {
+    if (item.type !== 'capacitor' || !metersLive()) return null;
+    const charge = solution.capCharge.get(item.id);
+    if (charge == null || !Number.isFinite(charge)) return null;
+    return { text: 'Q = ' + fmtNum(charge, 'µC'), cls: 'reading charge' };
   }
 
   function labelPlacement(item) {
@@ -1689,6 +1923,12 @@
       out += '<text class="' + label.cls + '" x="' + pos.x + '" y="' + pos.y +
         '" text-anchor="' + pos.anchor + '">' + label.text + '</text>';
     }
+    const charge = chargeLabel(item);
+    if (charge) {
+      const pos = labelPlacement(item);
+      out += '<text class="' + charge.cls + '" x="' + pos.x + '" y="' + (pos.y + 25) +
+        '" text-anchor="' + pos.anchor + '">' + charge.text + '</text>';
+    }
 
     if (item.label) {
       const dp = designatorPlacement(item);
@@ -1705,6 +1945,12 @@
     let out = '<g class="wire' + (selected ? ' is-selected' : '') + '" data-id="' + item.id + '">' +
       '<line class="wire-line" x1="' + (item.x1 * G) + '" y1="' + (item.y1 * G) +
       '" x2="' + (item.x2 * G) + '" y2="' + (item.y2 * G) + '"/>';
+    if (selected) {
+      out += '<circle class="wire-handle" data-end="a" cx="' + (item.x1 * G) +
+        '" cy="' + (item.y1 * G) + '" r="9"/>';
+      out += '<circle class="wire-handle" data-end="b" cx="' + (item.x2 * G) +
+        '" cy="' + (item.y2 * G) + '" r="9"/>';
+    }
     if (item.label) {
       const horizontal = item.y1 === item.y2;
       const mx = ((item.x1 + item.x2) / 2) * G;
@@ -1717,18 +1963,163 @@
     return out;
   }
 
+  /* A label point is text on the drawing: no terminals, drawn in both modes
+     and carried into the exported SVG and PNG. */
+  function labelWidth(text) {
+    return Math.max(36, String(text).length * 10 + 8);
+  }
+
+  function labelBox(item) {
+    const cx = item.x * G;
+    const cy = item.y * G;
+    const w = labelWidth(item.label);
+    const left = item.x === 0 ? cx : item.x === COLS ? cx - w : cx - w / 2;
+    return { x: left, y: cy - 17, w: w, h: 34, cx: cx, cy: cy };
+  }
+
+  function labelSVG(item) {
+    const selected = item.id === state.selected && !exporting;
+    const box = labelBox(item);
+    let out = '<g class="label-point' + (selected ? ' is-selected' : '') + '" data-id="' + item.id + '">';
+    if (selected) {
+      out += '<rect class="halo" x="' + box.x + '" y="' + box.y + '" width="' + box.w +
+        '" height="' + box.h + '" rx="10"/>';
+    }
+    const anchor = item.x === 0 ? 'start' : item.x === COLS ? 'end' : 'middle';
+    out += '<text class="label-text" x="' + box.cx + '" y="' + box.cy +
+      '" text-anchor="' + anchor + '" dominant-baseline="central">' + esc(item.label) + '</text>';
+    out += '</g>';
+    return out;
+  }
+
+  /* Estimate the box a piece of SVG text covers, for clearance checks. */
+  function textBox(text, x, y, anchor) {
+    const w = Math.max(12, String(text).length * 10);
+    const left = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+    return { x: left, y: y - 14, w: w, h: 18 };
+  }
+
+  function overlapBox(a, b) {
+    const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+    const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    return w > 0 && h > 0 ? w * h : 0;
+  }
+
+  /* The boxes a point's label must keep clear of: wires, parts, their text,
+     label points and other points. */
+  function pointObstacles(owner) {
+    const boxes = [];
+    for (const item of state.items) {
+      if (item.id === owner.id) continue;
+      const cx = item.x * G;
+      const cy = item.y * G;
+      if (item.type === 'wire') {
+        const x1 = item.x1 * G;
+        const y1 = item.y1 * G;
+        const x2 = item.x2 * G;
+        const y2 = item.y2 * G;
+        boxes.push({ x: Math.min(x1, x2) - 5, y: Math.min(y1, y2) - 5,
+          w: Math.abs(x2 - x1) + 10, h: Math.abs(y2 - y1) + 10 });
+      } else if (item.type === 'label') {
+        const b = labelBox(item);
+        boxes.push({ x: b.x - 3, y: b.y - 3, w: b.w + 6, h: b.h + 6 });
+      } else if (item.type === 'point') {
+        boxes.push({ x: cx - 10, y: cy - 10, w: 20, h: 20 });
+      } else {
+        const vertical = rotOf(item) % 2 === 1;
+        boxes.push({ x: cx - (vertical ? 29 : 49), y: cy - (vertical ? 49 : 29),
+          w: vertical ? 58 : 98, h: vertical ? 98 : 58 });
+        if (item.label) {
+          const dp = designatorPlacement(item);
+          boxes.push(textBox(item.label, dp.x, dp.y, dp.anchor));
+        }
+        const value = valueLabel(item);
+        if (value) {
+          const lp = labelPlacement(item);
+          boxes.push(textBox(value.text, lp.x, lp.y, lp.anchor));
+        }
+        const charge = chargeLabel(item);
+        if (charge) {
+          const lp = labelPlacement(item);
+          boxes.push(textBox(charge.text, lp.x, lp.y + 25, lp.anchor));
+        }
+      }
+    }
+    return boxes;
+  }
+
+  /* Put a point's label on the side of the dot that covers the drawing least:
+     right, left, above or below, staying on the board. */
+  function pointLabelPlacement(item) {
+    const cx = item.x * G;
+    const cy = item.y * G;
+    const w = Math.max(12, String(item.label).length * 10);
+    const gap = 12; // dot radius 7 plus 5 units of air
+    const spots = [
+      { x: cx + gap, y: cy + 5, anchor: 'start', box: { x: cx + gap, y: cy - 9, w: w, h: 18 } },
+      { x: cx - gap, y: cy + 5, anchor: 'end', box: { x: cx - gap - w, y: cy - 9, w: w, h: 18 } },
+      { x: cx, y: cy - 16, anchor: 'middle', box: { x: cx - w / 2, y: cy - 30, w: w, h: 18 } },
+      { x: cx, y: cy + 25, anchor: 'middle', box: { x: cx - w / 2, y: cy + 11, w: w, h: 18 } }
+    ];
+    const obstacles = pointObstacles(item);
+    const right = COLS * G;
+    const bottom = ROWS * G;
+    let best = spots[0];
+    let bestScore = Infinity;
+    for (const spot of spots) {
+      const box = spot.box;
+      const padded = { x: box.x - 3, y: box.y - 3, w: box.w + 6, h: box.h + 6 };
+      let score = 0;
+      for (const o of obstacles) score += overlapBox(padded, o);
+      const outside = Math.max(0, -box.x) + Math.max(0, box.x + box.w - right) +
+        Math.max(0, -box.y) + Math.max(0, box.y + box.h - bottom);
+      score += outside * 100;
+      if (score < bestScore) {
+        bestScore = score;
+        best = spot;
+      }
+    }
+    return best;
+  }
+
+  /* A point is a big dot on the drawing: no terminals, drawn above the
+     circuit in both modes and carried into the exported SVG and PNG. */
+  function pointSVG(item) {
+    const selected = item.id === state.selected && !exporting;
+    const cx = item.x * G;
+    const cy = item.y * G;
+    let out = '<g class="dot-point' + (selected ? ' is-selected' : '') + '" data-id="' + item.id + '">';
+    if (selected) {
+      out += '<circle class="halo" cx="' + cx + '" cy="' + cy + '" r="16"/>';
+    }
+    out += '<circle class="dot-mark" cx="' + cx + '" cy="' + cy + '" r="7"/>';
+    if (item.label) {
+      const lp = pointLabelPlacement(item);
+      out += '<text class="designator" x="' + lp.x + '" y="' + lp.y +
+        '" text-anchor="' + lp.anchor + '">' + esc(item.label) + '</text>';
+    }
+    out += '</g>';
+    return out;
+  }
+
   function renderScene() {
     let out = '';
     for (const item of state.items) {
       if (item.type === 'wire') out += wireSVG(item);
     }
     for (const item of state.items) {
-      if (item.type !== 'wire' && item.type !== 'arrow') out += partSVG(item);
+      if (item.type !== 'wire' && item.type !== 'arrow' && !isMarker(item.type)) out += partSVG(item);
     }
     if (state.mode === 'sim') {
       for (const item of state.items) {
         if (item.type === 'arrow') out += partSVG(item);
       }
+    }
+    for (const item of state.items) {
+      if (item.type === 'point') out += pointSVG(item);
+    }
+    for (const item of state.items) {
+      if (item.type === 'label') out += labelSVG(item);
     }
     els.sceneLayer.innerHTML = out;
   }
@@ -1765,6 +2156,13 @@
       out += '<circle class="draft-ring" cx="' + (p.x * G) + '" cy="' + (p.y * G) + '" r="10"/>';
       out += '<circle class="draft-dot" cx="' + (p.x * G) + '" cy="' + (p.y * G) + '" r="5"/>';
     }
+    const marks = [];
+    if (state.pairStart) marks.push(state.pairStart);
+    if (state.pair) marks.push(state.pair.a, state.pair.b);
+    for (const p of marks) {
+      out += '<circle class="pair-ring" cx="' + (p.x * G) + '" cy="' + (p.y * G) + '" r="13"/>';
+      out += '<circle class="pair-dot" cx="' + (p.x * G) + '" cy="' + (p.y * G) + '" r="4"/>';
+    }
     els.draftLayer.innerHTML = out;
   }
 
@@ -1777,6 +2175,7 @@
     updateStatus();
     updateToolbar();
     updatePalette();
+    updatePairResult();
   }
 
   function scheduleRender() {
@@ -1790,10 +2189,26 @@
 
   function updateToolbar() {
     const sel = selectedItem();
-    els.rotateBtn.disabled = !sel;
+    els.rotateBtn.disabled = !sel || isMarker(sel.type);
     els.deleteBtn.disabled = !sel;
     els.undoBtn.disabled = history.length === 0;
     els.clearBtn.title = clearArmed ? 'Tap again to clear everything' : 'Clear the board';
+    updateBoardSwitch();
+  }
+
+  function updateBoardSwitch() {
+    if (!els.boardSwitch) return;
+    const switches = state.items.filter(function (i) { return i.type === 'switch'; });
+    els.boardSwitch.hidden = switches.length === 0;
+    if (!switches.length) return;
+    const closed = switches.every(function (s) { return s.closed; });
+    const isOne = switches.length === 1;
+    const action = (closed ? 'Open ' : 'Close ') +
+      (isOne ? (switches[0].label || 'switch') : 'all switches');
+    els.boardSwitchBtn.setAttribute('aria-pressed', closed ? 'true' : 'false');
+    els.boardSwitchBtn.setAttribute('aria-label', action);
+    els.boardSwitchBtn.title = action;
+    els.boardSwitchLabel.textContent = isOne ? (switches[0].label || 'Switch') : 'Switches';
   }
 
   function updatePalette() {
@@ -1804,6 +2219,7 @@
       // Current arrows belong to simulation; keep them out of drawing mode.
       if (btn.dataset.tool === 'arrow') btn.hidden = state.mode !== 'sim';
     });
+    if (els.pairBtn) els.pairBtn.setAttribute('aria-pressed', state.tool === 'pair' ? 'true' : 'false');
   }
 
   function updateStatus() {
@@ -1813,11 +2229,13 @@
 
     if (state.tool === 'wire') {
       text = state.wireStart ? 'Tap a second dot to finish the wire' : 'Tap two dots to draw a wire';
+    } else if (state.tool === 'pair') {
+      text = state.pairStart ? 'Tap the second dot' : 'Tap the first dot';
     } else if (state.tool !== 'select') {
       text = HINTS[state.tool] || 'Tap the board to place the part';
     } else if (sel) {
       text = PART_NAME[sel.type] + ' selected';
-      if (sel.type === 'wire') text = 'Wire selected';
+      if (sel.type === 'wire') text = 'Wire selected — drag either end to another dot';
     } else if (state.items.length === 0) {
       text = 'Add a part to get started';
     }
@@ -1980,10 +2398,11 @@
         : 'No reading — check the circuit for a short across a source.') + '</p>';
     }
 
+    const placeholder = item.type === 'label' ? 'Label text' : item.type === 'point' ? 'Point label' : 'No label';
     html += '<div class="field field-text"><label for="labelInput">Label</label>' +
       '<input class="text-input" id="labelInput" type="text" maxlength="' + LABEL_MAX + '" ' +
       'autocomplete="off" spellcheck="false" value="' + esc(item.label || '') + '" ' +
-      'placeholder="No label" aria-label="Element label"></div>';
+      'placeholder="' + placeholder + '" aria-label="Element label"></div>';
 
     if (item.type === 'battery') {
       const isCurrent = item.mode === 'current';
@@ -2027,7 +2446,15 @@
         ? 'Closed switches conduct: current can flow through this branch.'
         : 'Open switches break the loop: current through this branch is zero.') + '</p>';
     } else if (item.type === 'capacitor') {
-      html += '<p class="note">A capacitor is an open circuit for steady DC: it stores charge but passes no steady current, so it does not affect the meter readings here.</p>';
+      html += fieldNumber({
+        id: 'valueInput', label: 'Capacitance', min: 0.1, max: 100000, step: 0.1,
+        value: item.microfarads, unit: 'µF'
+      });
+      html += fieldRange({
+        id: 'valueInput', label: 'Capacitance', rangeMin: 0.1, rangeMax: 1000, rangeStep: 0.1,
+        value: Math.min(item.microfarads, 1000)
+      });
+      html += '<p class="note">Capacitance in microfarads. A capacitor passes no steady DC current. Capacitors in series share the voltage in reverse proportion to their capacitance, and a voltmeter across one reads the voltage it holds. When the switch closes the circuit, each capacitor shows its charge Q in microcoulombs (µC): Q = C × V.</p>';
     } else if (item.type === 'inductor') {
       html += '<p class="note">' + (state.realism === 'realistic'
         ? 'For steady DC an inductor acts as a wire with 0.05 Ω of winding resistance.'
@@ -2044,9 +2471,14 @@
           : 'An ideal meter has zero resistance.') + '</p>';
     } else if (item.type === 'arrow') {
       html += '<p class="hint">A visual marker for the conventional current direction. It is not part of the circuit, and it only appears in Simulation mode.</p>';
+    } else if (item.type === 'label') {
+      html += '<p class="hint">A label point is text on the drawing, not part of the circuit. Drag it to move it, or edit its text above.</p>';
+    } else if (item.type === 'point') {
+      html += '<p class="hint">A point is a big dot on the drawing, not part of the circuit. Drag it to move it, or edit its label above.</p>';
     } else if (item.type === 'wire') {
       html += '<p class="hint">Wire from (' + item.x1 + ', ' + item.y1 + ') to (' + item.x2 + ', ' + item.y2 +
-        '). Wires join any terminal or other wire they touch.</p>';
+        '). Drag either end to reconnect it to another dot. A wire joins every dot it passes ' +
+        'over, including the terminals of parts on them.</p>';
     }
 
     if (state.mode === 'sim' && state.realism === 'realistic') {
@@ -2061,8 +2493,9 @@
       }
     }
 
+    const upright = isMarker(item.type);
     html += '<div class="btn-row">' +
-      '<button class="btn" id="rotateInline" type="button">Rotate 90°</button>' +
+      (upright ? '' : '<button class="btn" id="rotateInline" type="button">Rotate 90°</button>') +
       '<button class="btn danger" id="deleteInline" type="button">Delete</button>' +
       '</div>';
 
@@ -2095,6 +2528,10 @@
       const commitLabel = function (trim) {
         const next = cleanLabel(trim ? labelInput.value : labelInput.value.slice(0, LABEL_MAX));
         if (trim) labelInput.value = next;
+        if (item.type === 'label' && !next) {
+          if (trim) labelInput.value = item.label || '';
+          return;
+        }
         if (next === item.label) return;
         item.label = next;
         renderScene();
@@ -2132,11 +2569,14 @@
           if (item.mode === 'current') item.amps = v; else item.volts = v;
         } else if (item.type === 'resistor') {
           item.ohms = v;
+        } else if (item.type === 'capacitor') {
+          item.microfarads = v;
         }
         if (syncNum) num.value = v;
         if (syncRange && range) range.value = clamp(v, Number(range.min), Number(range.max));
         solution = computeSolution();
         renderScene();
+        updatePairResult();
         updateLiveReading();
         updateStatus();
         updateToolbar();
@@ -2256,21 +2696,18 @@
     const sol = emptySolution();
     const items = state.items;
     const wires = items.filter(function (i) { return i.type === 'wire'; });
-    const parts = items.filter(function (i) { return i.type !== 'wire'; });
+    const parts = items.filter(function (i) {
+      return i.type !== 'wire' && i.type !== 'arrow' && !isMarker(i.type);
+    });
     const uf = new UnionFind();
     const key = function (x, y) { return x + ',' + y; };
 
-    // Wires merge every grid point they pass over.
+    // Wires merge every grid point they pass over, along a row, a column
+    // or a diagonal between any two dots.
     for (const w of wires) {
-      uf.union(key(w.x1, w.y1), key(w.x2, w.y2));
-      if (w.y1 === w.y2) {
-        const lo = Math.min(w.x1, w.x2);
-        const hi = Math.max(w.x1, w.x2);
-        for (let x = lo; x < hi; x++) uf.union(key(x, w.y1), key(x + 1, w.y1));
-      } else if (w.x1 === w.x2) {
-        const lo = Math.min(w.y1, w.y2);
-        const hi = Math.max(w.y1, w.y2);
-        for (let y = lo; y < hi; y++) uf.union(key(w.x1, y), key(w.x1, y + 1));
+      const dots = wireDots(w);
+      for (let k = 1; k < dots.length; k++) {
+        uf.union(key(dots[k - 1].x, dots[k - 1].y), key(dots[k].x, dots[k].y));
       }
     }
 
@@ -2309,11 +2746,11 @@
     const ammeters = [];
     const ammeterShunts = [];
     const voltmeters = [];
+    const capacitors = [];
     const batteryRecs = [];
     const resistorRecs = [];
 
     for (const p of parts) {
-      if (p.type === 'arrow') continue;
       const t = terminals(p);
       const a = nodeOf(t[0]);
       const b = nodeOf(t[1]);
@@ -2357,6 +2794,10 @@
         voltmeters.push({ a: a, b: b, id: p.id });
         // A real voltmeter draws a little current through its 1 MΩ input.
         if (realistic && a !== b) resistors.push({ a: a, b: b, r: 1e6, meter: true });
+      } else if (p.type === 'capacitor') {
+        sol.capCharge.set(p.id, 0);
+        const c = Math.max(Number(p.microfarads) || 0, 0);
+        if (a !== b && c > 0) capacitors.push({ id: p.id, a: a, b: b, c: c });
       } else if (realistic && a !== b && (p.type === 'inductor' || p.type === 'switch')) {
         if (p.type === 'inductor' || p.closed) {
           resistors.push({ a: a, b: b, r: 0.05 });
@@ -2373,6 +2814,9 @@
     for (const m of voltmeters) closureEdges.push({ a: m.a, b: m.b });
     for (const m of ammeters) closureEdges.push({ a: m.a, b: m.b });
     for (const m of ammeterShunts) closureEdges.push({ a: m.a, b: m.b });
+    // A capacitor carries no steady current, but it closes the loop a source
+    // charges it around.
+    for (const c of capacitors) closureEdges.push({ a: c.a, b: c.b });
     for (const s of voltageSources) closureEdges.push({ a: s.a, b: s.b, id: s.id });
     for (const s of currentSources) closureEdges.push({ a: s.a, b: s.b, id: s.id });
 
@@ -2402,14 +2846,21 @@
 
     const nodeCount = nodeIds.size;
 
+    // Nodes joined by parts that carry the circuit form one conductive island.
+    // Meter loads can be left out: they observe the circuit, not join it.
+    function conductiveIsland(includeMeters) {
+      const set = new UnionFind();
+      const connect = function (a, b) { set.union('n' + a, 'n' + b); };
+      for (const el of resistors) if (includeMeters || !el.meter) connect(el.a, el.b);
+      for (const s of voltageSources) connect(s.a, s.b);
+      for (const s of currentSources) connect(s.a, s.b);
+      for (const m of ammeters) connect(m.a, m.b);
+      return set;
+    }
+
     // Each conductive island gets its own 0 V reference. This keeps isolated
     // parts exactly at zero instead of injecting numerical leakage currents.
-    const island = new UnionFind();
-    function connect(a, b) { island.union('n' + a, 'n' + b); }
-    for (const el of resistors) connect(el.a, el.b);
-    for (const s of voltageSources) connect(s.a, s.b);
-    for (const s of currentSources) connect(s.a, s.b);
-    for (const m of ammeters) connect(m.a, m.b);
+    const island = conductiveIsland(true);
 
     const varIndex = new Array(nodeCount).fill(-1);
     const referenced = new Set();
@@ -2499,17 +2950,116 @@
       return index < 0 ? 0 : x[index];
     };
 
+    /* A capacitor is an open circuit for steady DC, so it carries no current,
+       but it keeps the voltage its charge gives it. Nodes joined only by
+       capacitors form islands that float: solve their potentials from charge
+       conservation, so capacitors in series share the voltage in reverse
+       proportion to their capacitance. A resistive island keeps the voltage
+       differences the resistive solve gave it and gets one shared offset,
+       fixed the same way. Meter loads are left out of these islands: a real
+       voltmeter's 1 MΩ input observes the voltage, it does not set the
+       division. */
+    const chargeIsland = conductiveIsland(false);
+
+    const islandOf = new Array(nodeCount);
+    const islandIds = new Map();
+    for (let node = 0; node < nodeCount; node++) {
+      const root = chargeIsland.find('n' + node);
+      let idx = islandIds.get(root);
+      if (idx === undefined) {
+        idx = islandIds.size;
+        islandIds.set(root, idx);
+      }
+      islandOf[node] = idx;
+    }
+
+    const capEdges = [];
+    for (const c of capacitors) {
+      const iu = islandOf[c.a];
+      const iv = islandOf[c.b];
+      if (iu === iv) continue;   // inside one island: the resistive solve fixes it
+      capEdges.push({ u: iu, v: iv, c: c.c, diff: V(c.a) - V(c.b) });
+    }
+
+    const offset = new Array(islandIds.size).fill(0);
+    const unknownIndex = new Map();
+    if (capEdges.length) {
+      const adj = new Map();
+      for (const e of capEdges) {
+        if (!adj.has(e.u)) adj.set(e.u, []);
+        if (!adj.has(e.v)) adj.set(e.v, []);
+        adj.get(e.u).push(e.v);
+        adj.get(e.v).push(e.u);
+      }
+      const seen = new Set();
+      for (const start of adj.keys()) {
+        if (seen.has(start)) continue;
+        const comp = [];
+        const queue = [start];
+        seen.add(start);
+        while (queue.length) {
+          const k = queue.shift();
+          comp.push(k);
+          for (const next of adj.get(k)) {
+            if (seen.has(next)) continue;
+            seen.add(next);
+            queue.push(next);
+          }
+        }
+        // The first island of each component is its 0 V point; only
+        // differences between islands matter.
+        for (let j = 1; j < comp.length; j++) {
+          unknownIndex.set(comp[j], unknownIndex.size);
+        }
+      }
+    }
+
+    const unknownCount = unknownIndex.size;
+    if (unknownCount > 0) {
+      const B = [];
+      for (let i = 0; i < unknownCount; i++) B.push(new Float64Array(unknownCount));
+      const brhs = new Float64Array(unknownCount);
+      for (const e of capEdges) {
+        const iu = unknownIndex.has(e.u) ? unknownIndex.get(e.u) : -1;
+        const iv = unknownIndex.has(e.v) ? unknownIndex.get(e.v) : -1;
+        if (iu >= 0) {
+          B[iu][iu] += e.c;
+          brhs[iu] -= e.c * e.diff;
+        }
+        if (iv >= 0) {
+          B[iv][iv] += e.c;
+          brhs[iv] += e.c * e.diff;
+        }
+        if (iu >= 0 && iv >= 0) {
+          B[iu][iv] -= e.c;
+          B[iv][iu] -= e.c;
+        }
+      }
+      const solvedOffset = solveLinear(B, brhs);
+      if (solvedOffset) {
+        unknownIndex.forEach(function (k, isl) { offset[isl] = solvedOffset[k]; });
+      }
+    }
+
+    const potential = function (node) {
+      return V(node) + offset[islandOf[node]];
+    };
+
+    for (const c of capacitors) {
+      sol.capCharge.set(c.id, c.c * Math.abs(potential(c.a) - potential(c.b)));
+    }
+
     for (const m of voltmeters) {
-      sol.volts.set(m.id, Math.abs(V(m.a) - V(m.b)));
+      sol.volts.set(m.id, Math.abs(potential(m.a) - potential(m.b)));
     }
     for (const m of ammeters) {
       sol.amps.set(m.id, Math.abs(x[m.col]));
     }
     for (const m of ammeterShunts) {
-      sol.amps.set(m.id, Math.abs((V(m.a) - V(m.b)) / m.r));
+      sol.amps.set(m.id, Math.abs((potential(m.a) - potential(m.b)) / m.r));
     }
     for (const r of resistorRecs) {
-      sol.resistorAmps.set(r.id, Math.abs((V(r.a) - V(r.b)) / r.r));
+      sol.resistorAmps.set(r.id, Math.abs((potential(r.a) - potential(r.b)) / r.r));
     }
 
     let huge = false;
@@ -2519,13 +3069,132 @@
 
     for (const b of batteryRecs) {
       const current = b.mode === 'voltage' ? x[b.src.col] : b.src.i;
-      sol.sources.set(b.id, { i: current, v: V(b.a) - V(b.b) });
+      sol.sources.set(b.id, { i: current, v: potential(b.a) - potential(b.b) });
     }
 
     if (huge) {
       sol.note = 'Open loop — a current source needs a closed path';
     }
     return sol;
+  }
+
+  /* ============================================================
+     Between two points
+     ============================================================ */
+
+  /* The equivalent conductance between two dots through a network of one kind
+     of part. Wires join dots and each part is an edge, so series, parallel and
+     mixed networks all come out of one nodal solve. Returns Infinity when the
+     dots are joined by wires and 0 when no path joins them. */
+  function networkConductance(type, a, b) {
+    const items = state.items;
+    const uf = new UnionFind();
+    const key = function (x, y) { return x + ',' + y; };
+    for (const w of items) {
+      if (w.type !== 'wire') continue;
+      const dots = wireDots(w);
+      for (let k = 1; k < dots.length; k++) {
+        uf.union(key(dots[k - 1].x, dots[k - 1].y), key(dots[k].x, dots[k].y));
+      }
+    }
+    // Ideal DC shorts join their terminals too, as in the solver.
+    for (const p of items) {
+      if (p.type === 'inductor' || p.type === 'ammeter' || (p.type === 'switch' && p.closed)) {
+        const t = terminals(p);
+        uf.union(key(t[0].x, t[0].y), key(t[1].x, t[1].y));
+      }
+    }
+    const na = uf.find(key(a.x, a.y));
+    const nb = uf.find(key(b.x, b.y));
+    if (na === nb) return Infinity;
+
+    const edges = [];
+    for (const p of items) {
+      if (p.type !== type) continue;
+      const t = terminals(p);
+      const u = uf.find(key(t[0].x, t[0].y));
+      const v = uf.find(key(t[1].x, t[1].y));
+      // A resistor conducts 1/R; a capacitor's conductance analog is its C.
+      const g = type === 'resistor'
+        ? 1 / Math.max(Number(p.ohms) || 0.01, 0.001)
+        : Math.max(Number(p.microfarads) || 0, 0);
+      if (u === v || !(g > 0)) continue;
+      edges.push({ u: u, v: v, g: g });
+    }
+
+    // Only edges in the island that holds both points can carry current.
+    const seen = new Set([na]);
+    const queue = [na];
+    while (queue.length) {
+      const node = queue.shift();
+      for (const e of edges) {
+        const next = e.u === node ? e.v : e.v === node ? e.u : null;
+        if (next === null || seen.has(next)) continue;
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+    if (!seen.has(nb)) return 0;
+
+    // Hold a at 1 V and b at 0 V, then add up the current that leaves a.
+    const unknown = [];
+    for (const node of seen) if (node !== na && node !== nb) unknown.push(node);
+    const index = new Map();
+    unknown.forEach(function (node, i) { index.set(node, i); });
+    const n = unknown.length;
+    const A = [];
+    for (let i = 0; i < n; i++) A.push(new Float64Array(n));
+    const rhs = new Float64Array(n);
+    for (const e of edges) {
+      if (!seen.has(e.u) || !seen.has(e.v)) continue;
+      const iu = index.has(e.u) ? index.get(e.u) : -1;
+      const iv = index.has(e.v) ? index.get(e.v) : -1;
+      if (iu >= 0 && iv >= 0) {
+        A[iu][iu] += e.g;
+        A[iv][iv] += e.g;
+        A[iu][iv] -= e.g;
+        A[iv][iu] -= e.g;
+      } else if (iu >= 0) {
+        A[iu][iu] += e.g;
+        if (e.v === na) rhs[iu] += e.g;
+      } else if (iv >= 0) {
+        A[iv][iv] += e.g;
+        if (e.u === na) rhs[iv] += e.g;
+      }
+    }
+    const x = solveLinear(A, rhs);
+    if (!x) return 0;
+    let total = 0;
+    for (const e of edges) {
+      if (!seen.has(e.u) || !seen.has(e.v)) continue;
+      if (e.u !== na && e.v !== na) continue;
+      const other = e.u === na ? e.v : e.u;
+      const vOther = other === nb ? 0 : x[index.get(other)];
+      total += e.g * (1 - vOther);
+    }
+    return total;
+  }
+
+  function updatePairResult() {
+    if (!els.pairResult) return;
+    if (!state.pair) {
+      els.pairResult.innerHTML = '<p class="hint">Pick two dots to find the resistance of the resistors ' +
+        'and the capacitance of the capacitors between them. Wires, ammeters, inductors and closed ' +
+        'switches join dots; other parts are left out.</p>';
+      return;
+    }
+    const a = state.pair.a;
+    const b = state.pair.b;
+    const gR = networkConductance('resistor', a, b);
+    const gC = networkConductance('capacitor', a, b);
+    const same = gR === Infinity;
+    const rText = same ? '0 Ω' : gR > 0 ? fmtNum(1 / gR, 'Ω') : '∞ Ω';
+    const cText = same ? '—' : fmtNum(gC, 'µF');
+    els.pairResult.innerHTML =
+      '<p class="hint">Between (' + a.x + ', ' + a.y + ') and (' + b.x + ', ' + b.y + ')' +
+      (same ? ', joined by wires' : '') + ':</p>' +
+      '<div class="pair-line"><span>Resistance</span><strong id="pairR">' + rText + '</strong></div>' +
+      '<div class="pair-line"><span>Capacitance</span><strong id="pairC">' + cText + '</strong></div>';
   }
 
   /* ============================================================
@@ -2562,10 +3231,21 @@
   }
 
   function hitTest(svgP) {
-    // Components first (they draw above wires), then wires.
+    // Label points and points first (they draw on top), then components, then wires.
     for (let i = state.items.length - 1; i >= 0; i--) {
       const it = state.items[i];
-      if (it.type === 'wire') continue;
+      if (it.type !== 'label') continue;
+      const box = labelBox(it);
+      if (svgP.x >= box.x && svgP.x <= box.x + box.w && svgP.y >= box.y && svgP.y <= box.y + box.h) return it;
+    }
+    for (let i = state.items.length - 1; i >= 0; i--) {
+      const it = state.items[i];
+      if (it.type !== 'point') continue;
+      if (Math.hypot(svgP.x - it.x * G, svgP.y - it.y * G) <= 14) return it;
+    }
+    for (let i = state.items.length - 1; i >= 0; i--) {
+      const it = state.items[i];
+      if (it.type === 'wire' || isMarker(it.type)) continue;
       if (it.type === 'arrow' && state.mode !== 'sim') continue;
       const dx = svgP.x - it.x * G;
       const dy = svgP.y - it.y * G;
@@ -2584,11 +3264,12 @@
     return null;
   }
 
-  function constrainWire(start, point) {
-    if (point.x === start.x || point.y === start.y) return point;
-    const dx = Math.abs(point.x - start.x);
-    const dy = Math.abs(point.y - start.y);
-    return dx >= dy ? { x: point.x, y: start.y } : { x: start.x, y: point.y };
+  /* Which end of a selected wire the pointer is on, if any. */
+  function wireEndAt(item, svgP) {
+    if (!item || item.type !== 'wire') return null;
+    if (Math.hypot(svgP.x - item.x1 * G, svgP.y - item.y1 * G) <= 14) return 'a';
+    if (Math.hypot(svgP.x - item.x2 * G, svgP.y - item.y2 * G) <= 14) return 'b';
+    return null;
   }
 
   function onPointerDown(evt) {
@@ -2600,12 +3281,7 @@
     if (state.tool === 'wire') {
       evt.preventDefault();
       if (state.wireStart) {
-        if (samePoint(state.wireStart, gridP)) {
-          state.wireStart = null;
-        } else if (!isAxisAligned(state.wireStart, gridP)) {
-          showToast('Wires must be horizontal or vertical');
-        } else {
-          addWire(state.wireStart, gridP);
+        if (samePoint(state.wireStart, gridP) || addWire(state.wireStart, gridP)) {
           state.wireStart = null;
         }
         renderAll();
@@ -2615,6 +3291,12 @@
       drag = { kind: 'wire', start: gridP, end: gridP, pointerId: evt.pointerId };
       try { els.board.setPointerCapture(evt.pointerId); } catch (e) { /* noop */ }
       renderAll();
+      return;
+    }
+
+    if (state.tool === 'pair') {
+      evt.preventDefault();
+      pickPairDot(gridP);
       return;
     }
 
@@ -2638,6 +3320,24 @@
         showToast(PART_NAME[type] + ' added — tap the board to add another');
       }
       return;
+    }
+
+    if (state.selected) {
+      const sel = selectedItem();
+      const end = wireEndAt(sel, svgP);
+      if (end) {
+        evt.preventDefault();
+        drag = {
+          kind: 'wire-end',
+          id: sel.id,
+          end: end,
+          before: snapshot(),
+          pointerId: evt.pointerId
+        };
+        try { els.board.setPointerCapture(evt.pointerId); } catch (e) { /* noop */ }
+        renderAll();
+        return;
+      }
     }
 
     if (hit) {
@@ -2671,11 +3371,38 @@
     if (!drag) return;
     evt.preventDefault();
     if (drag.kind === 'wire') {
-      const p = constrainWire(drag.start, snapPoint(evt));
+      const p = snapPoint(evt);
       if (!samePoint(p, drag.end)) {
         drag.end = p;
         renderDraft();
       }
+      return;
+    }
+    if (drag.kind === 'wire-end') {
+      const item = state.items.find(function (i) { return i.id === drag.id; });
+      if (!item) return;
+      const p = snapPoint(evt);
+      const a = drag.end === 'a';
+      const other = a ? { x: item.x2, y: item.y2 } : { x: item.x1, y: item.y1 };
+      // A wire needs two different dots; skip a drag onto its own other end.
+      if (samePoint(other, p)) return;
+      const xKey = a ? 'x1' : 'x2';
+      const yKey = a ? 'y1' : 'y2';
+      if (item[xKey] === p.x && item[yKey] === p.y) return;
+      const candidate = { x1: item.x1, y1: item.y1, x2: item.x2, y2: item.y2 };
+      candidate[xKey] = p.x;
+      candidate[yKey] = p.y;
+      if (crossesAnyWire(candidate, item.id)) {
+        if (!drag.warned) {
+          drag.warned = true;
+          showToast(WIRE_CROSS_NOTE);
+        }
+        return;
+      }
+      drag.warned = false;
+      item[xKey] = p.x;
+      item[yKey] = p.y;
+      scheduleRender();
       return;
     }
     if (drag.kind === 'move') {
@@ -2683,7 +3410,8 @@
       if (!item) return;
       const dx = Math.round((svgPoint(evt).x - drag.start.x) / G);
       const dy = Math.round((svgPoint(evt).y - drag.start.y) / G);
-      const next = clampPlacement(rotOf(item), { x: drag.origX + dx, y: drag.origY + dy });
+      const moved = { x: drag.origX + dx, y: drag.origY + dy };
+      const next = isMarker(item.type) ? clampMarker(moved) : clampPlacement(rotOf(item), moved);
       if (next.x !== item.x || next.y !== item.y) {
         item.x = next.x;
         item.y = next.y;
@@ -2698,12 +3426,25 @@
       const start = drag.start;
       const end = drag.end;
       drag = null;
-      if (!samePoint(start, end) && isAxisAligned(start, end)) {
+      if (!samePoint(start, end)) {
         addWire(start, end);
         state.wireStart = null;
       } else {
         // A tap rather than a drag: remember the start and wait for a second tap.
         state.wireStart = start;
+      }
+      renderAll();
+      return;
+    }
+    if (drag.kind === 'wire-end') {
+      const before = drag.before;
+      drag = null;
+      if (snapshot() !== before) {
+        history.push(before);
+        if (history.length > 60) history.shift();
+        save();
+        updateToolbar();
+        renderInspector();
       }
       renderAll();
       return;
@@ -2729,7 +3470,7 @@
       if (!state.wireStart) {
         state.wireStart = p;
         renderAll();
-        showToast('Press Enter on another dot in the same row or column');
+        showToast('Press Enter on another dot to finish the wire');
         return;
       }
       if (samePoint(state.wireStart, p)) {
@@ -2737,13 +3478,14 @@
         renderAll();
         return;
       }
-      if (!isAxisAligned(state.wireStart, p)) {
-        showToast('Wires must be horizontal or vertical');
-        return;
-      }
-      addWire(state.wireStart, p);
+      if (!addWire(state.wireStart, p)) return;
       state.wireStart = null;
       renderAll();
+      return;
+    }
+
+    if (type === 'pair') {
+      pickPairDot(p);
       return;
     }
 
@@ -2766,6 +3508,7 @@
   function setTool(tool) {
     state.tool = tool;
     state.wireStart = null;
+    state.pairStart = null;
     els.board.style.cursor = tool === 'select' ? 'default' : 'crosshair';
     els.board.dataset.tool = tool;
     updatePalette();
@@ -2778,10 +3521,24 @@
     updateStatus();
   }
 
+  /* Two taps mark the pair; the measurement panel updates from the board. */
+  function pickPairDot(point) {
+    if (!state.pairStart) {
+      state.pairStart = point;
+      state.pair = null;
+      renderAll();
+      return;
+    }
+    state.pair = { a: state.pairStart, b: point };
+    state.pairStart = null;
+    setTool('select');
+    renderAll();
+  }
+
   function placePart(type, point) {
     if (type === 'select' || type === 'wire') return null;
     pushHistory();
-    const p = clampPlacement(0, point);
+    const p = isMarker(type) ? clampMarker(point) : clampPlacement(0, point);
     const item = createItem(type, p.x, p.y, 0);
     state.items.push(item);
     save();
@@ -2789,14 +3546,20 @@
   }
 
   function addWire(a, b) {
-    if (!a || !b) return;
-    if (!isAxisAligned(a, b) || samePoint(a, b)) return;
+    if (!a || !b) return false;
+    if (samePoint(a, b)) return false;
+    const candidate = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+    if (crossesAnyWire(candidate, null)) {
+      showToast(WIRE_CROSS_NOTE);
+      return false;
+    }
     pushHistory();
     state.items.push({
       id: uid(), type: 'wire',
       x1: a.x, y1: a.y, x2: b.x, y2: b.y
     });
     save();
+    return true;
   }
 
   function rotateSelected() {
@@ -2804,6 +3567,10 @@
     if (!item) return;
     if (item.type === 'wire') {
       showToast('Wires follow the grid; rotate a part instead');
+      return;
+    }
+    if (isMarker(item.type)) {
+      showToast('A ' + PART_NAME[item.type].toLowerCase() + ' stays upright');
       return;
     }
     pushHistory();
@@ -2832,6 +3599,7 @@
     state.items = [];
     state.selected = null;
     state.wireStart = null;
+    state.pair = null;
     drag = null;
     setTool('select');
     renderAll();
@@ -2900,7 +3668,6 @@
         item.x2 = Number(candidate.x2);
         item.y2 = Number(candidate.y2);
         if (![item.x1, item.y1, item.x2, item.y2].every(Number.isFinite)) continue;
-        if (item.x1 !== item.x2 && item.y1 !== item.y2) continue;
         if (item.x1 === item.x2 && item.y1 === item.y2) continue;
         item.x1 = clamp(Math.round(item.x1), 0, COLS);
         item.x2 = clamp(Math.round(item.x2), 0, COLS);
@@ -2914,16 +3681,23 @@
 
       item.x = clamp(Math.round(item.x), 0, COLS);
       item.y = clamp(Math.round(item.y), 0, ROWS);
+      if (item.type === 'label' && !item.label) item.label = 'Label';
+      if (item.type === 'point') item.rot = 0;
       if (item.type === 'battery') {
         item.mode = candidate.mode === 'current' ? 'current' : 'voltage';
         item.volts = clamp(Number(candidate.volts) || 0, 0, 1000);
         item.amps = clamp(Number(candidate.amps) || 0, 0, 1000);
       } else if (item.type === 'resistor') {
         item.ohms = clamp(Number(candidate.ohms) || 0.01, 0.01, 1000000);
+      } else if (item.type === 'capacitor') {
+        item.microfarads = clamp(Number(candidate.microfarads) || 10, 0.1, 100000);
       } else if (item.type === 'switch') {
         item.closed = candidate.closed !== false;
       }
       clean.push(item);
+    }
+    for (const item of clean) {
+      if (item.type === 'point' && !item.label) item.label = nextPointLabel(clean);
     }
     return clean;
   }
@@ -2965,8 +3739,13 @@
     ROWS = clamp(Math.round(Number(parsed.rows) || DEFAULT_SIZE.rows), SIZE_LIMITS.rows[0], SIZE_LIMITS.rows[1]);
     state.mode = parsed.mode === 'draw' ? 'draw' : 'sim';
     state.realism = parsed.realism === 'realistic' ? 'realistic' : 'ideal';
-    state.items = sanitizeItems(parsed.items);
+    const cleaned = dropCrossingWires(sanitizeItems(parsed.items));
+    state.items = cleaned.items;
     if (Number(parsed.v) < 4) addMissingLabels(state.items);
+    if (cleaned.dropped) {
+      save();
+      showToast('Saved board — ' + crossingNote(cleaned.dropped));
+    }
     return true;
   }
 
@@ -2983,28 +3762,41 @@
     }
   }
 
-  /* Build a standalone SVG of the scene, with the theme's colours baked in so
-     the file looks the same outside this page. */
+  /* Build a standalone SVG of the scene, cropped to the drawing, with the
+     light theme's colours baked in so the file looks the same outside this page
+     and prints on white paper, whichever theme the page is in. */
   function exportSvgMarkup() {
     exporting = true;
     renderScene();
     const scene = els.sceneLayer.innerHTML;
+    const bounds = els.sceneLayer.getBBox();
     exporting = false;
     renderScene();
 
-    const c = {
-      board: themeColor('--board', '#fbfdfb'),
-      line: themeColor('--line', '#d8e4dd'),
-      ink: themeColor('--ink', '#0c2a20'),
-      ink2: themeColor('--ink-2', '#174536'),
-      muted: themeColor('--muted', '#5f7d72'),
-      accent: themeColor('--accent', '#007a4a'),
-      wire: themeColor('--wire', '#143c2d'),
-      panel: themeColor('--panel', '#ffffff')
-    };
-    const pad = PAD * G;
-    const w = COLS * G + pad * 2;
-    const h = ROWS * G + pad * 2;
+    const root = document.documentElement;
+    const theme = root.getAttribute('data-theme');
+    root.setAttribute('data-theme', 'light');
+    let c;
+    try {
+      c = {
+        board: themeColor('--board', '#fbfdfb'),
+        line: themeColor('--line', '#d8e4dd'),
+        ink: themeColor('--ink', '#0c2a20'),
+        ink2: themeColor('--ink-2', '#174536'),
+        muted: themeColor('--muted', '#5f7d72'),
+        accent: themeColor('--accent', '#007a4a'),
+        wire: themeColor('--wire', '#143c2d'),
+        panel: themeColor('--panel', '#ffffff')
+      };
+    } finally {
+      if (theme) root.setAttribute('data-theme', theme);
+      else root.removeAttribute('data-theme');
+    }
+    const margin = 20;
+    const w = bounds.width + margin * 2;
+    const h = bounds.height + margin * 2;
+    const x0 = bounds.x - margin;
+    const y0 = bounds.y - margin;
     const style = [
       'text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}',
       '.wire-line{stroke:' + c.wire + ';stroke-width:4.2;stroke-linecap:round;fill:none}',
@@ -3019,13 +3811,15 @@
       '.arrow{stroke:' + c.accent + ';stroke-width:4.6;fill:none;stroke-linecap:round;stroke-linejoin:round}',
       '.val{fill:' + c.muted + ';font-size:20px;font-weight:700;paint-order:stroke;stroke:' + c.board + ';stroke-width:7px;stroke-linejoin:round}',
       '.reading{fill:' + c.accent + ';font-size:23px;font-weight:800;paint-order:stroke;stroke:' + c.board + ';stroke-width:7px;stroke-linejoin:round}',
-      '.designator{fill:' + c.ink2 + ';font-size:17px;font-weight:700;paint-order:stroke;stroke:' + c.board + ';stroke-width:6px;stroke-linejoin:round}'
+      '.designator{fill:' + c.ink2 + ';font-size:17px;font-weight:700;paint-order:stroke;stroke:' + c.board + ';stroke-width:6px;stroke-linejoin:round}',
+      '.dot-mark{fill:' + c.ink + ';stroke:' + c.board + ';stroke-width:3px}',
+      '.label-text{fill:' + c.ink + ';font-size:18px;font-weight:800;paint-order:stroke;stroke:' + c.board + ';stroke-width:6px;stroke-linejoin:round}'
     ].join('');
 
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + Math.round(w) +
-      '" height="' + Math.round(h) + '" viewBox="' + (-pad) + ' ' + (-pad) + ' ' + w + ' ' + h + '">' +
+      '" height="' + Math.round(h) + '" viewBox="' + x0 + ' ' + y0 + ' ' + w + ' ' + h + '">' +
       '<style>' + style + '</style>' +
-      '<rect x="' + (-pad + 1) + '" y="' + (-pad + 1) + '" width="' + (w - 2) + '" height="' + (h - 2) +
+      '<rect x="' + (x0 + 1) + '" y="' + (y0 + 1) + '" width="' + (w - 2) + '" height="' + (h - 2) +
       '" rx="16" fill="' + c.board + '" stroke="' + c.line + '" stroke-width="2"/>' +
       scene + '</svg>';
 
@@ -3064,10 +3858,12 @@
       pushHistory();
       COLS = clamp(Math.round(Number(data.cols) || DEFAULT_SIZE.cols), SIZE_LIMITS.cols[0], SIZE_LIMITS.cols[1]);
       ROWS = clamp(Math.round(Number(data.rows) || DEFAULT_SIZE.rows), SIZE_LIMITS.rows[0], SIZE_LIMITS.rows[1]);
-      const items = sanitizeItems(data.items);
+      const cleaned = dropCrossingWires(sanitizeItems(data.items));
+      const items = cleaned.items;
       state.items = items;
       state.selected = null;
       state.wireStart = null;
+      state.pair = null;
       drag = null;
       setTool('select');
       applyBoardSize();
@@ -3075,9 +3871,10 @@
       renderAll();
       renderInspector();
       save();
-      showToast(items.length
+      showToast((items.length
         ? 'Circuit opened — ' + items.length + (items.length === 1 ? ' part' : ' parts')
-        : 'Circuit opened — no parts in that file');
+        : 'Circuit opened — no parts in that file') +
+        (cleaned.dropped ? '; ' + crossingNote(cleaned.dropped) : ''));
     };
     reader.onerror = function () { showToast('That file could not be read'); };
     reader.readAsText(file);
@@ -3205,6 +4002,7 @@
     state.items = items;
     state.selected = null;
     state.wireStart = null;
+    state.pair = null;
     setTool('select');
     dropReadings();
     save();
@@ -3365,6 +4163,7 @@
     state.items = items;
     state.selected = null;
     state.wireStart = null;
+    state.pair = null;
     drag = null;
     setTool('select');
     setBoardSize(Math.max(COLS, cols), Math.max(ROWS, 13), true);
@@ -3607,6 +4406,18 @@
         updateBuilder();
       });
     }
+    if (els.pairBtn) {
+      els.pairBtn.addEventListener('click', function (event) {
+        if (state.tool === 'pair') {
+          setTool('select');
+        } else {
+          state.pair = null;
+          setTool('pair');
+        }
+        renderAll();
+        if (state.tool === 'pair' && event.detail === 0) els.board.focus();
+      });
+    }
     if (els.buildMinus) els.buildMinus.addEventListener('click', function () { stepBuilder(-1); });
     if (els.buildPlus) els.buildPlus.addEventListener('click', function () { stepBuilder(1); });
     if (els.buildBtn) els.buildBtn.addEventListener('click', buildCircuit);
@@ -3678,6 +4489,19 @@
       });
     }
 
+    if (els.boardSwitchBtn) {
+      els.boardSwitchBtn.addEventListener('click', function () {
+        const switches = state.items.filter(function (i) { return i.type === 'switch'; });
+        if (!switches.length) return;
+        const close = !switches.every(function (s) { return s.closed; });
+        pushHistory();
+        switches.forEach(function (s) { s.closed = close; });
+        renderAll();
+        renderInspector();
+        save();
+      });
+    }
+
     els.undoBtn.addEventListener('click', undo);
     els.rotateBtn.addEventListener('click', rotateSelected);
     els.deleteBtn.addEventListener('click', deleteSelected);
@@ -3705,9 +4529,15 @@
 
     // Keep the focus ring in sight. A phone's part strip can leave a part half
     // past its edge, because the snap pulls the small scroll back; and the top
-    // bar sticks over a control the page has scrolled up.
+    // bar sticks over a control the page has scrolled up. Only keyboard focus
+    // moves the page, so a mouse click is not pulled away from its target.
+    let pointerFocus = false;
+    document.addEventListener('pointerdown', function () { pointerFocus = true; }, true);
+    document.addEventListener('pointerup', function () { pointerFocus = false; }, true);
+    document.addEventListener('pointercancel', function () { pointerFocus = false; }, true);
     document.addEventListener('focusin', function (event) {
       const target = event.target;
+      if (pointerFocus) return;
       if (!target || !target.getBoundingClientRect) return;
       const box = target.getBoundingClientRect();
       const strip = target.closest('#palette');
