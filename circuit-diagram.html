@@ -881,6 +881,18 @@
   .meter-face { fill: var(--panel); stroke: var(--ink); stroke-width: 3.2; }
   .meter-letter { fill: var(--ink); font-size: 25px; font-weight: 800; }
   .arrow { stroke: var(--accent); stroke-width: 4.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .flow-arrow { fill: var(--accent); stroke: var(--board); stroke-width: 1.5; stroke-linejoin: round; pointer-events: none; }
+  .battery-state {
+    fill: var(--accent);
+    font-size: 14px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    paint-order: stroke;
+    stroke: var(--board);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
   .val {
     fill: var(--muted);
     font-size: 20px;
@@ -1134,6 +1146,9 @@
         <button type="button" data-realism="ideal" aria-pressed="true">Ideal</button>
         <button type="button" data-realism="realistic" aria-pressed="false">Realistic</button>
       </div>
+      <div class="seg" id="flowSeg">
+        <button type="button" id="flowToggle" aria-pressed="true">Current arrows</button>
+      </div>
       <span class="mode-hint" id="modeHint">No internal resistance</span>
     </div>
 
@@ -1304,7 +1319,8 @@
     pair: null,         // { a: {x, y}, b: {x, y} } chosen by the pair tool
     pairStart: null,
     mode: 'sim',        // 'draw' | 'sim'
-    realism: 'ideal'    // 'ideal' | 'realistic'
+    realism: 'ideal',   // 'ideal' | 'realistic'
+    showFlow: true      // show the current arrows in Simulation mode
   };
 
   // The circuit builder: which preset to lay down, and how many resistors.
@@ -1332,6 +1348,7 @@
       resistorAmps: new Map(),
       resistorR: new Map(),
       sourceR: new Map(),
+      flow: new Map(),
       capCharge: new Map(),
       note: ''
     };
@@ -1356,6 +1373,8 @@
     boardSwitchLabel: document.getElementById('boardSwitchLabel'),
     boardSwitchBtn: document.getElementById('boardSwitchBtn'),
     modelSeg: document.getElementById('modelSeg'),
+    flowSeg: document.getElementById('flowSeg'),
+    flowToggle: document.getElementById('flowToggle'),
     modeHint: document.getElementById('modeHint'),
     sizeBtn: document.getElementById('sizeBtn'),
     sizePop: document.getElementById('sizePop'),
@@ -1860,6 +1879,35 @@
     return null;
   }
 
+  /* Positive when the battery supplies power to the rest of the circuit. */
+  function batteryPower(rec) {
+    if (!rec || !Number.isFinite(rec.i) || !Number.isFinite(rec.v)) return null;
+    return -rec.v * rec.i;
+  }
+
+  /* Whether a battery supplies or takes power once the circuit is live. */
+  function batteryStateLabel(item) {
+    if (item.type !== 'battery' || !metersLive()) return null;
+    const power = batteryPower(solution.sources.get(item.id));
+    if (power == null) return null;
+    const text = Math.abs(power) < 1e-9
+      ? 'No power'
+      : (power > 0 ? 'Supplying ' : 'Taking ') + fmt(Math.abs(power), 'W');
+    return { text: text, cls: 'battery-state' };
+  }
+
+  /* An arrowhead on the part's lead in the local frame: +x is terminal[0],
+     so positive flow (terminal[0] to terminal[1]) points toward -x. */
+  function flowMarkup(item) {
+    if (!state.showFlow || !metersLive()) return '';
+    const current = solution.flow.get(item.id);
+    if (!Number.isFinite(current) || Math.abs(current) < 1e-9) return '';
+    const dir = current > 0 ? -1 : 1;
+    const tip = dir * 42;
+    const base = tip - dir * 16;
+    return '<path class="flow-arrow" d="M' + base + ' -9L' + tip + ' 0L' + base + ' 9Z"/>';
+  }
+
   /* A capacitor's charge Q = C × V in microcoulombs, shown once the switch
      closes the circuit. */
   function chargeLabel(item) {
@@ -1882,6 +1930,40 @@
       y: item.y * G + 39,
       anchor: 'middle'
     };
+  }
+
+  /* Where a battery's power label goes: under its value when clear, or a
+     nearby spot that keeps it off other parts and their labels. */
+  function powerLabelPlacement(item, text) {
+    const pos = labelPlacement(item);
+    const cx = item.x * G;
+    const cy = item.y * G;
+    const spots = [
+      { x: pos.x, y: pos.y + 25, anchor: pos.anchor },
+      { x: pos.x, y: pos.y + 55, anchor: pos.anchor },
+      { x: pos.x, y: pos.y + 85, anchor: pos.anchor },
+      { x: cx, y: cy + 80, anchor: 'middle' },
+      { x: cx, y: cy - 60, anchor: 'middle' }
+    ];
+    const obstacles = pointObstacles(item, false);
+    const right = COLS * G;
+    const bottom = ROWS * G;
+    let bestSpot = spots[0];
+    let bestScore = Infinity;
+    for (const spot of spots) {
+      const box = textBox(text, spot.x, spot.y, spot.anchor);
+      const padded = { x: box.x - 3, y: box.y - 3, w: box.w + 6, h: box.h + 6 };
+      let score = 0;
+      for (const o of obstacles) score += overlapBox(padded, o);
+      const outside = Math.max(0, -box.x) + Math.max(0, box.x + box.w - right) +
+        Math.max(0, -box.y) + Math.max(0, box.y + box.h - bottom);
+      score += outside * 100;
+      if (score < bestScore) {
+        bestScore = score;
+        bestSpot = spot;
+      }
+    }
+    return bestSpot;
   }
 
   /* The user's own label sits opposite the value, nudged inward near the edges
@@ -1915,7 +1997,7 @@
     }
 
     out += '<g transform="translate(' + cx + ' ' + cy + ') rotate(' + deg + ')">' +
-      symbolMarkup(item) + '</g>';
+      symbolMarkup(item) + flowMarkup(item) + '</g>';
 
     const label = valueLabel(item);
     if (label) {
@@ -1928,6 +2010,12 @@
       const pos = labelPlacement(item);
       out += '<text class="' + charge.cls + '" x="' + pos.x + '" y="' + (pos.y + 25) +
         '" text-anchor="' + pos.anchor + '">' + charge.text + '</text>';
+    }
+    const powerLabel = batteryStateLabel(item);
+    if (powerLabel) {
+      const pos = powerLabelPlacement(item, powerLabel.text);
+      out += '<text class="' + powerLabel.cls + '" x="' + pos.x + '" y="' + pos.y +
+        '" text-anchor="' + pos.anchor + '">' + powerLabel.text + '</text>';
     }
 
     if (item.label) {
@@ -2007,7 +2095,7 @@
 
   /* The boxes a point's label must keep clear of: wires, parts, their text,
      label points and other points. */
-  function pointObstacles(owner) {
+  function pointObstacles(owner, includePower) {
     const boxes = [];
     for (const item of state.items) {
       if (item.id === owner.id) continue;
@@ -2042,6 +2130,13 @@
         if (charge) {
           const lp = labelPlacement(item);
           boxes.push(textBox(charge.text, lp.x, lp.y + 25, lp.anchor));
+        }
+        if (includePower !== false) {
+          const powerLabel = batteryStateLabel(item);
+          if (powerLabel) {
+            const lp = powerLabelPlacement(item, powerLabel.text);
+            boxes.push(textBox(powerLabel.text, lp.x, lp.y, lp.anchor));
+          }
         }
       }
     }
@@ -2305,6 +2400,10 @@
       btn.setAttribute('aria-pressed', btn.dataset.realism === state.realism ? 'true' : 'false');
     });
     if (els.modelSeg) els.modelSeg.hidden = state.mode !== 'sim';
+    if (els.flowSeg) els.flowSeg.hidden = state.mode !== 'sim';
+    if (els.flowToggle) {
+      els.flowToggle.setAttribute('aria-pressed', state.showFlow ? 'true' : 'false');
+    }
     if (els.modeHint) {
       els.modeHint.textContent = state.mode === 'draw'
         ? 'Readings off'
@@ -2342,7 +2441,7 @@
       if (item.mode === 'current') {
         return readingChip('Terminal voltage', fmt(rec ? rec.v : null, 'V'), !solution.ok);
       }
-      return readingChip('Current supplied', fmt(rec ? Math.abs(rec.i) : null, 'A'), !solution.ok);
+      return readingChip('Battery current', fmt(rec ? Math.abs(rec.i) : null, 'A'), !solution.ok);
     }
     return '';
   }
@@ -3053,13 +3152,19 @@
       sol.volts.set(m.id, Math.abs(potential(m.a) - potential(m.b)));
     }
     for (const m of ammeters) {
-      sol.amps.set(m.id, Math.abs(x[m.col]));
+      const current = x[m.col];
+      sol.amps.set(m.id, Math.abs(current));
+      sol.flow.set(m.id, current);
     }
     for (const m of ammeterShunts) {
-      sol.amps.set(m.id, Math.abs((potential(m.a) - potential(m.b)) / m.r));
+      const current = (potential(m.a) - potential(m.b)) / m.r;
+      sol.amps.set(m.id, Math.abs(current));
+      sol.flow.set(m.id, current);
     }
     for (const r of resistorRecs) {
-      sol.resistorAmps.set(r.id, Math.abs((potential(r.a) - potential(r.b)) / r.r));
+      const current = (potential(r.a) - potential(r.b)) / r.r;
+      sol.resistorAmps.set(r.id, Math.abs(current));
+      sol.flow.set(r.id, current);
     }
 
     let huge = false;
@@ -3068,8 +3173,9 @@
     }
 
     for (const b of batteryRecs) {
-      const current = b.mode === 'voltage' ? x[b.src.col] : b.src.i;
+      const current = b.mode === 'voltage' ? x[b.src.col] : -b.src.i;
       sol.sources.set(b.id, { i: current, v: potential(b.a) - potential(b.b) });
+      sol.flow.set(b.id, current);
     }
 
     if (huge) {
@@ -3710,6 +3816,7 @@
         rows: ROWS,
         mode: state.mode,
         realism: state.realism,
+        showFlow: state.showFlow,
         items: state.items
       }));
     } catch (e) { /* private mode etc. */ }
@@ -3739,6 +3846,7 @@
     ROWS = clamp(Math.round(Number(parsed.rows) || DEFAULT_SIZE.rows), SIZE_LIMITS.rows[0], SIZE_LIMITS.rows[1]);
     state.mode = parsed.mode === 'draw' ? 'draw' : 'sim';
     state.realism = parsed.realism === 'realistic' ? 'realistic' : 'ideal';
+    state.showFlow = parsed.showFlow !== false;
     const cleaned = dropCrossingWires(sanitizeItems(parsed.items));
     state.items = cleaned.items;
     if (Number(parsed.v) < 4) addMissingLabels(state.items);
@@ -3809,6 +3917,8 @@
       '.meter-face{fill:' + c.panel + ';stroke:' + c.ink + ';stroke-width:3.2}',
       '.meter-letter{fill:' + c.ink + ';font-size:25px;font-weight:800}',
       '.arrow{stroke:' + c.accent + ';stroke-width:4.6;fill:none;stroke-linecap:round;stroke-linejoin:round}',
+      '.flow-arrow{fill:' + c.accent + ';stroke:' + c.board + ';stroke-width:1.5;stroke-linejoin:round}',
+      '.battery-state{fill:' + c.accent + ';font-size:14px;font-weight:800;paint-order:stroke;stroke:' + c.board + ';stroke-width:5px;stroke-linejoin:round}',
       '.val{fill:' + c.muted + ';font-size:20px;font-weight:700;paint-order:stroke;stroke:' + c.board + ';stroke-width:7px;stroke-linejoin:round}',
       '.reading{fill:' + c.accent + ';font-size:23px;font-weight:800;paint-order:stroke;stroke:' + c.board + ';stroke-width:7px;stroke-linejoin:round}',
       '.designator{fill:' + c.ink2 + ';font-size:17px;font-weight:700;paint-order:stroke;stroke:' + c.board + ';stroke-width:6px;stroke-linejoin:round}',
@@ -4200,7 +4310,7 @@
     if (!els.readingsWrap) return;
 
     if (!readings.length) {
-      els.readingsWrap.innerHTML = '<p class="readings-empty">No readings yet. Tap Record to capture every resistor on the board.</p>';
+      els.readingsWrap.innerHTML = '<p class="readings-empty">No readings yet. Tap Record to capture every resistor and battery on the board.</p>';
       return;
     }
 
@@ -4219,16 +4329,19 @@
     els.readingsWrap.innerHTML = html + '</tbody></table>';
   }
 
-  /* One row per resistor, all under the next trial number. The voltage is
-     Ohm's law across that resistor, so it holds in both models. */
+  /* One row per resistor and one per battery, all under the next trial
+     number. A resistor row stores the effective resistance the solver used,
+     so V = I × R holds in both models; a battery row leaves resistance blank
+     and stores its terminal voltage and current. */
   function recordReadings() {
     if (state.mode !== 'sim') {
       showToast('Switch to Simulation to record readings');
       return;
     }
     const resistors = state.items.filter(function (i) { return i.type === 'resistor'; });
-    if (!resistors.length) {
-      showToast('Place a resistor on the board first');
+    const batteries = state.items.filter(function (i) { return i.type === 'battery'; });
+    if (!resistors.length && !batteries.length) {
+      showToast('Place a resistor or battery on the board first');
       return;
     }
 
@@ -4240,15 +4353,31 @@
       readings.push({
         n: trial,
         label: item.label || '—',
-        ohms: item.ohms,
+        ohms: ohms,
         volts: Math.abs(amps * ohms),
         amps: Math.abs(amps)
       });
     }
+    for (const item of batteries) {
+      const rec = solution.sources.get(item.id);
+      readings.push({
+        n: trial,
+        label: item.label || '—',
+        ohms: null,
+        volts: rec ? Math.abs(rec.v) : NaN,
+        amps: rec ? Math.abs(rec.i) : NaN
+      });
+    }
     renderReadings();
     saveReadings();
-    showToast('Trial ' + trial + ': ' + resistors.length +
-      (resistors.length === 1 ? ' resistor recorded' : ' resistors recorded'));
+    const counts = [];
+    if (resistors.length) {
+      counts.push(resistors.length + (resistors.length === 1 ? ' resistor' : ' resistors'));
+    }
+    if (batteries.length) {
+      counts.push(batteries.length + (batteries.length === 1 ? ' battery' : ' batteries'));
+    }
+    showToast('Trial ' + trial + ': ' + counts.join(' and ') + ' recorded');
   }
 
   /* Rows belong to the board that produced them, so a new board starts empty.
@@ -4280,7 +4409,7 @@
       lines.push([
         row.n,
         csvCell(row.label),
-        row.ohms,
+        Number.isFinite(row.ohms) ? row.ohms : '',
         Number.isFinite(row.volts) ? Number(row.volts.toPrecision(3)) : '',
         Number.isFinite(row.amps) ? Number(row.amps.toPrecision(3)) : ''
       ].join(','));
@@ -4309,7 +4438,8 @@
       if (!Array.isArray(saved)) return;
       readings = saved.filter(function (row) {
         return row && typeof row.label === 'string' &&
-          Number.isFinite(row.n) && Number.isFinite(row.ohms);
+          Number.isFinite(row.n) &&
+          (row.ohms === null || Number.isFinite(row.ohms));
       }).slice(-300);
     } catch (e) {
       readings = [];
@@ -4433,6 +4563,15 @@
     document.querySelectorAll('[data-realism]').forEach(function (btn) {
       btn.addEventListener('click', function () { setRealism(btn.dataset.realism); });
     });
+    if (els.flowToggle) {
+      els.flowToggle.addEventListener('click', function () {
+        state.showFlow = !state.showFlow;
+        renderAll();
+        updateModeControls();
+        save();
+        showToast(state.showFlow ? 'Current arrows on' : 'Current arrows off');
+      });
+    }
 
     if (els.sizeBtn) {
       els.sizeBtn.addEventListener('click', function (event) {
